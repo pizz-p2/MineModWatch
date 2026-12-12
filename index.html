@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>MineModWatch</title>
+<!-- PWA: ホーム画面に追加してアプリのように使える (相対パスなのでサブパス配信でも動く) -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#5d9c34">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MineModWatch">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="shortcut icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=1.0-beta-261212-1">
+</head>
+<body>
+<!-- ピクセルアイコン (inline SVG sprite) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-pickaxe" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="1" y="2" width="13" height="3" fill="#232323"/><rect x="12" y="4" width="3" height="5" fill="#232323"/><rect x="0" y="3" width="3" height="5" fill="#232323"/><rect x="2" y="2" width="10" height="2" fill="#35c4bd"/><rect x="11" y="3" width="3" height="2" fill="#35c4bd"/><rect x="13" y="5" width="1" height="3" fill="#1f8a86"/><rect x="1" y="3" width="1" height="4" fill="#1f8a86"/><rect x="7" y="5" width="3" height="3" fill="#6b4a2f"/><rect x="6" y="7" width="3" height="3" fill="#7a5230"/><rect x="5" y="9" width="3" height="3" fill="#6b4a2f"/><rect x="4" y="11" width="3" height="3" fill="#7a5230"/><rect x="3" y="13" width="3" height="3" fill="#54381f"/><rect x="3" y="2" width="4" height="1" fill="#c8fffa"/></g></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="1" y="7" width="4" height="4" fill="#232323"/><rect x="3" y="9" width="4" height="4" fill="#232323"/><rect x="5" y="11" width="4" height="4" fill="#232323"/><rect x="7" y="9" width="4" height="4" fill="#232323"/><rect x="9" y="7" width="4" height="4" fill="#232323"/><rect x="11" y="5" width="4" height="4" fill="#232323"/><rect x="11" y="3" width="4" height="4" fill="#232323"/><rect x="2" y="8" width="2" height="2" fill="#5d9c34"/><rect x="4" y="10" width="2" height="2" fill="#5d9c34"/><rect x="6" y="12" width="2" height="2" fill="#7cbd4f"/><rect x="8" y="10" width="2" height="2" fill="#7cbd4f"/><rect x="10" y="8" width="2" height="2" fill="#7cbd4f"/><rect x="12" y="6" width="2" height="2" fill="#7cbd4f"/><rect x="12" y="4" width="2" height="2" fill="#a9d18a"/></g></symbol>
+    <symbol id="i-cross" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="2" y="2" width="5" height="5" fill="#232323"/><rect x="9" y="2" width="5" height="5" fill="#232323"/><rect x="5" y="5" width="6" height="6" fill="#232323"/><rect x="2" y="9" width="5" height="5" fill="#232323"/><rect x="9" y="9" width="5" height="5" fill="#232323"/><rect x="3" y="3" width="3" height="3" fill="#d63a26"/><rect x="10" y="3" width="3" height="3" fill="#d63a26"/><rect x="6" y="6" width="4" height="4" fill="#e8543a"/><rect x="3" y="10" width="3" height="3" fill="#d63a26"/><rect x="10" y="10" width="3" height="3" fill="#d63a26"/></g></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="3" fill="#232323"/><rect x="4" y="3" width="8" height="3" fill="#232323"/><rect x="2" y="5" width="12" height="3" fill="#232323"/><rect x="0" y="7" width="16" height="6" fill="#232323"/><rect x="7" y="2" width="2" height="2" fill="#f2c230"/><rect x="5" y="4" width="6" height="2" fill="#f2c230"/><rect x="3" y="6" width="10" height="2" fill="#f2c230"/><rect x="1" y="8" width="14" height="4" fill="#e8a91c"/><rect x="7" y="5" width="2" height="4" fill="#232323"/><rect x="7" y="10" width="2" height="2" fill="#232323"/></g></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="3" y="0" width="10" height="16" fill="#232323"/><rect x="1" y="2" width="14" height="12" fill="#232323"/><rect x="4" y="1" width="8" height="14" fill="#c9971f"/><rect x="2" y="3" width="12" height="10" fill="#c9971f"/><rect x="4" y="3" width="8" height="10" fill="#f2e3ba"/><rect x="3" y="4" width="10" height="8" fill="#f2e3ba"/><rect x="7" y="4" width="2" height="5" fill="#232323"/><rect x="7" y="7" width="4" height="2" fill="#232323"/></g></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16">
+      <g shape-rendering="crispEdges" fill="currentColor">
+        <rect x="7" y="2" width="2" height="12"/><rect x="2" y="7" width="12" height="2"/>
+      </g>
+    </symbol>
+    <symbol id="i-download" viewBox="0 0 16 16">
+      <g shape-rendering="crispEdges" fill="currentColor">
+        <rect x="7" y="1" width="2" height="7"/><rect x="5" y="6" width="6" height="2"/><rect x="6" y="8" width="4" height="2"/>
+        <rect x="7" y="10" width="2" height="1"/><rect x="2" y="13" width="12" height="2"/>
+      </g>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="2" width="16" height="13" fill="#232323"/><rect x="1" y="3" width="14" height="3" fill="#b02a1e"/><rect x="1" y="6" width="14" height="8" fill="#f2e3ba"/><rect x="3" y="0" width="3" height="5" fill="#232323"/><rect x="10" y="0" width="3" height="5" fill="#232323"/><rect x="4" y="1" width="1" height="3" fill="#b8b8b8"/><rect x="11" y="1" width="1" height="3" fill="#b8b8b8"/><rect x="3" y="8" width="2" height="2" fill="#5f5f5f"/><rect x="7" y="8" width="2" height="2" fill="#5f5f5f"/><rect x="11" y="8" width="2" height="2" fill="#5f5f5f"/><rect x="3" y="11" width="2" height="2" fill="#5f5f5f"/><rect x="7" y="11" width="2" height="2" fill="#b02a1e"/><rect x="11" y="11" width="2" height="2" fill="#5f5f5f"/></g></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="5" y="0" width="6" height="4" fill="#232323"/><rect x="5" y="12" width="6" height="4" fill="#232323"/><rect x="0" y="5" width="4" height="6" fill="#232323"/><rect x="12" y="5" width="4" height="6" fill="#232323"/><rect x="2" y="2" width="4" height="4" fill="#232323"/><rect x="10" y="2" width="4" height="4" fill="#232323"/><rect x="2" y="10" width="4" height="4" fill="#232323"/><rect x="10" y="10" width="4" height="4" fill="#232323"/><rect x="3" y="3" width="10" height="10" fill="#232323"/><rect x="6" y="1" width="4" height="3" fill="#9a9a9a"/><rect x="6" y="12" width="4" height="3" fill="#9a9a9a"/><rect x="1" y="6" width="3" height="4" fill="#9a9a9a"/><rect x="12" y="6" width="3" height="4" fill="#9a9a9a"/><rect x="4" y="4" width="8" height="8" fill="#b8b8b8"/><rect x="5" y="5" width="3" height="3" fill="#d8d8d8"/><rect x="6" y="6" width="4" height="4" fill="#232323"/></g></symbol>
+    <symbol id="i-list" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><g fill="currentColor"><rect x="1" y="2" width="4" height="3" fill="currentColor"/><rect x="7" y="3" width="8" height="2" fill="currentColor"/><rect x="1" y="7" width="4" height="3" fill="currentColor"/><rect x="7" y="8" width="8" height="2" fill="currentColor"/><rect x="1" y="12" width="4" height="3" fill="currentColor"/><rect x="7" y="13" width="8" height="2" fill="currentColor"/></g></g></symbol>
+    <symbol id="i-star" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="0" width="4" height="5" fill="#232323"/><rect x="4" y="4" width="8" height="3" fill="#232323"/><rect x="1" y="6" width="14" height="4" fill="#232323"/><rect x="3" y="9" width="10" height="3" fill="#232323"/><rect x="3" y="11" width="4" height="5" fill="#232323"/><rect x="9" y="11" width="4" height="5" fill="#232323"/><rect x="7" y="1" width="2" height="4" fill="#f2c230"/><rect x="5" y="5" width="6" height="2" fill="#f2c230"/><rect x="2" y="7" width="12" height="2" fill="#f5d76a"/><rect x="4" y="9" width="8" height="2" fill="#f2c230"/><rect x="4" y="11" width="2" height="4" fill="#e8a91c"/><rect x="10" y="11" width="2" height="4" fill="#e8a91c"/></g></symbol>
+    <symbol id="i-dots" viewBox="0 0 16 16">
+      <g shape-rendering="crispEdges" fill="currentColor">
+        <rect x="2" y="6" width="3" height="3"/><rect x="7" y="6" width="3" height="3"/><rect x="12" y="6" width="3" height="3"/>
+      </g>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="3" width="8" height="4" fill="#232323"/><rect x="0" y="5" width="16" height="10" fill="#232323"/><rect x="1" y="4" width="6" height="2" fill="#c9971f"/><rect x="1" y="6" width="14" height="8" fill="#e8b93a"/><rect x="1" y="6" width="14" height="3" fill="#f5d76a"/><rect x="1" y="12" width="14" height="2" fill="#c9971f"/></g></symbol>
+    <symbol id="i-link" viewBox="0 0 16 16">
+      <g shape-rendering="crispEdges" fill="currentColor">
+        <rect x="9" y="2" width="5" height="2"/><rect x="12" y="4" width="2" height="5"/>
+        <rect x="7" y="7" width="2" height="2"/><rect x="5" y="9" width="2" height="2"/>
+        <rect x="2" y="7" width="2" height="5"/><rect x="4" y="12" width="5" height="2"/>
+      </g>
+    </symbol>
+
+    <symbol id="i-sparkles" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="0" width="4" height="6" fill="#232323"/><rect x="6" y="10" width="4" height="6" fill="#232323"/><rect x="0" y="6" width="6" height="4" fill="#232323"/><rect x="10" y="6" width="6" height="4" fill="#232323"/><rect x="4" y="4" width="8" height="8" fill="#232323"/><rect x="7" y="1" width="2" height="4" fill="#f2c230"/><rect x="7" y="11" width="2" height="4" fill="#f2c230"/><rect x="1" y="7" width="4" height="2" fill="#f2c230"/><rect x="11" y="7" width="4" height="2" fill="#f2c230"/><rect x="5" y="5" width="6" height="6" fill="#f5d76a"/><rect x="7" y="7" width="2" height="2" fill="#e07b1f"/><rect x="12" y="0" width="3" height="3" fill="#232323"/><rect x="13" y="1" width="1" height="1" fill="#7cbd4f"/><rect x="0" y="13" width="3" height="3" fill="#232323"/><rect x="1" y="14" width="1" height="1" fill="#35c4bd"/></g></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="1" y="5" width="14" height="6" fill="#232323"/><rect x="3" y="3" width="10" height="3" fill="#232323"/><rect x="3" y="10" width="10" height="3" fill="#232323"/><rect x="2" y="6" width="12" height="4" fill="#ffffff"/><rect x="4" y="5" width="8" height="1" fill="#ffffff"/><rect x="4" y="10" width="8" height="1" fill="#d8d8d8"/><rect x="6" y="4" width="4" height="8" fill="#232323"/><rect x="6" y="5" width="4" height="6" fill="#2e6da4"/><rect x="7" y="7" width="2" height="2" fill="#232323"/><rect x="6" y="5" width="1" height="1" fill="#bfe3ff"/></g></symbol>
+    <symbol id="i-chest" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="3" width="16" height="12" fill="#232323"/><rect x="1" y="4" width="14" height="3" fill="#a9742f"/><rect x="1" y="7" width="14" height="2" fill="#54381f"/><rect x="1" y="9" width="14" height="5" fill="#8a5f3c"/><rect x="1" y="4" width="2" height="10" fill="#54381f"/><rect x="13" y="4" width="2" height="10" fill="#54381f"/><rect x="6" y="5" width="4" height="6" fill="#232323"/><rect x="7" y="6" width="2" height="4" fill="#d8d8d8"/><rect x="7" y="8" width="2" height="1" fill="#5f5f5f"/></g></symbol>
+    <symbol id="i-tag" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="1" y="1" width="9" height="4" fill="#232323"/><rect x="1" y="4" width="12" height="4" fill="#232323"/><rect x="4" y="7" width="9" height="4" fill="#232323"/><rect x="7" y="10" width="6" height="5" fill="#232323"/><rect x="2" y="2" width="7" height="3" fill="#e8a91c"/><rect x="2" y="5" width="10" height="3" fill="#f2c230"/><rect x="5" y="8" width="7" height="3" fill="#e8a91c"/><rect x="8" y="11" width="4" height="3" fill="#c9971f"/><rect x="3" y="3" width="3" height="3" fill="#232323"/><rect x="4" y="4" width="1" height="1" fill="#f2e3ba"/></g></symbol>
+    <symbol id="i-diamond" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="3" fill="#232323"/><rect x="2" y="3" width="12" height="5" fill="#232323"/><rect x="4" y="7" width="8" height="4" fill="#232323"/><rect x="6" y="10" width="4" height="5" fill="#232323"/><rect x="5" y="2" width="6" height="2" fill="#a8f0ee"/><rect x="3" y="4" width="10" height="3" fill="#35c4bd"/><rect x="5" y="7" width="6" height="3" fill="#25a39d"/><rect x="7" y="10" width="2" height="4" fill="#1f8a86"/><rect x="4" y="4" width="3" height="2" fill="#e8fffe"/></g></symbol>
+    <symbol id="i-redstone" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="1" width="4" height="7" fill="#232323"/><rect x="5" y="6" width="6" height="4" fill="#232323"/><rect x="1" y="10" width="14" height="4" fill="#232323"/><rect x="3" y="8" width="4" height="4" fill="#232323"/><rect x="9" y="8" width="4" height="4" fill="#232323"/><rect x="7" y="2" width="2" height="5" fill="#e8543a"/><rect x="6" y="7" width="4" height="2" fill="#d63a26"/><rect x="2" y="11" width="12" height="2" fill="#b02a1e"/><rect x="4" y="9" width="2" height="2" fill="#ff7a5c"/><rect x="10" y="9" width="2" height="2" fill="#ff7a5c"/></g></symbol>
+    <symbol id="i-anvil" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="2" width="14" height="5" fill="#232323"/><rect x="11" y="3" width="5" height="4" fill="#232323"/><rect x="4" y="6" width="8" height="4" fill="#232323"/><rect x="2" y="9" width="12" height="3" fill="#232323"/><rect x="1" y="11" width="14" height="4" fill="#232323"/><rect x="1" y="3" width="12" height="3" fill="#9a9a9a"/><rect x="13" y="4" width="2" height="2" fill="#7a7a7a"/><rect x="5" y="6" width="6" height="3" fill="#6e6e6e"/><rect x="3" y="9" width="10" height="2" fill="#8a8a8a"/><rect x="2" y="11" width="12" height="3" fill="#5f5f5f"/><rect x="2" y="3" width="5" height="1" fill="#d8d8d8"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="2" y="1" width="9" height="3" fill="#232323"/><rect x="1" y="3" width="3" height="8" fill="#232323"/><rect x="9" y="3" width="3" height="8" fill="#232323"/><rect x="2" y="9" width="9" height="3" fill="#232323"/><rect x="9" y="9" width="4" height="4" fill="#232323"/><rect x="11" y="11" width="5" height="5" fill="#232323"/><rect x="3" y="2" width="7" height="2" fill="#9a9a9a"/><rect x="2" y="4" width="2" height="5" fill="#9a9a9a"/><rect x="9" y="4" width="2" height="5" fill="#7a7a7a"/><rect x="3" y="9" width="7" height="2" fill="#7a7a7a"/><rect x="4" y="4" width="5" height="5" fill="#8fc7e8"/><rect x="4" y="4" width="2" height="2" fill="#e8f6ff"/><rect x="10" y="10" width="2" height="2" fill="#8a5f3c"/><rect x="12" y="12" width="3" height="3" fill="#6b4a2f"/></g></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="5" y="0" width="6" height="3" fill="#232323"/><rect x="1" y="2" width="14" height="3" fill="#232323"/><rect x="2" y="5" width="12" height="10" fill="#232323"/><rect x="6" y="1" width="4" height="1" fill="#9a9a9a"/><rect x="2" y="3" width="12" height="2" fill="#b8b8b8"/><rect x="3" y="5" width="10" height="9" fill="#7a7a7a"/><rect x="5" y="7" width="2" height="5" fill="#3d3d3d"/><rect x="9" y="7" width="2" height="5" fill="#3d3d3d"/><rect x="3" y="5" width="2" height="9" fill="#9a9a9a"/></g></symbol>
+    <symbol id="i-edit" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="10" y="0" width="5" height="5" fill="#232323"/><rect x="8" y="2" width="5" height="5" fill="#232323"/><rect x="6" y="4" width="5" height="5" fill="#232323"/><rect x="4" y="6" width="5" height="5" fill="#232323"/><rect x="2" y="8" width="5" height="5" fill="#232323"/><rect x="0" y="11" width="5" height="5" fill="#232323"/><rect x="11" y="1" width="3" height="3" fill="#e88bb0"/><rect x="9" y="3" width="3" height="3" fill="#f2c230"/><rect x="7" y="5" width="3" height="3" fill="#f2c230"/><rect x="5" y="7" width="3" height="3" fill="#e8a91c"/><rect x="3" y="9" width="3" height="3" fill="#e8a91c"/><rect x="1" y="12" width="3" height="3" fill="#54381f"/></g></symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="4" y="1" width="11" height="12" fill="#232323"/><rect x="1" y="4" width="11" height="11" fill="#232323"/><rect x="5" y="2" width="9" height="10" fill="#8a8a8a"/><rect x="2" y="5" width="9" height="9" fill="#f2e3ba"/><rect x="4" y="8" width="5" height="2" fill="#8a5f3c"/><rect x="4" y="11" width="5" height="2" fill="#8a5f3c"/></g></symbol>
+    <symbol id="i-branch" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="4" y="5" width="3" height="8" fill="#232323"/><rect x="4" y="10" width="8" height="3" fill="#232323"/><rect x="2" y="1" width="6" height="6" fill="#232323"/><rect x="8" y="9" width="6" height="6" fill="#232323"/><rect x="5" y="6" width="1" height="7" fill="#9a9a9a"/><rect x="5" y="11" width="7" height="1" fill="#9a9a9a"/><rect x="3" y="2" width="4" height="4" fill="#5d9c34"/><rect x="4" y="3" width="2" height="2" fill="#a9d18a"/><rect x="9" y="10" width="4" height="4" fill="#25a39d"/><rect x="10" y="11" width="2" height="2" fill="#a8f0ee"/></g></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 16 16"><g shape-rendering="crispEdges" fill="currentColor">
+      <rect x="9" y="2" width="3" height="3"/><rect x="6" y="5" width="3" height="3"/>
+      <rect x="3" y="7" width="10" height="2"/><rect x="6" y="9" width="3" height="3"/><rect x="9" y="11" width="3" height="3"/>
+    </g></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 16 16"><g shape-rendering="crispEdges" fill="currentColor">
+      <rect x="4" y="2" width="3" height="3"/><rect x="7" y="5" width="3" height="3"/>
+      <rect x="3" y="7" width="10" height="2"/><rect x="7" y="9" width="3" height="3"/><rect x="4" y="11" width="3" height="3"/>
+    </g></symbol>
+    <symbol id="i-shield" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="2" y="0" width="12" height="4" fill="#232323"/><rect x="1" y="3" width="14" height="7" fill="#232323"/><rect x="3" y="9" width="10" height="4" fill="#232323"/><rect x="5" y="12" width="6" height="4" fill="#232323"/><rect x="3" y="1" width="10" height="3" fill="#9a9a9a"/><rect x="2" y="4" width="12" height="5" fill="#7a7a7a"/><rect x="4" y="9" width="8" height="3" fill="#6e6e6e"/><rect x="6" y="12" width="4" height="3" fill="#5f5f5f"/><rect x="7" y="3" width="2" height="8" fill="#7cbd4f"/><rect x="5" y="5" width="6" height="2" fill="#5d9c34"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 16 16"><g shape-rendering="crispEdges" fill="currentColor">
+      <rect x="5" y="2" width="6" height="2"/><rect x="11" y="2" width="3" height="3"/>
+      <rect x="12" y="5" width="2" height="4"/><rect x="5" y="12" width="6" height="2"/>
+      <rect x="2" y="11" width="3" height="3"/><rect x="2" y="7" width="2" height="4"/>
+    </g></symbol>
+    <!-- 更新ボタン専用: 太い円形矢印で「更新/チェック」と一目で分かる形 -->
+    <symbol id="i-update" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="square" stroke-linejoin="miter">
+      <path d="M21 3v6h-6"/><path d="M20.6 15.5A9 9 0 1 1 20.9 8.2L21 9"/>
+    </g></symbol>
+    <symbol id="i-crafting" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="1" width="16" height="14" fill="#232323"/><rect x="1" y="2" width="14" height="12" fill="#a9742f"/><rect x="1" y="2" width="14" height="3" fill="#c98d45"/><rect x="3" y="6" width="3" height="3" fill="#54381f"/><rect x="7" y="6" width="3" height="3" fill="#54381f"/><rect x="11" y="6" width="3" height="3" fill="#54381f"/><rect x="3" y="10" width="3" height="3" fill="#54381f"/><rect x="7" y="10" width="3" height="3" fill="#7a5230"/><rect x="11" y="10" width="3" height="3" fill="#54381f"/></g></symbol>
+    <symbol id="i-wrench" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="8" y="0" width="7" height="5" fill="#232323"/><rect x="10" y="3" width="5" height="5" fill="#232323"/><rect x="7" y="5" width="5" height="5" fill="#232323"/><rect x="5" y="7" width="5" height="5" fill="#232323"/><rect x="2" y="10" width="6" height="6" fill="#232323"/><rect x="9" y="1" width="5" height="3" fill="#b8b8b8"/><rect x="11" y="4" width="3" height="3" fill="#9a9a9a"/><rect x="8" y="6" width="3" height="3" fill="#9a9a9a"/><rect x="6" y="8" width="3" height="3" fill="#8a8a8a"/><rect x="3" y="11" width="4" height="4" fill="#6e6e6e"/><rect x="10" y="1" width="2" height="2" fill="#232323"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="2" y="0" width="12" height="16" fill="#232323"/><rect x="3" y="1" width="10" height="14" fill="#b02a1e"/><rect x="5" y="3" width="7" height="10" fill="#f2e3ba"/><rect x="7" y="5" width="4" height="2" fill="#8a5f3c"/><rect x="7" y="8" width="4" height="2" fill="#8a5f3c"/><rect x="3" y="1" width="2" height="14" fill="#7e241a"/></g></symbol>
+    <symbol id="i-compass" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="3" y="0" width="10" height="3" fill="#232323"/><rect x="1" y="2" width="14" height="12" fill="#232323"/><rect x="3" y="13" width="10" height="3" fill="#232323"/><rect x="4" y="1" width="8" height="2" fill="#9a9a9a"/><rect x="2" y="3" width="12" height="10" fill="#7a7a7a"/><rect x="4" y="13" width="8" height="2" fill="#5f5f5f"/><rect x="4" y="4" width="8" height="8" fill="#232323"/><rect x="5" y="5" width="6" height="6" fill="#f2e3ba"/><rect x="7" y="5" width="2" height="3" fill="#d63a26"/><rect x="7" y="8" width="2" height="3" fill="#2e6da4"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="1" y="1" width="14" height="14" fill="#232323"/><rect x="2" y="2" width="12" height="12" fill="#2e6da4"/><rect x="2" y="2" width="12" height="3" fill="#4aa3d8"/><rect x="7" y="4" width="2" height="2" fill="#ffffff"/><rect x="7" y="7" width="2" height="5" fill="#ffffff"/></g></symbol>
+    <symbol id="i-package" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="3" y="1" width="10" height="4" fill="#232323"/><rect x="1" y="4" width="14" height="11" fill="#232323"/><rect x="4" y="2" width="8" height="3" fill="#e0aa5e"/><rect x="2" y="5" width="12" height="9" fill="#c98d45"/><rect x="2" y="5" width="12" height="3" fill="#a9742f"/><rect x="7" y="5" width="2" height="9" fill="#6b4a2f"/></g></symbol>
+    <symbol id="i-sword" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="11" y="0" width="5" height="5" fill="#232323"/><rect x="9" y="2" width="5" height="5" fill="#232323"/><rect x="7" y="4" width="5" height="5" fill="#232323"/><rect x="5" y="6" width="5" height="5" fill="#232323"/><rect x="3" y="8" width="6" height="4" fill="#232323"/><rect x="1" y="10" width="5" height="5" fill="#232323"/><rect x="0" y="12" width="4" height="4" fill="#232323"/><rect x="12" y="1" width="3" height="3" fill="#a8f0ee"/><rect x="10" y="3" width="3" height="3" fill="#35c4bd"/><rect x="8" y="5" width="3" height="3" fill="#35c4bd"/><rect x="6" y="7" width="3" height="3" fill="#25a39d"/><rect x="4" y="9" width="4" height="2" fill="#c9971f"/><rect x="2" y="11" width="3" height="3" fill="#6b4a2f"/><rect x="1" y="13" width="2" height="2" fill="#35c4bd"/></g></symbol>
+    <symbol id="i-potion" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="5" y="0" width="6" height="3" fill="#232323"/><rect x="6" y="2" width="4" height="4" fill="#232323"/><rect x="3" y="5" width="10" height="4" fill="#232323"/><rect x="2" y="8" width="12" height="5" fill="#232323"/><rect x="4" y="12" width="8" height="3" fill="#232323"/><rect x="6" y="1" width="4" height="2" fill="#c98d45"/><rect x="7" y="3" width="2" height="3" fill="#a8d8d5"/><rect x="4" y="6" width="8" height="3" fill="#d86bb0"/><rect x="3" y="9" width="10" height="4" fill="#b84a92"/><rect x="5" y="13" width="6" height="2" fill="#8e3570"/><rect x="5" y="8" width="2" height="2" fill="#ffd7ef"/></g></symbol>
+    <symbol id="i-enderpearl" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="4" y="1" width="8" height="3" fill="#232323"/><rect x="2" y="3" width="12" height="10" fill="#232323"/><rect x="4" y="12" width="8" height="3" fill="#232323"/><rect x="5" y="2" width="6" height="2" fill="#2e8a86"/><rect x="3" y="4" width="10" height="8" fill="#1f6e6a"/><rect x="5" y="12" width="6" height="2" fill="#17524f"/><rect x="5" y="5" width="3" height="3" fill="#7ee8e2"/><rect x="10" y="9" width="2" height="2" fill="#35c4bd"/></g></symbol>
+    <symbol id="i-map" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="0" y="2" width="16" height="13" fill="#232323"/><rect x="1" y="3" width="14" height="11" fill="#f2e3ba"/><rect x="5" y="3" width="2" height="11" fill="#cbb98f"/><rect x="10" y="3" width="2" height="11" fill="#cbb98f"/><rect x="2" y="11" width="4" height="2" fill="#5d9c34"/><rect x="6" y="8" width="3" height="2" fill="#a9742f"/><rect x="11" y="5" width="3" height="3" fill="#d63a26"/><rect x="12" y="6" width="1" height="1" fill="#ffffff"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="3" y="0" width="11" height="4" fill="#232323"/><rect x="1" y="4" width="11" height="4" fill="#232323"/><rect x="3" y="8" width="11" height="4" fill="#232323"/><rect x="1" y="12" width="11" height="4" fill="#232323"/><rect x="4" y="1" width="9" height="2" fill="#7cbd4f"/><rect x="2" y="5" width="9" height="2" fill="#35c4bd"/><rect x="4" y="9" width="9" height="2" fill="#f2c230"/><rect x="2" y="13" width="9" height="2" fill="#d86bb0"/></g></symbol>
+    <symbol id="i-sun" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="0" width="4" height="4" fill="#232323"/><rect x="6" y="12" width="4" height="4" fill="#232323"/><rect x="0" y="6" width="4" height="4" fill="#232323"/><rect x="12" y="6" width="4" height="4" fill="#232323"/><rect x="1" y="1" width="4" height="4" fill="#232323"/><rect x="11" y="1" width="4" height="4" fill="#232323"/><rect x="1" y="11" width="4" height="4" fill="#232323"/><rect x="11" y="11" width="4" height="4" fill="#232323"/><rect x="4" y="4" width="8" height="8" fill="#232323"/><rect x="7" y="1" width="2" height="3" fill="#e07b1f"/><rect x="7" y="12" width="2" height="3" fill="#e07b1f"/><rect x="1" y="7" width="3" height="2" fill="#e07b1f"/><rect x="12" y="7" width="3" height="2" fill="#e07b1f"/><rect x="2" y="2" width="2" height="2" fill="#e07b1f"/><rect x="12" y="2" width="2" height="2" fill="#e07b1f"/><rect x="2" y="12" width="2" height="2" fill="#e07b1f"/><rect x="12" y="12" width="2" height="2" fill="#e07b1f"/><rect x="5" y="5" width="6" height="6" fill="#f2c230"/><rect x="6" y="6" width="4" height="4" fill="#f5d76a"/></g></symbol>
+    <symbol id="i-moon" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="8" y="0" width="6" height="3" fill="#232323"/><rect x="5" y="2" width="6" height="3" fill="#232323"/><rect x="3" y="4" width="6" height="8" fill="#232323"/><rect x="5" y="11" width="6" height="3" fill="#232323"/><rect x="8" y="13" width="6" height="3" fill="#232323"/><rect x="9" y="1" width="4" height="2" fill="#f2c230"/><rect x="6" y="3" width="4" height="2" fill="#f2c230"/><rect x="4" y="5" width="4" height="6" fill="#f5d76a"/><rect x="6" y="11" width="4" height="2" fill="#f2c230"/><rect x="9" y="13" width="4" height="2" fill="#e8a91c"/><rect x="12" y="2" width="3" height="3" fill="#232323"/><rect x="13" y="3" width="1" height="1" fill="#8fc7e8"/><rect x="12" y="8" width="3" height="3" fill="#232323"/><rect x="13" y="9" width="1" height="1" fill="#8fc7e8"/></g></symbol>
+    <symbol id="i-home" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="6" y="0" width="4" height="3" fill="#232323"/><rect x="3" y="2" width="10" height="3" fill="#232323"/><rect x="0" y="4" width="16" height="3" fill="#232323"/><rect x="2" y="6" width="12" height="10" fill="#232323"/><rect x="7" y="1" width="2" height="2" fill="#7cbd4f"/><rect x="4" y="3" width="8" height="2" fill="#5d9c34"/><rect x="1" y="5" width="14" height="2" fill="#4c8529"/><rect x="3" y="7" width="10" height="8" fill="#a9742f"/><rect x="3" y="7" width="10" height="2" fill="#c98d45"/><rect x="3" y="11" width="10" height="1" fill="#8a5f3c"/><rect x="7" y="9" width="3" height="6" fill="#54381f"/><rect x="9" y="12" width="1" height="1" fill="#f2c230"/><rect x="4" y="9" width="2" height="2" fill="#8fc7e8"/><rect x="11" y="9" width="2" height="2" fill="#8fc7e8"/></g></symbol>
+    <symbol id="i-device" viewBox="0 0 16 16"><g shape-rendering="crispEdges"><rect x="3" y="0" width="10" height="16" fill="#232323"/><rect x="4" y="1" width="8" height="14" fill="#3d3d3d"/><rect x="5" y="3" width="6" height="9" fill="#8fc7e8"/><rect x="5" y="3" width="6" height="3" fill="#4aa3d8"/><rect x="6" y="8" width="2" height="2" fill="#f2c230"/><rect x="9" y="9" width="1" height="3" fill="#5d9c34"/><rect x="7" y="13" width="2" height="2" fill="#d8d8d8"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-icon"><use href="#i-pickaxe"/></svg>
+    <h1>MineModWatch</h1>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="tabbar-shell" id="tabbarShell" data-tab="home">
+    <nav class="tabs" id="tabNav" aria-label="タブ">
+      <div class="sub-panel" id="subPanel" aria-hidden="true"></div>
+      <div class="tab-pill" id="tabPill"><div class="pill-stone"></div></div>
+      <div class="sub-column" id="subColumn" role="group" aria-label="おすすめのサブタブ" aria-hidden="true">
+        <div class="sub-pill" id="subPill"><div class="pill-stone"></div></div>
+        <button class="sub-btn" data-recview="today"><svg class="ic"><use href="#i-star"/></svg><span>今日のおすすめ</span></button>
+        <button class="sub-btn" data-recview="later"><svg class="ic"><use href="#i-eye"/></svg><span>あとで見る</span></button>
+        <button class="sub-btn" data-recview="past"><svg class="ic"><use href="#i-calendar"/></svg><span>過去のおすすめ</span></button>
+      </div>
+      <button class="tab-btn" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span>ホーム</span></button>
+      <button class="tab-btn" data-tab="rec" aria-haspopup="true" aria-expanded="false" title="おすすめ（再クリックでサブタブ開閉）"><svg class="ic"><use href="#i-sparkles"/></svg><span>おすすめ</span><span class="tab-caret" aria-hidden="true">▶</span></button>
+      <button class="tab-btn" data-tab="list"><svg class="ic"><use href="#i-sword"/></svg><span>MOD一覧</span></button>
+      <button class="tab-btn" data-tab="settings"><svg class="ic"><use href="#i-gear"/></svg><span>設定</span></button>
+    </nav>
+    <button class="update-orb" id="updateOrb" title="チェック" aria-label="チェック"><svg class="ic" aria-hidden="true"><use href="#i-update"/></svg><span>チェック</span></button>
+  </div>
+
+  <main>
+    <!-- ホーム -->
+    <section id="view-home" class="view">
+      <div id="homeContent"></div>
+    </section>
+
+    <!-- おすすめ -->
+    <section id="view-rec" class="view">
+      <p class="note rec-hint"><svg class="ic ic-sm"><use href="#i-info"/></svg>おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。</p>
+      <div id="recToday">
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-sparkles"/></svg><span id="recDateTitle">今日のおすすめ</span></h2>
+        <div id="recGrid" class="grid"></div>
+      </div>
+      <div id="recLater" hidden>
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-eye"/></svg>あとで見る</h2>
+        <div id="laterGrid" class="grid"></div>
+        <p id="laterEmpty" class="note" hidden><svg class="ic ic-sm"><use href="#i-book"/></svg>「あとで見る」に入っているMODはありません。おすすめのカードから追加できます。</p>
+      </div>
+      <div id="recPast" hidden>
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-map"/></svg>過去のおすすめ</h2>
+        <div class="cal-head">
+          <button class="btn btn-small" id="calPrev" aria-label="前の月"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+          <span id="calTitle" class="cal-title"></span>
+          <button class="btn btn-small" id="calNext" aria-label="次の月"><svg class="ic"><use href="#i-arrow-right"/></svg></button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <p class="note"><svg class="ic ic-sm"><use href="#i-calendar"/></svg>選べるのは今日から2週間分までです。</p>
+        <h3 class="section-subtitle" id="pastDateTitle"></h3>
+        <div id="pastGrid" class="grid"></div>
+      </div>
+    </section>
+
+    <!-- MOD一覧 -->
+    <section id="view-list" class="view" hidden>
+      <div class="preset-switch" id="presetSwitch">
+        <button type="button" id="presetSwitchBtn" class="preset-switch-btn" aria-haspopup="listbox" aria-expanded="false" title="プリセットを切り替える">
+          <span class="preset-switch-icon" id="presetSwitchIcon"><svg class="ic"><use href="#i-chest"/></svg></span>
+          <span class="preset-switch-text">
+            <span class="preset-switch-label">プリセット</span>
+            <span class="preset-switch-name" id="presetSwitchName">プリセット未選択</span>
+          </span>
+          <span class="preset-switch-meta" id="presetMeta"></span>
+          <span class="preset-switch-caret" aria-hidden="true">▼</span>
+        </button>
+        <div class="preset-menu" id="presetMenu" role="listbox" aria-label="プリセット一覧" hidden></div>
+      </div>
+
+      <section class="panel summary-panel">
+        <div class="summary-top">
+          <div>
+            <div class="summary-count"><svg class="ic ic-big"><use href="#i-diamond"/></svg><span id="sumCount">– / –</span></div>
+            <div class="summary-target" id="sumTarget"></div>
+          </div>
+          <button id="checkBtn" class="btn btn-green"><svg class="ic"><use href="#i-refresh"/></svg>チェック</button>
+        </div>
+        <div class="xpbar" id="xpBar"><div class="xpbar-fill" id="xpFill"></div><div class="xpbar-ticks" id="xpTicks"></div></div>
+        <div class="summary-pcts"><span id="sumPctOk"></span><span id="sumPctNg"></span></div>
+        <p id="checkNote" class="note"></p>
+      </section>
+
+      <div id="derivWarn"></div>
+
+      <div class="segment" id="segment">
+        <button class="seg-btn" data-seg="supported"><svg class="ic"><use href="#i-shield"/></svg><span>対応済み</span><span class="seg-count" id="segOkCount"></span></button>
+        <button class="seg-btn" data-seg="unsupported"><svg class="ic"><use href="#i-cross"/></svg><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
+      </div>
+
+      <h2 class="section-title"><svg class="ic ic-title"><use href="#i-sword"/></svg>MOD一覧</h2>
+      <div id="modGrid" class="grid"></div>
+      <div id="listEmpty" class="note" hidden></div>
+
+      <section class="panel bundle-panel" id="bundlePanel">
+        <div class="bundle-row">
+          <span><svg class="ic"><use href="#i-package"/></svg>対応済みMODをまとめてダウンロード</span>
+          <button id="bundleBtn" class="btn"><svg class="ic"><use href="#i-download"/></svg>一括ダウンロード</button>
+        </div>
+        <p id="bundleNote" class="note"></p>
+      </section>
+    </section>
+
+    <!-- 設定 -->
+    <section id="view-settings" class="view" hidden>
+      <section class="panel">
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-crafting"/></svg>チェック設定</h2>
+        <div class="controls">
+          <div class="control">
+            <label for="gameVersion"><svg class="ic ic-sm"><use href="#i-tag"/></svg>Minecraft バージョン</label>
+            <select id="gameVersion"><option value="">読み込み中…</option></select>
+          </div>
+          <div class="control">
+            <label for="loader"><svg class="ic ic-sm"><use href="#i-wrench"/></svg>ローダー</label>
+            <select id="loader">
+              <option value="fabric">Fabric</option>
+              <option value="quilt">Quilt</option>
+              <option value="neoforge">NeoForge</option>
+              <option value="forge">Forge</option>
+            </select>
+          </div>
+          <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><svg class="ic"><use href="#i-link"/></svg>ローダーの公式配布ページ</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-chest"/></svg>プリセット管理</h2>
+        <div id="presetList" class="preset-list"></div>
+        <button id="presetAddBtn" class="btn"><svg class="ic"><use href="#i-plus"/></svg>プリセットを追加</button>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-anvil"/></svg>MODの追加・管理</h2>
+        <form id="addForm" class="add-form">
+          <input id="addInput" type="text" placeholder="Modrinthのスラッグを入力、または名前で検索" autocomplete="off">
+          <button type="submit" class="btn"><svg class="ic"><use href="#i-plus"/></svg>追加</button>
+        </form>
+        <div id="searchResults" class="search-results"></div>
+        <p id="message" class="message"></p>
+        <div class="manage-collapse" id="manageCollapse">
+          <button type="button" id="manageToggle" class="manage-toggle" aria-expanded="true">
+            <svg class="ic"><use href="#i-list"/></svg>
+            <span>現在のプリセットのMOD</span>
+            <span class="manage-count" id="manageCount"></span>
+            <span class="manage-caret" aria-hidden="true">▼</span>
+          </button>
+          <div class="manage-collapse-body">
+            <div class="manage-collapse-inner">
+              <div id="manageList" class="manage-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="section-subtitle" id="importSection"><svg class="ic"><use href="#i-folder"/></svg> modsフォルダから取り込む</h3>
+        <p class="note">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
+        <div class="import-btns">
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden></label>
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden></label>
+        </div>
+        <div id="importReview"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title"><svg class="ic ic-title"><use href="#i-layers"/></svg>表示設定</h2>
+        <div class="setting-row">
+          <span class="setting-label" id="themeLabel"><svg class="ic"><use href="#i-moon"/></svg>ダークモード</span>
+          <div class="theme-dropdown" id="themeDropdown">
+            <button type="button" id="themeBtn" class="theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="themeLabel themeBtnText">
+              <span class="theme-btn-icon" id="themeBtnIcon"><svg class="ic"><use href="#i-sun"/></svg></span>
+              <span id="themeBtnText">ライト</span>
+              <span class="theme-caret" aria-hidden="true">▼</span>
+            </button>
+            <div id="themeMenu" class="theme-menu" role="listbox" aria-labelledby="themeLabel" hidden>
+              <button type="button" class="theme-menu-item" role="option" aria-selected="true" data-theme-choice="light">
+                <span class="theme-menu-icon"><svg class="ic"><use href="#i-sun"/></svg></span>
+                <span class="theme-menu-name">ライト</span>
+                <span class="theme-menu-check"><svg class="ic"><use href="#i-check"/></svg></span>
+              </button>
+              <button type="button" class="theme-menu-item" role="option" aria-selected="false" data-theme-choice="dark">
+                <span class="theme-menu-icon"><svg class="ic"><use href="#i-moon"/></svg></span>
+                <span class="theme-menu-name">ダーク</span>
+                <span class="theme-menu-check"><svg class="ic"><use href="#i-check"/></svg></span>
+              </button>
+              <button type="button" class="theme-menu-item" role="option" aria-selected="false" data-theme-choice="system">
+                <span class="theme-menu-icon"><svg class="ic"><use href="#i-device"/></svg></span>
+                <span class="theme-menu-name">デバイスに合わせる</span>
+                <span class="theme-menu-check"><svg class="ic"><use href="#i-check"/></svg></span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="note"><svg class="ic ic-sm"><use href="#i-info"/></svg>下部タブバーは常に左端固定です。PCでもウィンドウ幅が820px未満になると、タブは左側ではなく下部タブバーに切り替わります。</p>
+      </section>
+
+      <footer class="app-footer"><svg class="ic ic-sm"><use href="#i-diamond"/></svg> MineModWatch v1.0 beta (build:261212-1)</footer>
+    </section>
+  </main>
+</div>
+
+<div id="overlayRoot"></div>
+<div id="menuRoot"></div>
+<script src="app.js?v=1.0-beta-261212-1"></script>
+<script>
+  // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* 登録失敗でも通常表示は続く */ });
+    });
+  }
+</script>
+</body>
+</html>
