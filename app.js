@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121338)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121340)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -53,7 +53,7 @@ const els = {
   presetSwitch: $('presetSwitch'), presetSwitchBtn: $('presetSwitchBtn'),
   presetSwitchName: $('presetSwitchName'), presetSwitchIcon: $('presetSwitchIcon'),
   presetMenu: $('presetMenu'), presetMeta: $('presetMeta'),
-  tabNav: $('tabNav'), tabPill: $('tabPill'), tabbarShell: $('tabbarShell'),
+  tabNav: $('tabNav'), tabPill: $('tabPill'), tabbarShell: $('tabbarShell'), offlineIndicator: $('offlineIndicator'),
   subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'),
   derivWarn: $('derivWarn'),
   version: $('gameVersion'), loader: $('loader'), loaderLink: $('loaderLink'),
@@ -694,6 +694,12 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121340)', items: [
+    'オフラインのときに見出しのフォントが変わってしまう問題を修正しました（フォントをキャッシュしてオフラインでも同じ表示になります）',
+  ] },
+  { version: 'v0.2 (β) (build:26121339)', items: [
+    'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）',
+  ] },
   { version: 'v0.2 (β) (build:26121338)', items: [
     'アプリ更新バナーの文言を分かりやすくしました（「アプリの新しいバージョンがあります」「最新版に更新」）',
   ] },
@@ -2855,6 +2861,16 @@ function setupServiceWorkerUpdates() {
   });
 }
 setupServiceWorkerUpdates();
+
+/* ================= オフライン表示 ================= */
+/* オフラインのとき「● オフライン」と出す。スマホ・iPadはタブバーの下の隙間に、
+   PCは画面下にバナーで表示する (表示位置はCSS側で制御) */
+function syncOfflineIndicator() {
+  if (els.offlineIndicator) els.offlineIndicator.hidden = navigator.onLine;
+}
+window.addEventListener('online', syncOfflineIndicator);
+window.addEventListener('offline', syncOfflineIndicator);
+syncOfflineIndicator();
 
 /* ================= 初期化 ================= */
 async function populateVersions() {
