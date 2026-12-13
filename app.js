@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121336)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121337)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121337)', items: [
+    'ホーム画面に追加し直したりキャッシュを消したりしなくても更新できるようになりました。新しいバージョンがあると起動時やアプリに戻ったときに確認して「新しいバージョンがあります」と表示するので、「更新」を押すだけで最新版に切り替わります',
+  ] },
   { version: 'v0.2 (β) (build:26121336)', items: [
     '設定の表示設定にあったタブバーの説明文を削除しました',
   ] },
@@ -2775,6 +2778,80 @@ if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
 if (introBtn) introBtn.addEventListener('click', openIntro);
 maybeShowIntroOrUpdate();
+
+
+/* ================= PWA更新 (ホーム画面に追加し直さなくても更新できるように) =================
+   起動時とフォアグラウンド復帰時に新しいservice workerを確認し、
+   見つかったら更新バナーを出す。「更新」を押すと新SWを有効化して再読み込みする。
+   HTML自体はSW側でネットワーク優先にしてあるので古い画面に固定されない。 */
+let swRegistration = null;
+let swUpdateRequested = false;
+let swReloading = false;
+function reloadForUpdate() {
+  if (swReloading) return;
+  swReloading = true;
+  location.reload();
+}
+function showUpdateBanner(worker) {
+  if (document.querySelector('.update-banner')) return;
+  const banner = document.createElement('div');
+  banner.className = 'update-banner';
+  banner.setAttribute('role', 'status');
+  banner.innerHTML = `<span class="update-banner-text"><span class="ic" aria-hidden="true">✨</span>新しいバージョンがあります</span>`
+    + `<button type="button" class="btn btn-green btn-small update-banner-btn">更新</button>`
+    + `<button type="button" class="update-banner-close" aria-label="閉じる">✕</button>`;
+  document.body.appendChild(banner);
+  banner.querySelector('.update-banner-close').addEventListener('click', () => banner.remove());
+  banner.querySelector('.update-banner-btn').addEventListener('click', (e) => {
+    e.currentTarget.disabled = true;
+    swUpdateRequested = true;
+    if (worker && worker.state === 'installed') {
+      // 待機中の新SWを有効化。controllerchangeで再読み込みするが、
+      // 万一発火しなくても止まらないよう少し待ってから再読み込みする
+      worker.postMessage({ type: 'SKIP_WAITING' });
+      setTimeout(reloadForUpdate, 1500);
+    } else {
+      // すでに有効化済み (skipWaiting) なら再読み込みだけで新アセットになる
+      reloadForUpdate();
+    }
+  });
+}
+function watchInstallingWorker(worker) {
+  if (!worker) return;
+  worker.addEventListener('statechange', () => {
+    // 既存SWが制御中のページで新SWが入り終わったら更新あり。
+    // 初回インストール (controllerなし) ではバナーを出さない
+    if ((worker.state === 'installed' || worker.state === 'activated')
+      && navigator.serviceWorker.controller) {
+      showUpdateBanner(worker);
+    }
+  });
+}
+function setupServiceWorkerUpdates() {
+  if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // ユーザーが「更新」を押したときだけ再読み込みする (勝手に再読み込みしない)
+    if (swUpdateRequested) reloadForUpdate();
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+    .then((registration) => {
+      swRegistration = registration;
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        showUpdateBanner(registration.waiting);
+      }
+      registration.addEventListener('updatefound', () => watchInstallingWorker(registration.installing));
+      // 起動直後に確認する (ブラウザ任せだと最大24時間遅れることがある)
+      registration.update().catch(() => { /* オフライン等は無視 */ });
+    })
+    .catch(() => { /* 登録失敗でも通常表示は続く */ });
+  // アプリに戻ってきたタイミングでも確認する (ホーム画面PWAは再読み込みされにくいため)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && swRegistration) {
+      swRegistration.update().catch(() => { /* オフライン等は無視 */ });
+    }
+  });
+}
+setupServiceWorkerUpdates();
 
 /* ================= 初期化 ================= */
 async function populateVersions() {
