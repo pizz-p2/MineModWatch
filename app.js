@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:2612134)';
+const VERSION_LABEL = 'v0.1 (β) (build:2612138)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -56,6 +56,8 @@ const els = {
   addForm: $('addForm'), addInput: $('addInput'), searchResults: $('searchResults'), message: $('message'),
   manageList: $('manageList'), manageCollapse: $('manageCollapse'), manageToggle: $('manageToggle'),
   manageCount: $('manageCount'), presetList: $('presetList'), presetAddBtn: $('presetAddBtn'),
+  presetExportAllBtn: $('presetExportAllBtn'), presetImportFile: $('presetImportFile'),
+  presetIoMessage: $('presetIoMessage'),
   importFiles: $('importFiles'), importFolder: $('importFolder'), importReview: $('importReview'),
   themeDropdown: $('themeDropdown'), themeBtn: $('themeBtn'), themeBtnText: $('themeBtnText'),
   themeBtnIcon: $('themeBtnIcon'), themeMenu: $('themeMenu'),
@@ -565,7 +567,10 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:2612134)', items: [
+  { version: 'v0.1 (β) (build:2612138)', items: [
+    '「開発者情報」に開発者の名前・紹介文とSNS（X・YouTube・TikTok・Instagram）へのリンクを追加',
+    '設定の下のほうに「開発者情報」（開発者・GitHubプロフィール・リポジトリへのリンク）を追加',
+    'プリセットのエクスポート／インポート（JSON）を追加。設定のプリセット管理から全件・各プリセットのメニューから1件を書き出せて、ファイルから読み込むと上書きせずに追加されます（派生関係も復元）',
     '保存データをリセットし、初期状態ではプリセットが無い状態から始まるよう変更（旧サイトの保存データは引き継ぎません）',
     'オーバーレイを画面中央（少し上寄り）表示に変更',
     '設定に「変更履歴」を追加',
@@ -1797,6 +1802,7 @@ els.manageToggle.addEventListener('click', () => {
 
 function renderSettings() {
   const preset = activePreset();
+  if (els.presetExportAllBtn) els.presetExportAllBtn.disabled = !hasPresets();
   const addSubmit = els.addForm.querySelector('button[type="submit"]');
   els.addInput.disabled = !preset;
   if (addSubmit) addSubmit.disabled = !preset;
@@ -1986,11 +1992,253 @@ els.presetList.addEventListener('click', (e) => {
     { label: '派生元を変更', icon: 'branch', onClick: () => changeBaseFlow(p) },
   ];
   if (p.parentId) items.push({ label: '派生を解除', icon: 'layers', onClick: () => materializeFlow(p) });
+  items.push({ label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) });
   items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { state.activeId = p.id; save(); refreshPresetViews(); } });
   items.push({ label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) });
   openMenu(btn, items);
 });
 els.presetAddBtn.addEventListener('click', createPresetFlow);
+
+/* ================= プリセットのエクスポート / インポート (JSON) =================
+   形式 (スペース版と共通):
+   { "app": "MineModWatch", "format": "preset-export", "formatVersion": 1,
+     "exportedAt": ISO文字列,
+     "presets": [ { "name": プリセット名, "base": 派生元プリセット名 or null,
+                    "mods": [ { "slug": "...", "name": "..." } ] } ] }
+   インポートは既存プリセットを上書きせず、名前が重なったら「名前 (2)」等に変えて追加する。
+   派生元は、ファイル内に同名プリセットがあればそれに、無ければ既存の同名プリセットに紐付ける。 */
+const PRESET_EXPORT_FORMAT = 'preset-export';
+const PRESET_EXPORT_VERSION = 1;
+
+function presetExportEntry(p) {
+  const parent = p.parentId ? presetById(p.parentId) : null;
+  return {
+    name: p.name,
+    base: parent ? parent.name : null,
+    mods: p.mods.map((slug) => ({ slug, name: projects[slug] ? projects[slug].title : slug })),
+  };
+}
+function buildPresetExport(presets) {
+  return {
+    app: 'MineModWatch',
+    format: PRESET_EXPORT_FORMAT,
+    formatVersion: PRESET_EXPORT_VERSION,
+    exportedAt: new Date().toISOString(),
+    presets: presets.map(presetExportEntry),
+  };
+}
+function safeFileName(name) {
+  const cleaned = String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80);
+  return cleaned || 'preset';
+}
+function exportStamp() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+}
+function downloadPresetJson(presets, filename) {
+  const text = JSON.stringify(buildPresetExport(presets), null, 2);
+  downloadBlob(new Blob([text], { type: 'application/json' }), filename);
+}
+function setPresetIoMessage(text) {
+  if (els.presetIoMessage) els.presetIoMessage.textContent = text || '';
+}
+/* 1件エクスポート: 派生プリセットは派生元チェーンも一緒に書き出し、読み戻しで構成を復元できるようにする */
+function exportPresetFlow(p) {
+  const chain = presetChain(p).slice().reverse(); // 祖先が先
+  downloadPresetJson(chain, `${safeFileName(p.name)}.json`);
+  setPresetIoMessage(chain.length > 1
+    ? `「${p.name}」を派生元（${chain.slice(0, -1).map((x) => x.name).join('、')}）と一緒にエクスポートしました。`
+    : `「${p.name}」をエクスポートしました。`);
+}
+function exportAllPresetsFlow() {
+  if (!hasPresets()) return;
+  downloadPresetJson(state.presets, `minemodwatch-presets-${exportStamp()}.json`);
+  setPresetIoMessage(`全 ${state.presets.length} プリセットをエクスポートしました。`);
+}
+if (els.presetExportAllBtn) els.presetExportAllBtn.addEventListener('click', exportAllPresetsFlow);
+
+/* --- インポート: 解析と検証 --- */
+const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function parsePresetImportData(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('JSONの形式が違います。MineModWatchでエクスポートしたファイルを選んでください。');
+  }
+  if (data.format !== undefined && data.format !== PRESET_EXPORT_FORMAT) {
+    throw new Error('MineModWatchのプリセットファイルではありません。');
+  }
+  if (typeof data.formatVersion === 'number' && data.formatVersion > PRESET_EXPORT_VERSION) {
+    throw new Error('このファイルは新しい形式（formatVersion ' + data.formatVersion + '）のため、このバージョンでは読み込めません。');
+  }
+  if (!Array.isArray(data.presets) || !data.presets.length) {
+    throw new Error('ファイルにプリセットが含まれていません。');
+  }
+  if (data.presets.length > 200) throw new Error('プリセットが多すぎます（上限200件）。');
+  return data.presets.map((raw, i) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw new Error(`${i + 1}件目のプリセットの形式が違います。`);
+    }
+    const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `インポートしたプリセット${i + 1}`;
+    const base = typeof raw.base === 'string' && raw.base.trim() ? raw.base.trim() : null;
+    const rawMods = Array.isArray(raw.mods) ? raw.mods : [];
+    if (rawMods.length > 1000) throw new Error(`「${name}」のMODが多すぎます（上限1000件）。`);
+    const mods = [];
+    const seen = new Set();
+    for (const m of rawMods) {
+      const slug = typeof m === 'string' ? m.trim()
+        : (m && typeof m === 'object' && typeof m.slug === 'string' ? m.slug.trim() : '');
+      if (!slug) continue; // 欠けは許容して飛ばす
+      if (!SLUG_RE.test(slug)) throw new Error(`「${name}」に不正なスラッグ「${slug}」が含まれています。`);
+      if (!seen.has(slug)) { seen.add(slug); mods.push(slug); }
+    }
+    return { name, base, mods };
+  });
+}
+function parsePresetImportText(text) {
+  let data;
+  try { data = JSON.parse(String(text).replace(/^\uFEFF/, '')); }
+  catch { throw new Error('JSONとして読み取れませんでした。ファイルが壊れていないか確認してください。'); }
+  return parsePresetImportData(data);
+}
+
+/* 取り込み計画: 名前衝突の付け替え、派生元の解決、循環・深さ上限・継承重複の調整を行う */
+function planPresetImport(entries) {
+  const usedNames = new Set(state.presets.map((p) => p.name));
+  const planned = entries.map((entry) => {
+    let finalName = entry.name;
+    if (usedNames.has(finalName)) {
+      let n = 2;
+      while (usedNames.has(`${entry.name} (${n})`)) n++;
+      finalName = `${entry.name} (${n})`;
+    }
+    usedNames.add(finalName);
+    return {
+      name: entry.name, finalName, base: entry.base, mods: entry.mods.slice(),
+      parent: null, parentLabel: null, warnings: [],
+      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, notInstalled: {} },
+    };
+  });
+  // 派生元の解決: ファイル内の同名 (最初の一致) を優先し、無ければ既存プリセットを探す
+  for (const item of planned) {
+    if (!item.base) continue;
+    const inFile = planned.find((x) => x !== item && x.name === item.base);
+    if (inFile) {
+      item.parent = inFile;
+      item.parentLabel = inFile.finalName;
+    } else {
+      const existing = state.presets.find((p) => p.name === item.base);
+      if (existing) {
+        item.parent = existing;
+        item.parentLabel = existing.name;
+      } else {
+        item.warnings.push(`派生元「${item.base}」が見つからないため、通常のプリセットとして取り込みます`);
+      }
+    }
+  }
+  // 深さ (派生は5段階まで = チェーン長6以下) と循環のチェック。
+  // 既存プリセットに紐付く場合はそのチェーン長を土台にする。
+  const depthOf = (item, seen) => {
+    if (!item.parent) return 1;
+    if (seen.has(item)) return Infinity; // 循環
+    seen.add(item);
+    if (planned.includes(item.parent)) return depthOf(item.parent, seen) + 1;
+    return presetChain(item.parent).length + 1;
+  };
+  for (const item of planned) {
+    if (item.parent && depthOf(item, new Set()) > 6) {
+      item.warnings.push('派生の上限（5段階）を超えるか循環しているため、派生元なしで取り込みます');
+      item.parent = null;
+      item.parentLabel = null;
+    }
+  }
+  for (const item of planned) {
+    item.preset.parentId = item.parent ? item.parent.id || item.parent.preset.id : null;
+  }
+  // 祖先から継承するMODと重複する自前MODは取り除く (既存の不変条件に合わせる)
+  const ancestorSlugs = (item, seen) => {
+    const out = new Set();
+    let cur = item.parent;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      const mods = planned.includes(cur) ? cur.preset.mods : cur.mods;
+      for (const slug of mods) out.add(slug);
+      cur = planned.includes(cur) ? cur.parent : (cur.parentId ? presetById(cur.parentId) : null);
+    }
+    return out;
+  };
+  for (const item of planned) {
+    if (!item.parent) continue;
+    const inherited = ancestorSlugs(item, new Set());
+    const before = item.preset.mods.length;
+    item.preset.mods = item.preset.mods.filter((slug) => !inherited.has(slug));
+    const removed = before - item.preset.mods.length;
+    if (removed > 0) item.warnings.push(`派生元から継承するMODと重複する ${removed} 件を除きます`);
+  }
+  return planned;
+}
+function applyPresetImport(planned) {
+  for (const item of planned) state.presets.push(item.preset);
+  if (!state.activeId && planned.length) state.activeId = planned[0].preset.id;
+  save();
+  refreshPresetViews();
+  setPresetIoMessage(`${planned.length} プリセットをインポートしました。`);
+  // MOD名表示のためプロジェクト情報を裏で取得して再描画 (失敗しても取り込み自体は完了)
+  const slugs = [...new Set(planned.flatMap((item) => item.preset.mods))];
+  if (slugs.length && typeof fetch === 'function') {
+    Promise.all(slugs.map((slug) => fetchProject(slug).catch(() => null)))
+      .then(() => refreshPresetViews()).catch(() => { /* ignore */ });
+  }
+}
+function importPreviewOverlay(planned) {
+  return new Promise((resolve) => {
+    const rows = planned.map((item) => {
+      const renamed = item.finalName !== item.name;
+      const meta = [
+        `MOD ${item.preset.mods.length} 件`,
+        item.parentLabel ? `派生元: ${item.parentLabel}` : '派生元: なし',
+      ].join(' ・ ');
+      return `<div class="preset-import-row">
+        <div class="rname">${icon(item.parentLabel ? 'branch' : 'chest', 'ic ic-sm')} ${esc(item.finalName)}${renamed ? ` <span class="rmeta">（元の名前: ${esc(item.name)}）</span>` : ''}</div>
+        <div class="rmeta">${esc(meta)}</div>
+        ${item.warnings.map((w) => `<div class="rmeta warn">${icon('warn', 'ic ic-sm')} ${esc(w)}</div>`).join('')}
+      </div>`;
+    }).join('');
+    const ov = openOverlay(`
+      <h3>${icon('upload')}プリセットのインポート</h3>
+      <p class="note">次の ${planned.length} プリセットを追加します。既存のプリセットは上書きされません。</p>
+      <div class="preset-import-list">${rows}</div>
+      <div class="overlay-btns">
+        <button type="button" class="btn" id="ovCancel">${icon('cross')}やめる</button>
+        <button type="button" class="btn btn-green" id="ovOk">${icon('check')}インポートする</button>
+      </div>`, () => resolve(false));
+    ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(false); });
+    const okBtn = ov.querySelector('#ovOk');
+    okBtn.addEventListener('click', () => { closeOverlay(); resolve(true); });
+    okBtn.focus();
+  });
+}
+async function handlePresetImportFile(file) {
+  setPresetIoMessage('');
+  try {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) throw new Error('ファイルが大きすぎます（上限10MB）。');
+    const text = await file.text();
+    const entries = parsePresetImportText(text);
+    const planned = planPresetImport(entries);
+    if (await importPreviewOverlay(planned)) applyPresetImport(planned);
+  } catch (err) {
+    const message = err && err.message ? err.message : 'インポートに失敗しました。';
+    setPresetIoMessage(message);
+    await confirmOverlay({ title: 'インポートできません', body: esc(message), okLabel: '閉じる' });
+  }
+}
+if (els.presetImportFile) {
+  els.presetImportFile.addEventListener('change', () => {
+    const file = els.presetImportFile.files && els.presetImportFile.files[0];
+    els.presetImportFile.value = '';
+    handlePresetImportFile(file);
+  });
+}
 
 /* ================= modsフォルダ取り込み ================= */
 let importFound = []; // [{slug, title, file}]

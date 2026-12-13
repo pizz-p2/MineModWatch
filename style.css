@@ -488,6 +488,16 @@ select, input[type="text"] {
 .tag.fresh { color: #ffd94a; border-color: #7a5b12; }
 .import-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .import-btns label.btn { cursor: pointer; }
+.preset-io-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.preset-io-btns label.btn { cursor: pointer; }
+.preset-io-btns label.btn:focus-within { outline: 2px solid var(--xp); outline-offset: 2px; }
+.preset-import-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.preset-import-row {
+  background: var(--panel-dark); border: 2px solid var(--border-mid); padding: 8px 10px;
+}
+.preset-import-row .rname { font-weight: bold; font-size: 14px; }
+.preset-import-row .rmeta { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.preset-import-row .warn { color: var(--amber); }
 .import-item { font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--border-mid); }
 .import-item .miss { color: var(--amber); }
 .app-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 14px 0 8px; }
@@ -825,6 +835,17 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
   select, input[type="text"] { font-size: 16px; }
   .summary-count { font-size: 40px; }
 }
+
+/* ---------- 開発者情報 ---------- */
+.dev-info-row {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 10px;
+  background: var(--panel-dark); border: 2px solid var(--border-mid);
+  padding: 10px 12px; font-size: 14px;
+}
+.dev-info-label { color: var(--muted); font-size: 12px; }
+.dev-info-bio { color: var(--muted); font-size: 13px; line-height: 1.6; margin: 0 0 10px; }
+.dev-info-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.dev-info-links a.btn { text-decoration: none; }
 
 /* ---------- 変更履歴 ---------- */
 .changelog-row { display: flex; justify-content: center; padding-bottom: 10px; }

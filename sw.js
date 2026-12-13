@@ -2,12 +2,12 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v0.1-beta-2612134';
+const CACHE_NAME = 'minemodwatch-v0.1-beta-2612138';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=0.1-beta-2612134',
-  './app.js?v=0.1-beta-2612134',
+  './style.css?v=0.1-beta-2612138',
+  './app.js?v=0.1-beta-2612138',
   './manifest.webmanifest',
   './favicon.svg',
   './icons/icon.svg',
