@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:26121319)';
+const VERSION_LABEL = 'v0.1 (β) (build:26121324)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -109,8 +109,12 @@ function defaultState() {
   };
 }
 /* 旧バージョンの保存データや欠けたフィールドでも初期化が落ちないよう正規化する */
+const LOADERS = ['fabric', 'quilt', 'neoforge', 'forge'];
 function normalizeState(v) {
   const s = Object.assign(defaultState(), (v && typeof v === 'object') ? v : {});
+  // state.version / state.loader は「現在の対象」の鏡。プリセット未選択時の既定値も兼ねる
+  s.version = typeof s.version === 'string' ? s.version : '';
+  if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -118,13 +122,16 @@ function normalizeState(v) {
     mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m))] : [],
     parentId: typeof p.parentId === 'string' ? p.parentId : null,
     notInstalled: (p.notInstalled && typeof p.notInstalled === 'object' && !Array.isArray(p.notInstalled)) ? p.notInstalled : {},
+    // 対象はプリセットごと。旧データ (対象なし) は当時の全体設定を引き継ぐ
+    version: typeof p.version === 'string' && p.version ? p.version : s.version,
+    loader: LOADERS.includes(p.loader) ? p.loader : s.loader,
   }));
   const ids = new Set(s.presets.map((p) => p.id));
   for (const p of s.presets) if (!ids.has(p.parentId) || p.parentId === p.id) p.parentId = null;
   // 未選択は正規の状態。保存値が無効でも先頭を勝手に選ばず、選択を促す
   if (!ids.has(s.activeId)) s.activeId = null;
-  s.version = typeof s.version === 'string' ? s.version : '';
-  if (!['fabric', 'quilt', 'neoforge', 'forge'].includes(s.loader)) s.loader = 'fabric';
+  const active = s.presets.find((p) => p.id === s.activeId);
+  if (active) { s.version = active.version; s.loader = active.loader; }
   s.later = Array.isArray(s.later) ? s.later.filter((x) => typeof x === 'string') : [];
   const bySlug = (s.results && typeof s.results === 'object' && s.results.bySlug && typeof s.results.bySlug === 'object')
     ? s.results.bySlug : {};
@@ -160,9 +167,36 @@ let state = loadState();
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* 保存失敗で画面を落とさない */ } }
 
 function activePreset() { return state.presets.find((p) => p.id === state.activeId) || null; }
+/* 対象 (Minecraftバージョン＋ローダー) はプリセットごとに保持する。
+   state.version / state.loader は現在の対象の鏡で、未選択時は前回値を既定として保持する。 */
+function presetTargetLabel(p) { return `Minecraft ${p.version || '…'} / ${p.loader}`; }
+function syncTargetSelectors() {
+  if (els.version && [...els.version.options].some((o) => o.value === state.version)) els.version.value = state.version;
+  if (els.loader) els.loader.value = state.loader;
+  if (els.loaderLink) els.loaderLink.href = LOADER_LINKS[state.loader] || LOADER_LINKS.fabric;
+}
+function syncTargetFromActive() {
+  const p = activePreset();
+  if (p && (state.version !== p.version || state.loader !== p.loader)) {
+    state.version = p.version;
+    state.loader = p.loader;
+    recCache = {};
+  }
+  syncTargetSelectors();
+}
+function setActivePreset(id) {
+  state.activeId = id;
+  syncTargetFromActive();
+}
+/* 対象セレクタの変更を現在のプリセットにも保存する */
+function applyTargetToActive() {
+  const p = activePreset();
+  if (p) { p.version = state.version; p.loader = state.loader; }
+}
 function hasPresets() { return state.presets.length > 0; }
 function presetById(id) { return state.presets.find((p) => p.id === id) || null; }
 function refreshPresetViews() {
+  syncTargetSelectors();
   renderHome();
   renderList();
   renderSettings();
@@ -197,7 +231,7 @@ async function selectPresetFlow(title = 'プリセットを選択') {
   const items = state.presets.map((p) => ({
     label: p.name,
     icon: p.id === state.activeId ? 'check' : (p.parentId ? 'branch' : 'chest'),
-    meta: p.id === state.activeId ? '使用中' : `全 ${effectiveMods(p).length} MOD`,
+    meta: (p.id === state.activeId ? '使用中 ・ ' : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetTargetLabel(p)}`,
     disabled: p.id === state.activeId,
   }));
   items.push({ label: 'プリセットを追加', icon: 'plus', meta: '新しいプリセットを作る' });
@@ -205,7 +239,7 @@ async function selectPresetFlow(title = 'プリセットを選択') {
   if (idx === -1) return null;
   if (idx === state.presets.length) return createPresetFlow();
   const preset = state.presets[idx];
-  state.activeId = preset.id;
+  setActivePreset(preset.id);
   save();
   refreshPresetViews();
   return preset;
@@ -578,7 +612,13 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:26121319)', items: [
+  { version: 'v0.1 (β) (build:26121324)', items: [
+    'Minecraftバージョンとローダーをプリセットごとに指定できるよう変更。プリセットを切り替えると対象も切り替わり、個別MOD検索でも対象を選んでその場で再判定できます',
+    'UIの装飾をスペース版に寄せました（パネルやボタンのベベル・影、背景のピクセル質感、XPバーの艶、カードのホバーなど）。全MOD対応で対応済みタブを開くと四角い紙吹雪が散ります',
+    'MOD一覧の各MODカードに、Modrinthの配布ページを開く「Modrinth」リンクを追加',
+    'メインタブのおすすめ表示が、選択中のサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）に合わせて変わるよう変更',
+    'おすすめサブタブの幅をおすすめタブの幅に合わせました',
+    'スマホでもおすすめタブに▲を表示（サブタブ展開中は▼に反転）',
     'アイコンをドット絵から絵文字に戻しました',
     'MOD一覧の対応数の横にあったチェックボタンを削除（チェックはフローティングボタンとホームから）',
     'フローティング「チェック」ボタンを押したときに一瞬右へずれる問題を修正',
@@ -627,6 +667,20 @@ const pcQuery = window.matchMedia('(min-width: 820px)');
 const isPcLayout = () => !IS_IPAD && pcQuery.matches;
 const tabBtns = [...document.querySelectorAll('.tab-btn')];
 const recTabBtn = tabBtns.find((b) => b.dataset.tab === 'rec');
+/* メインタブのおすすめ表示は選択中のサブタブに合わせる (アイコンもサブタブと同じ絵文字) */
+const REC_TAB_LABELS = {
+  today: { icon: '⭐', label: '今日のおすすめ' },
+  later: { icon: '👀', label: 'あとで見る' },
+  past: { icon: '📅', label: '過去のおすすめ' },
+};
+function syncRecTabLabel() {
+  const cur = REC_TAB_LABELS[state.recView] || REC_TAB_LABELS.today;
+  $('recTabIcon').textContent = cur.icon;
+  $('recTabLabel').textContent = cur.label;
+  recTabBtn.title = `${cur.label}（再クリックでサブタブ開閉）`;
+  recTabBtn.setAttribute('aria-label', cur.label);
+}
+syncRecTabLabel();
 const subBtns = [...document.querySelectorAll('.sub-btn')];
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -750,6 +804,7 @@ function hideSubColumn(animate) {
 function selectRecView(view) {
   state.recView = view;
   save();
+  syncRecTabLabel();
   if (state.tab !== 'rec') setTab('rec');
   else renderRec();
 }
@@ -1110,6 +1165,49 @@ function modSearchBadge(item, stale) {
     ? '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`
     : '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
 }
+let gameVersions = []; // Modrinthのリリース一覧 (個別検索のセレクタ用)
+function targetSelectsHtml(idPrefix) {
+  const versions = gameVersions.length ? gameVersions : (state.version ? [state.version] : []);
+  const versionOptions = versions.includes(state.version) || !state.version ? versions : [state.version, ...versions];
+  return `<div class="target-selects">
+    <label>${icon('tag', 'ic ic-sm')}Minecraft
+      <select id="${idPrefix}Version" aria-label="Minecraftバージョン">${versionOptions.map((v) => `<option value="${esc(v)}"${v === state.version ? ' selected' : ''}>${esc(v)}</option>`).join('') || '<option value="">読み込み中…</option>'}</select>
+    </label>
+    <label>${icon('wrench', 'ic ic-sm')}ローダー
+      <select id="${idPrefix}Loader" aria-label="ローダー">${LOADERS.map((l) => `<option value="${l}"${l === state.loader ? ' selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('')}</select>
+    </label>
+  </div>`;
+}
+/* 対象が変わったら、個別検索の結果をその場で再判定する */
+async function recheckModSearch() {
+  if (!modSearch.searched || !modSearch.items.length) return;
+  modSearch.searching = true;
+  renderHome();
+  try {
+    modSearch.target = targetKey();
+    modSearch.items = await Promise.all(modSearch.items.map(async (item) => {
+      let result = null;
+      let error = false;
+      if (state.version) {
+        try { result = await checkOne(item.project.slug); } catch { error = true; }
+      }
+      return { project: item.project, result, error };
+    }));
+    modSearch.message = state.version ? '' : 'Minecraftバージョンがまだ選択されていないため、対応状況は確認できていません。';
+  } finally {
+    modSearch.searching = false;
+    renderHome();
+  }
+}
+function onTargetChanged() {
+  applyTargetToActive();
+  recCache = {};
+  save();
+  syncTargetSelectors();
+  renderList();
+  renderHome();
+  recheckModSearch();
+}
 function modSearchPanelHtml() {
   const stale = modSearch.searched && modSearch.target !== targetKey();
   const results = modSearch.items.map((item, idx) => {
@@ -1135,13 +1233,14 @@ function modSearchPanelHtml() {
   }).join('');
   return `<section class="panel mod-search-panel">
     <h2 class="section-title">${icon('search', 'ic ic-title')}個別にMODを調べる</h2>
-    <p class="note">プリセットが未選択でも、MOD名・スラッグ・ModrinthのURLから、選択中の対象（Minecraft ${esc(state.version || '…')} / ${esc(state.loader)}）に対応しているか調べられます。</p>
+    <p class="note">プリセットが未選択でも、MOD名・スラッグ・ModrinthのURLから、選んだ対象に対応しているか調べられます。対象を変えると結果もその場で再判定します。</p>
+    ${targetSelectsHtml('modSearch')}
     <form id="modSearchForm" class="mod-search-form">
       <input id="modSearchInput" type="text" value="${esc(modSearch.query)}" placeholder="例: Sodium / sodium / https://modrinth.com/mod/sodium" autocomplete="off">
       <button type="submit" class="btn btn-green" ${modSearch.searching ? 'disabled' : ''}>${icon('search')}${modSearch.searching ? '検索中…' : '調べる'}</button>
     </form>
     ${modSearch.message ? `<p class="note mod-search-message">${esc(modSearch.message)}</p>` : ''}
-    ${stale ? '<p class="note check-stale">対象バージョン／ローダーが変わりました。もう一度「調べる」を押すと現在の対象で確認し直します。</p>' : ''}
+    ${stale ? '<p class="note check-stale">対象が変わりました。再判定中です…</p>' : ''}
     ${results ? `<div class="grid mod-search-results">${results}</div>` : ''}
   </section>`;
 }
@@ -1234,6 +1333,10 @@ els.homeContent.addEventListener('submit', async (e) => {
 els.homeContent.addEventListener('input', (e) => {
   if (e.target.id === 'modSearchInput') modSearch.query = e.target.value;
 });
+els.homeContent.addEventListener('change', (e) => {
+  if (e.target.id === 'modSearchVersion') { state.version = e.target.value; onTargetChanged(); }
+  else if (e.target.id === 'modSearchLoader') { state.loader = e.target.value; onTargetChanged(); }
+});
 els.homeContent.addEventListener('click', async (e) => {
   const searchAdd = e.target.closest('[data-search-add]');
   if (searchAdd) { await addToPresetFlow(searchAdd.dataset.searchAdd, false); return; }
@@ -1241,7 +1344,7 @@ els.homeContent.addEventListener('click', async (e) => {
   if (deriv) {
     const target = presetById(deriv.dataset.homeDeriv);
     if (!target) return;
-    state.activeId = target.id;
+    setActivePreset(target.id);
     state.segment = 'unsupported';
     save();
     setTab('list');
@@ -1303,6 +1406,9 @@ function modCard(e, eff, idx) {
     ${fresh ? '<span class="badge fresh">' + icon('tag') + '未導入</span>' : ''}
     ${inherited ? `<span class="badge unknown">${icon('branch')}${esc(e.owner.name)} から継承</span>` : ''}
     ${detail}${depHtml(slug, eff)}
+    <div class="card-btns">
+      <a class="btn btn-small" href="https://modrinth.com/mod/${esc(slug)}" target="_blank" rel="noopener">${icon('link')}Modrinth</a>
+    </div>
   </article>`;
 }
 /* 派生先プリセットのうち、チェック結果で未対応MODを含むもの */
@@ -1324,7 +1430,7 @@ function renderPresetMenu() {
   els.presetMenu.innerHTML = state.presets.map((p) => {
     const chain = presetChain(p);
     const isActive = p.id === state.activeId;
-    const sub = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effectiveMods(p).length} MOD`;
+    const sub = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetTargetLabel(p)}`;
     const warn = derivWarnings(p).length
       ? `<span class="preset-menu-warn" title="派生先の構成で未対応あり">${icon('redstone')}</span>` : '';
     return `<button class="preset-menu-item${isActive ? ' active' : ''}" role="option" aria-selected="${isActive}" data-preset-id="${esc(p.id)}">
@@ -1355,7 +1461,7 @@ els.presetMenu.addEventListener('click', async (e) => {
   if (!item) return;
   closePresetMenu();
   if (item.dataset.presetId !== state.activeId) {
-    state.activeId = item.dataset.presetId;
+    setActivePreset(item.dataset.presetId);
     save();
     refreshPresetViews();
   }
@@ -1455,8 +1561,40 @@ function renderList() {
     : (state.segment === 'supported' ? '対応済みのMODはありません。' : '未対応のMODはありません。'));
   els.bundleNote.textContent = '';
 }
+/* 全MOD対応のとき、対応済みタブを開くと四角い紙吹雪が散る (スペース版と同じ演出) */
+function squareConfetti() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const colors = ['#7ee95a', '#3c8527', '#e8b93a', '#5ee6d8', '#e0654f', '#f2f2f2'];
+  const layer = document.createElement('div');
+  layer.className = 'confetti-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    const size = 6 + Math.floor(Math.random() * 6);
+    p.style.left = (Math.random() * 100) + 'vw';
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty('--drift', Math.round((Math.random() - 0.5) * 220) + 'px');
+    p.style.setProperty('--spin', Math.round(360 + Math.random() * 540) + 'deg');
+    p.style.animationDuration = (1.6 + Math.random() * 1.4).toFixed(2) + 's';
+    p.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+    layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 3600);
+}
 document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
   state.segment = b.dataset.seg; save(); renderList();
+  if (b.dataset.seg === 'supported') {
+    const preset = activePreset();
+    if (preset) {
+      const eff = effectiveMods(preset);
+      if (eff.length > 0 && hasResults() && eff.every((e) => classify(e.slug, eff) === 'supported')) {
+        squareConfetti();
+      }
+    }
+  }
 }));
 /* 派生先の警告から、その派生プリセットの未対応一覧へジャンプ */
 els.derivWarn.addEventListener('click', (e) => {
@@ -1464,7 +1602,7 @@ els.derivWarn.addEventListener('click', (e) => {
   if (!btn) return;
   const target = presetById(btn.dataset.deriv);
   if (!target) return;
-  state.activeId = target.id;
+  setActivePreset(target.id);
   state.segment = 'unsupported';
   save();
   setTab('list');
@@ -1614,6 +1752,7 @@ async function renderRecInto(gridEl, cands) {
 let pastSel = null;   // {y,m,d}
 let pastMonth = null; // {y,m}
 async function renderRec() {
+  syncRecTabLabel();
   document.querySelectorAll('.sub-btn').forEach((b) => {
     const on = b.dataset.recview === state.recView;
     b.classList.toggle('sel', on);
@@ -1841,7 +1980,7 @@ function renderSettings() {
       + state.presets.map((p) => {
         const effP = effectiveMods(p);
         const chain = presetChain(p);
-        const meta = chain.length > 1 ? `${chain[1].name} の派生 ・ 全 ${effP.length} MOD` : `全 ${effP.length} MOD`;
+        const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effP.length} MOD ・ ${presetTargetLabel(p)}`;
         return `<div class="preset-row">
           ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}</div><div class="rmeta">${esc(meta)}</div></div>
           <button class="btn btn-small" data-pselect="${esc(p.id)}">${icon('check')}選択</button>
@@ -1876,7 +2015,7 @@ function renderSettings() {
   els.presetList.innerHTML = state.presets.map((p) => {
     const effP = effectiveMods(p);
     const chain = presetChain(p);
-    const meta = chain.length > 1 ? `${chain[1].name} の派生 ・ 全 ${effP.length} MOD` : `全 ${effP.length} MOD`;
+    const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effP.length} MOD ・ ${presetTargetLabel(p)}`;
     return `<div class="preset-row">
       ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}${p.id === state.activeId ? ' （使用中）' : ''}</div><div class="rmeta">${esc(meta)}</div></div>
       ${derivWarnings(p).length ? '<span class="tag fresh">' + icon('redstone','ic ic-sm') + '派生先で未対応あり</span>' : ''}
@@ -1934,9 +2073,11 @@ async function createPresetFlow() {
     await confirmOverlay({ title: '派生の上限', body: '派生は5段階までです。', okLabel: '閉じる' });
     return null;
   }
-  const p = { id: uid(), name, mods: [], parentId: baseId || null, notInstalled: {} };
+  const base = baseId ? presetById(baseId) : null;
+  const p = { id: uid(), name, mods: [], parentId: baseId || null, notInstalled: {},
+    version: base ? base.version : state.version, loader: base ? base.loader : state.loader };
   state.presets.push(p);
-  state.activeId = p.id;
+  setActivePreset(p.id);
   save(); refreshPresetViews();
   return p;
 }
@@ -1949,7 +2090,7 @@ async function renamePresetFlow(p) {
 async function duplicatePresetFlow(p) {
   const name = await nameOverlay({ title: 'プリセットを複製', initial: p.name + 'のコピー', okLabel: '複製する' });
   if (!name) return;
-  const np = { id: uid(), name, mods: p.mods.slice(), parentId: p.parentId, notInstalled: Object.assign({}, p.notInstalled) };
+  const np = { id: uid(), name, mods: p.mods.slice(), parentId: p.parentId, notInstalled: Object.assign({}, p.notInstalled), version: p.version, loader: p.loader };
   state.presets.push(np);
   save(); refreshPresetViews();
 }
@@ -1991,13 +2132,13 @@ async function deletePresetFlow(p) {
   if (!ok) return;
   for (const c of children) c.parentId = p.parentId;
   state.presets = state.presets.filter((x) => x.id !== p.id);
-  if (state.activeId === p.id) state.activeId = null; // 勝手に次を選ばず、選択を促す
+  if (state.activeId === p.id) setActivePreset(null); // 勝手に次を選ばず、選択を促す (対象は前回値を保持)
   save(); refreshPresetViews();
 }
 els.presetList.addEventListener('click', (e) => {
   const selectBtn = e.target.closest('[data-pselect]');
   if (selectBtn) {
-    state.activeId = selectBtn.dataset.pselect;
+    setActivePreset(selectBtn.dataset.pselect);
     save(); refreshPresetViews();
     return;
   }
@@ -2012,7 +2153,7 @@ els.presetList.addEventListener('click', (e) => {
   ];
   if (p.parentId) items.push({ label: '派生を解除', icon: 'layers', onClick: () => materializeFlow(p) });
   items.push({ label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) });
-  items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { state.activeId = p.id; save(); refreshPresetViews(); } });
+  items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { setActivePreset(p.id); save(); refreshPresetViews(); } });
   items.push({ label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) });
   openMenu(btn, items);
 });
@@ -2034,6 +2175,8 @@ function presetExportEntry(p) {
   return {
     name: p.name,
     base: parent ? parent.name : null,
+    version: p.version || '',
+    loader: p.loader || 'fabric',
     mods: p.mods.map((slug) => ({ slug, name: projects[slug] ? projects[slug].title : slug })),
   };
 }
@@ -2110,7 +2253,9 @@ function parsePresetImportData(data) {
       if (!SLUG_RE.test(slug)) throw new Error(`「${name}」に不正なスラッグ「${slug}」が含まれています。`);
       if (!seen.has(slug)) { seen.add(slug); mods.push(slug); }
     }
-    return { name, base, mods };
+    const version = typeof raw.version === 'string' ? raw.version.trim() : '';
+    const loader = LOADERS.includes(raw.loader) ? raw.loader : null;
+    return { name, base, mods, version, loader };
   });
 }
 function parsePresetImportText(text) {
@@ -2134,7 +2279,7 @@ function planPresetImport(entries) {
     return {
       name: entry.name, finalName, base: entry.base, mods: entry.mods.slice(),
       parent: null, parentLabel: null, warnings: [],
-      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, notInstalled: {} },
+      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, notInstalled: {}, version: entry.version || '', loader: entry.loader || '' },
     };
   });
   // 派生元の解決: ファイル内の同名 (最初の一致) を優先し、無ければ既存プリセットを探す
@@ -2172,6 +2317,10 @@ function planPresetImport(entries) {
   }
   for (const item of planned) {
     item.preset.parentId = item.parent ? item.parent.id || item.parent.preset.id : null;
+    // 対象がファイルに無ければ派生元、それも無ければ現在の対象を引き継ぐ
+    const parentPreset = item.parent ? (planned.includes(item.parent) ? item.parent.preset : item.parent) : null;
+    if (!item.preset.version) item.preset.version = parentPreset ? parentPreset.version : state.version;
+    if (!item.preset.loader) item.preset.loader = parentPreset ? parentPreset.loader : state.loader;
   }
   // 祖先から継承するMODと重複する自前MODは取り除く (既存の不変条件に合わせる)
   const ancestorSlugs = (item, seen) => {
@@ -2197,7 +2346,7 @@ function planPresetImport(entries) {
 }
 function applyPresetImport(planned) {
   for (const item of planned) state.presets.push(item.preset);
-  if (!state.activeId && planned.length) state.activeId = planned[0].preset.id;
+  if (!state.activeId && planned.length) setActivePreset(planned[0].preset.id);
   save();
   refreshPresetViews();
   setPresetIoMessage(`${planned.length} プリセットをインポートしました。`);
@@ -2214,6 +2363,7 @@ function importPreviewOverlay(planned) {
       const renamed = item.finalName !== item.name;
       const meta = [
         `MOD ${item.preset.mods.length} 件`,
+        `対象: Minecraft ${item.preset.version || '…'} / ${item.preset.loader}`,
         item.parentLabel ? `派生元: ${item.parentLabel}` : '派生元: なし',
       ].join(' ・ ');
       return `<div class="preset-import-row">
@@ -2314,9 +2464,9 @@ async function handleImportFiles(fileList) {
   if (saveBtn) saveBtn.addEventListener('click', async () => {
     const name = await nameOverlay({ title: '取り込んだMODをプリセットとして保存', initial: 'インポートしたMOD', okLabel: '保存する' });
     if (!name) return;
-    const p = { id: uid(), name, mods: importFound.map((x) => x.slug), parentId: null, notInstalled: {} };
+    const p = { id: uid(), name, mods: importFound.map((x) => x.slug), parentId: null, notInstalled: {}, version: state.version, loader: state.loader };
     state.presets.push(p);
-    state.activeId = p.id;
+    setActivePreset(p.id);
     save(); refreshPresetViews();
     els.importReview.innerHTML = `<p class="note">プリセット「${esc(name)}」として保存しました。</p>`;
   });
@@ -2398,10 +2548,14 @@ async function populateVersions() {
   try {
     const data = await api('/tag/game_version');
     const releases = data.filter((v) => v.version_type === 'release').map((v) => v.version);
-    els.version.innerHTML = releases.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-    els.version.value = releases.includes(state.version) ? state.version : (releases[0] || '');
-    state.version = els.version.value;
+    gameVersions = releases;
+    // プリセットの対象バージョンが一覧に無くても勝手に変えず、選択肢に足して保持する
+    const options = releases.includes(state.version) || !state.version ? releases : [state.version, ...releases];
+    els.version.innerHTML = options.map((v) => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+    if (!state.version) { state.version = releases[0] || ''; applyTargetToActive(); }
+    els.version.value = state.version;
     save();
+    renderHome();
   } catch (e) {
     // 取得失敗でも保存済みバージョンで表示・チェックできるようにする
     els.version.innerHTML = state.version
@@ -2423,13 +2577,8 @@ async function init() {
   });
   els.loader.value = state.loader || 'fabric';
   els.loaderLink.href = LOADER_LINKS[state.loader] || LOADER_LINKS.fabric;
-  els.loader.addEventListener('change', () => {
-    state.loader = els.loader.value;
-    els.loaderLink.href = LOADER_LINKS[state.loader] || LOADER_LINKS.fabric;
-    recCache = {};
-    save(); renderList(); renderHome();
-  });
-  els.version.addEventListener('change', () => { state.version = els.version.value; recCache = {}; save(); renderList(); renderHome(); });
+  els.loader.addEventListener('change', () => { state.loader = els.loader.value; onTargetChanged(); });
+  els.version.addEventListener('change', () => { state.version = els.version.value; onTargetChanged(); });
   // ネットワーク待ちの前にまず現在状態で描画する (空表示・タブ不一致防止)。
   // どれか1つの描画が失敗しても他は続行する。
   for (const fn of [() => setTab(state.tab || 'home'), renderList, renderSettings]) {

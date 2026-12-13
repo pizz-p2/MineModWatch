@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.1-beta-26121319">
+<link rel="stylesheet" href="style.css?v=0.1-beta-26121324">
 </head>
 <body>
 <header class="topbar">
@@ -47,7 +47,7 @@
         <button type="button" class="sub-btn" data-recview="past" aria-pressed="false"><span class="ic" aria-hidden="true">📅</span><span>過去のおすすめ</span></button>
       </div>
       <button type="button" class="tab-btn" data-tab="home"><span class="ic" aria-hidden="true">🏠</span><span>ホーム</span></button>
-      <button type="button" class="tab-btn" data-tab="rec" aria-haspopup="true" aria-expanded="false" title="おすすめ（再クリックでサブタブ開閉）"><span class="ic" aria-hidden="true">✨</span><span>おすすめ</span><span class="tab-caret" aria-hidden="true">▶</span></button>
+      <button type="button" class="tab-btn" data-tab="rec" aria-haspopup="true" aria-expanded="false" title="今日のおすすめ（再クリックでサブタブ開閉）"><span class="ic" id="recTabIcon" aria-hidden="true">⭐</span><span class="tab-label-rec" id="recTabLabel">今日のおすすめ</span><span class="tab-caret" aria-hidden="true">▲</span></button>
       <button type="button" class="tab-btn" data-tab="list"><span class="ic" aria-hidden="true">⚔️</span><span>MOD一覧</span></button>
       <button type="button" class="tab-btn" data-tab="settings"><span class="ic" aria-hidden="true">⚙️</span><span>設定</span></button>
     </nav>
@@ -245,7 +245,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.1 (β) (build:26121319)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.1 (β) (build:26121324)</footer>
       <div class="changelog-row"><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -253,7 +253,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.1-beta-26121319"></script>
+<script src="app.js?v=0.1-beta-26121324"></script>
 <script>
   // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

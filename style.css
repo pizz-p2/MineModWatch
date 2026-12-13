@@ -183,12 +183,22 @@ main { padding: 16px 14px 20px; }
 }
 .tab-btn .ic { font-size: 20px; }
 .tab-btn.active { color: #fff; }
-.tab-caret { display: none; }
+/* おすすめタブは選択中のサブタブ名 (最大7文字) を出すので、狭い画面でも1行に収める */
+.tab-label-rec { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 819px) { .tab-label-rec { font-size: 10px; letter-spacing: -0.5px; } }
+.tab-caret {
+  display: block; position: absolute; top: 1px; right: 5px;
+  font-size: 8px; line-height: 1; color: var(--muted);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+/* スマホ: サブタブが開いている間は▲が▼に反転して状態が分かる */
+.tab-btn.sub-open .tab-caret { transform: rotate(180deg); color: var(--text); }
 
-/* おすすめサブタブ: おすすめタブの真上に開く縦カラム (幅80px)。
+/* おすすめサブタブ: おすすめタブの真上に開く縦カラム。
+   幅はおすすめタブ実幅 (バーの25%) に合わせ、左右端もタブに揃える。
    今日のおすすめが一番下 (メインタブに一番近い) */
 .sub-panel, .sub-column {
-  position: absolute; left: calc(37.5% - 40px); bottom: 57px; width: 80px; height: 172px;
+  position: absolute; left: 25%; bottom: 57px; width: 25%; height: 172px;
   opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -246,14 +256,14 @@ main { padding: 16px 14px 20px; }
     opacity: 0; transition: opacity 0.25s ease;
   }
   .tabbar-shell[data-tab="settings"] .tabs .tab-btn[data-tab="settings"]::before { opacity: 1; }
-  .tab-caret { display: block; margin-left: auto; font-size: 11px; color: var(--muted); transition: transform 0.2s ease, color 0.2s ease; }
+  .tab-caret { display: block; position: static; margin-left: auto; font-size: 11px; color: var(--muted); transform: rotate(90deg); transition: transform 0.2s ease, color 0.2s ease; }
   /* サブタブが開いている間はキャレットが下を向いて状態が分かる */
-  .tab-btn.sub-open .tab-caret { transform: rotate(90deg); color: var(--text); }
+  .tab-btn.sub-open .tab-caret { transform: rotate(180deg); color: var(--text); }
   /* PCサブタブ: メイン項目と同じ高さの列が右に展開、ホバーでピルが滑る。
-     幅は少し広めにして押しやすくし、左の隙間はホバー判定の橋渡しで埋める */
+     幅はタブボタン実幅 (100% - 16px) に合わせ、左の隙間はホバー判定の橋渡しで埋める */
   .sub-panel, .sub-column {
     left: calc(100% + 6px); bottom: auto; top: 66px; /* おすすめタブ (2段目) の横 */
-    width: 176px; height: 172px;
+    width: calc(100% - 16px); height: 172px;
     transform: translate3d(-10px, 0, 0) scale(0.97);
     transform-origin: 0% 50%;
   }
@@ -310,9 +320,13 @@ html.is-ipad .tab-btn {
   flex: 1; height: auto; flex-direction: column; justify-content: center;
   gap: 2px; padding: 0; font-size: 11px;
 }
-html.is-ipad .tab-caret { display: none; }
+html.is-ipad .tab-caret {
+  display: block; position: absolute; top: 1px; right: 5px; margin-left: 0;
+  font-size: 8px; transform: none;
+}
+html.is-ipad .tab-btn.sub-open .tab-caret { transform: rotate(180deg); color: var(--text); }
 html.is-ipad .sub-panel, html.is-ipad .sub-column {
-  left: calc(37.5% - 40px); bottom: 57px; top: auto; width: 80px; height: 172px;
+  left: 25%; bottom: 57px; top: auto; width: 25%; height: 172px;
   transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
 }
@@ -850,3 +864,219 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
   font-family: "DotGothic16", "Courier New", monospace; letter-spacing: 0.04em;
 }
 .changelog-entry ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+/* ---------- スペース版寄せ: 装飾レイヤー ----------
+   Minecraft Launcher風の質感を強める: 凹凸ベベル (内側の明暗)、
+   マットな面の微細なピクセル質感、石ボタンの押し込み感。
+   色はCSS変数経由なのでライトモード (インベントリ灰) でもそのまま効く */
+
+/* 背景: 4px格子のうっすらしたピクセル質感 (土/石の粒感) */
+body {
+  background-image:
+    repeating-conic-gradient(rgba(255,255,255,0.016) 0% 25%, rgba(0,0,0,0.016) 0% 50%);
+  background-size: 8px 8px;
+}
+html.light body {
+  background-image:
+    repeating-conic-gradient(rgba(255,255,255,0.05) 0% 25%, rgba(0,0,0,0.03) 0% 50%),
+    linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%);
+  background-size: 8px 8px, 100% 100%;
+  background-attachment: scroll, fixed;
+}
+::selection { background: var(--green); color: #fff; }
+
+/* ヘッダー: 草/土っぽい粒感＋下の影、タイトルにドロップシャドウ */
+.topbar {
+  background-image:
+    repeating-conic-gradient(rgba(255,255,255,0.02) 0% 25%, rgba(0,0,0,0.05) 0% 50%);
+  background-size: 8px 8px;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+}
+.brand h1 { text-shadow: 2px 2px 0 rgba(0,0,0,0.55); }
+.brand-icon { filter: drop-shadow(2px 2px 0 rgba(0,0,0,0.45)); }
+
+/* パネル・カード・メニュー: 外枠ベベルに内側の明暗を重ねて厚みを出す */
+.panel, .card, .overlay-panel, .pop-menu, .home-shortcut {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.07),
+    inset -2px -2px 0 rgba(0,0,0,0.28),
+    0 3px 8px rgba(0,0,0,0.30);
+}
+.preset-menu, .theme-menu {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.07),
+    inset -2px -2px 0 rgba(0,0,0,0.28),
+    0 12px 28px rgba(0,0,0,0.55);
+}
+html.light .panel, html.light .card, html.light .overlay-panel,
+html.light .pop-menu, html.light .home-shortcut {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.55),
+    inset -2px -2px 0 rgba(0,0,0,0.18),
+    0 3px 8px rgba(43,56,31,0.25);
+}
+
+/* 見出し: ドット文字＋影、下に細い区切り線 */
+.section-title {
+  text-shadow: 2px 2px 0 rgba(0,0,0,0.45);
+  border-bottom: 2px solid var(--border-mid);
+  box-shadow: 0 1px 0 rgba(255,255,255,0.05);
+  padding-bottom: 8px;
+}
+html.light .section-title { text-shadow: 1px 1px 0 rgba(255,255,255,0.6); }
+.section-subtitle { text-shadow: 1px 1px 0 rgba(0,0,0,0.4); }
+html.light .section-subtitle { text-shadow: none; }
+
+/* ボタン: 石ボタン風ベベル (上が明るく下が暗い)。押すと凹む */
+.btn, .icon-btn, .cal-day, .theme-btn, .manage-toggle, .preset-switch-btn {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.14),
+    inset -2px -2px 0 rgba(0,0,0,0.32),
+    0 2px 4px rgba(0,0,0,0.30);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.35);
+}
+.btn:active, .icon-btn:active, .cal-day:active, .theme-btn:active,
+.manage-toggle:active, .preset-switch-btn:active {
+  box-shadow:
+    inset -2px -2px 0 rgba(255,255,255,0.10),
+    inset 2px 2px 0 rgba(0,0,0,0.35);
+}
+html.light .btn, html.light .icon-btn, html.light .cal-day,
+html.light .theme-btn, html.light .manage-toggle, html.light .preset-switch-btn {
+  text-shadow: none;
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.45),
+    inset -2px -2px 0 rgba(0,0,0,0.25),
+    0 2px 4px rgba(43,56,31,0.25);
+}
+/* Launcherグリーン: 艶なしマット＋上辺だけ明るいベベル */
+.btn-green {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.10), rgba(0,0,0,0.10));
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+.float-check {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.18),
+    inset -2px -2px 0 rgba(0,0,0,0.35),
+    0 6px 18px rgba(0,0,0,0.50);
+}
+
+/* 入力欄・セレクト: スロットに凹んだ見た目、フォーカスで緑枠 */
+select, input[type="text"] {
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.35), inset -1px -1px 0 rgba(255,255,255,0.06);
+}
+select:focus, input[type="text"]:focus { border-color: var(--green-hi); outline: none; }
+html.light select, html.light input[type="text"] {
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.22), inset -1px -1px 0 rgba(255,255,255,0.6);
+}
+
+/* タブバー: 石パネルのベベル＋影。ピルは凹んだ石ボタン */
+.tabs, .sub-panel {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.08),
+    inset -2px -2px 0 rgba(0,0,0,0.35),
+    0 6px 18px rgba(0,0,0,0.50);
+}
+.pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
+  background-image:
+    repeating-conic-gradient(rgba(255,255,255,0.03) 0% 25%, rgba(0,0,0,0.04) 0% 50%);
+  background-size: 6px 6px;
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.35), inset -2px -2px 0 rgba(255,255,255,0.10);
+}
+.tab-btn.active, .sub-btn.sel, .sub-btn.hot { text-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
+html.light .tab-btn.active, html.light .sub-btn.sel, html.light .sub-btn.hot { text-shadow: none; }
+
+/* サマリー: 大きな分数に影、パネル上辺に緑アクセント */
+.summary-panel {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08));
+  box-shadow:
+    inset 0 4px 0 var(--green-dark),
+    inset 2px 2px 0 rgba(255,255,255,0.07),
+    inset -2px -2px 0 rgba(0,0,0,0.28),
+    0 3px 8px rgba(0,0,0,0.30);
+}
+.summary-count { text-shadow: 3px 3px 0 rgba(0,0,0,0.5); }
+html.light .summary-count { text-shadow: 2px 2px 0 rgba(255,255,255,0.55); }
+/* XPバー: 凹んだ溝＋緑のグラデーションと艶 */
+.xpbar { box-shadow: inset 2px 2px 0 rgba(0,0,0,0.5); }
+.xpbar-fill {
+  background-image: linear-gradient(180deg, #b6ff8f 0%, var(--xp) 45%, #4da324 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+}
+
+/* セグメント: 石ボタン。選択中は凹んで見える */
+.seg-btn {
+  box-shadow:
+    inset 2px 2px 0 rgba(255,255,255,0.35),
+    inset -2px -2px 0 rgba(0,0,0,0.35),
+    0 2px 4px rgba(0,0,0,0.30);
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.25);
+}
+.seg-btn.sel-supported, .seg-btn.sel-unsupported {
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.40), inset -2px -2px 0 rgba(255,255,255,0.12);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+
+/* カード: ホバーで少し浮く、押すと沈む。アイコンはスロット風 */
+.card { transition: transform 0.14s ease, box-shadow 0.14s ease; }
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 2px 2px 0 rgba(255,255,255,0.09),
+      inset -2px -2px 0 rgba(0,0,0,0.28),
+      0 6px 14px rgba(0,0,0,0.40);
+  }
+}
+.card-head img, .manage-row img, .preset-row img {
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.4), inset -1px -1px 0 rgba(255,255,255,0.08);
+}
+.badge {
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.25), inset -1px -1px 0 rgba(0,0,0,0.35);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+
+/* 行もの (設定・プリセット・ホーム): 凹み＋ホバーで明るく */
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .choice-item {
+  box-shadow: inset 1px 1px 0 rgba(0,0,0,0.30), inset -1px -1px 0 rgba(255,255,255,0.05);
+}
+.preset-menu-item:hover, .theme-menu-item:hover, .pop-menu button:hover {
+  box-shadow: inset 3px 0 0 var(--green);
+}
+.preset-menu-item.active, .theme-menu-item.active { box-shadow: inset 3px 0 0 var(--green); }
+
+/* オーバーレイ: パネルを浮かせる強い影 */
+.overlay-panel { box-shadow: inset 2px 2px 0 rgba(255,255,255,0.08), inset -2px -2px 0 rgba(0,0,0,0.30), 0 16px 40px rgba(0,0,0,0.60); }
+.overlay-panel h3 { text-shadow: 2px 2px 0 rgba(0,0,0,0.45); }
+html.light .overlay-panel h3 { text-shadow: 1px 1px 0 rgba(255,255,255,0.6); }
+
+/* スクロールバーも角ばった石風に */
+* { scrollbar-width: thin; scrollbar-color: #555 var(--bg-deep); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg-deep); }
+::-webkit-scrollbar-thumb {
+  background: #4a4a4a;
+  border: 2px solid; border-color: #6a6a6a #1a1a1a #1a1a1a #6a6a6a;
+}
+html.light ::-webkit-scrollbar-track { background: #a8a8a8; }
+html.light ::-webkit-scrollbar-thumb { background: #8b8b8b; border-color: #ffffff #555555 #555555 #ffffff; }
+
+/* 全MOD対応で対応済みタブを開いたときの四角い紙吹雪 (スペース版と同じ演出) */
+.confetti-layer {
+  position: fixed; inset: 0; z-index: 120; pointer-events: none; overflow: hidden;
+}
+.confetti-layer i {
+  position: absolute; top: -16px; display: block;
+  animation: confettiFall linear both;
+}
+@keyframes confettiFall {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(var(--spin, 540deg)); opacity: 0; }
+}
+
+/* 個別検索の対象セレクタ */
+.target-selects { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
+.target-selects label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.target-selects select { min-height: 36px; }
