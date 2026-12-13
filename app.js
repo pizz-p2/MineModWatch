@@ -5,13 +5,22 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:2612138)';
+const VERSION_LABEL = 'v0.1 (β) (build:2612139)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
 const IS_IPAD = /iPad/.test(navigator.userAgent)
   || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 if (IS_IPAD) document.documentElement.classList.add('is-ipad');
+
+/* PC判定 (一括ダウンロードのPCのみ判定と同じ考え方: OS/UA＋タッチポイント数)。
+   スマホ・タブレットは除外し、iPadはマウス接続時も除外する。
+   Windowsのタッチ対応ノートPCは、タッチポイントがあってもPCとして扱う。 */
+const IS_MOBILE = /Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone|Silk|Kindle|Mobile/i
+  .test(navigator.userAgent)
+  || !!(navigator.userAgentData && navigator.userAgentData.mobile);
+const IS_PC = !IS_IPAD && !IS_MOBILE;
+if (!IS_PC) document.documentElement.classList.add('is-not-pc');
 
 const REC_CANDIDATES = [
   { slug: 'appleskin', desc: '満腹度と隠し飽和度を数値・バーで見える化する。', merit: '食料の無駄食いを減らしてサバイバルの食料管理が楽になる。' },
@@ -59,6 +68,7 @@ const els = {
   presetExportAllBtn: $('presetExportAllBtn'), presetImportFile: $('presetImportFile'),
   presetIoMessage: $('presetIoMessage'),
   importFiles: $('importFiles'), importFolder: $('importFolder'), importReview: $('importReview'),
+  importSection: $('importSection'), importNote: $('importNote'),
   themeDropdown: $('themeDropdown'), themeBtn: $('themeBtn'), themeBtnText: $('themeBtnText'),
   themeBtnIcon: $('themeBtnIcon'), themeMenu: $('themeMenu'),
   recGrid: $('recGrid'), recDateTitle: $('recDateTitle'),
@@ -164,7 +174,7 @@ function presetPromptButtons({ includeImport = true, includeSearch = false } = {
     btns.push(`<button class="btn" data-preset-action="add">${icon('plus')}プリセットを追加</button>`);
   } else {
     btns.push(`<button class="btn btn-green" data-preset-action="add">${icon('plus')}プリセットを追加</button>`);
-    if (includeImport) btns.push(`<button class="btn" data-preset-action="import">${icon('folder')}modsフォルダから取り込む</button>`);
+    if (includeImport && IS_PC) btns.push(`<button class="btn" data-preset-action="import">${icon('folder')}modsフォルダから取り込む</button>`);
   }
   if (includeSearch) btns.push(`<button class="btn" data-preset-action="search">${icon('search')}個別にMODを調べる</button>`);
   return `<div class="preset-prompt-btns">${btns.join('')}</div>`;
@@ -174,7 +184,9 @@ function presetPromptHtml({ includeImport = true, includeSearch = false } = {}) 
   return `<div class="preset-prompt">
     <div class="preset-prompt-title">${icon(none ? 'chest' : 'warn')}${none ? 'プリセットがまだありません' : 'プリセットが選択されていません'}</div>
     <p class="note">${none
-      ? 'まずはプリセットを追加してください。名前を付けて空のプリセットを作るか、modsフォルダから取り込めます。'
+      ? (IS_PC
+        ? 'まずはプリセットを追加してください。名前を付けて空のプリセットを作るか、modsフォルダから取り込めます。'
+        : 'まずはプリセットを追加してください。名前を付けて空のプリセットを作れます。')
       : '使うプリセットを選んでください。選択するまで対応状況のチェックや一括ダウンロードはできません。'}</p>
     ${presetPromptButtons({ includeImport, includeSearch })}
   </div>`;
@@ -567,7 +579,8 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:2612138)', items: [
+  { version: 'v0.1 (β) (build:2612139)', items: [
+    'modsフォルダ読み込みボタンはPCでのみ表示するよう変更（スマホ・iPadでは.jarファイル選択のみ）',
     '「開発者情報」に開発者の名前・紹介文とSNS（X・YouTube・TikTok・Instagram）へのリンクを追加',
     '設定の下のほうに「開発者情報」（開発者・GitHubプロフィール・リポジトリへのリンク）を追加',
     'プリセットのエクスポート／インポート（JSON）を追加。設定のプリセット管理から全件・各プリセットのメニューから1件を書き出せて、ファイルから読み込むと上書きせずに追加されます（派生関係も復元）',
@@ -2392,6 +2405,11 @@ async function populateVersions() {
   }
 }
 async function init() {
+  // modsフォルダ読み込みはPCのみ。スマホ・iPadでは.jarファイル選択だけ残す
+  if (!IS_PC) {
+    if (els.importSection) els.importSection.innerHTML = `${icon('folder')} .jarファイルから取り込む`;
+    if (els.importNote) els.importNote.textContent = '.jar ファイルを選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。';
+  }
   // 静的HTML側の装飾アイコンも読み上げ対象から外す
   document.querySelectorAll('svg.ic, svg.brand-icon').forEach((svg) => {
     svg.setAttribute('aria-hidden', 'true');

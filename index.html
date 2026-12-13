@@ -25,7 +25,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.1-beta-2612138">
+<link rel="stylesheet" href="style.css?v=0.1-beta-2612139">
 </head>
 <body>
 <!-- ピクセルアイコン (inline SVG sprite) -->
@@ -282,10 +282,10 @@
         </div>
 
         <h3 class="section-subtitle" id="importSection"><svg class="ic"><use href="#i-folder"/></svg> modsフォルダから取り込む</h3>
-        <p class="note">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
+        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
         <div class="import-btns">
           <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden aria-label=".jarファイルを選ぶ"></label>
-          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
+          <label class="btn pc-only"><svg class="ic"><use href="#i-folder"/></svg>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
         </div>
         <div id="importReview"></div>
       </section>
@@ -336,7 +336,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><svg class="ic ic-sm"><use href="#i-diamond"/></svg> MineModWatch v0.1 (β) (build:2612138)</footer>
+      <footer class="app-footer"><svg class="ic ic-sm"><use href="#i-diamond"/></svg> MineModWatch v0.1 (β) (build:2612139)</footer>
       <div class="changelog-row"><button type="button" id="changelogBtn" class="btn btn-small"><svg class="ic"><use href="#i-book"/></svg>変更履歴</button></div>
     </section>
   </main>
@@ -344,7 +344,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.1-beta-2612138"></script>
+<script src="app.js?v=0.1-beta-2612139"></script>
 <script>
   // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

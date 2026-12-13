@@ -488,6 +488,8 @@ select, input[type="text"] {
 .tag.fresh { color: #ffd94a; border-color: #7a5b12; }
 .import-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .import-btns label.btn { cursor: pointer; }
+/* modsフォルダ読み込みはPCでのみ表示 (スマホ・iPadでは出さない) */
+html.is-not-pc .pc-only { display: none !important; }
 .preset-io-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
 .preset-io-btns label.btn { cursor: pointer; }
 .preset-io-btns label.btn:focus-within { outline: 2px solid var(--xp); outline-offset: 2px; }
