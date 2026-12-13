@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121325)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121327)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -85,7 +85,7 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🌿','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'🗑️','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
+const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'🗑️','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
 function icon(name, cls) { return `<span class="ic ${cls || ''}" aria-hidden="true">${ICON_EMOJI[name] || '❓'}</span>`; }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
@@ -612,7 +612,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.2 (β) (build:26121325)', items: [
+  { version: 'v0.2 (β) (build:26121327)', items: [
+    '背景の格子模様（透明表示みたいなチェッカー柄）をやめて、ほぼ単色＋弱い縦グラデーションにしました',
+    '派生プリセットのアイコンを葉っぱから分岐を表す🔀に変更しました（前提MOD・継承表示なども同じアイコンです）',
     'iPhone / iPadのPWA（ホーム画面に追加）対応を強化しました。下部タブバーをホーム／アプリ切り替えジェスチャーにかぶらない位置に上げ、上部はステータスバーにかぶらないよう余白を調整。新しいiOSでステータスバー付近に靄がかからないよう、背景とテーマカラーを単色で統一しています',
     'ホーム画面に追加したときのアイコンがiOSでも表示されるよう、PNGアイコンを埋め込みました',
   ] },

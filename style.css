@@ -870,26 +870,21 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
    マットな面の微細なピクセル質感、石ボタンの押し込み感。
    色はCSS変数経由なのでライトモード (インベントリ灰) でもそのまま効く */
 
-/* 背景: 4px格子のうっすらしたピクセル質感 (土/石の粒感) */
+/* 背景: ほぼ単色＋ごく弱い縦グラデーションのみ
+   (格子模様は透明表示のチェッカー柄に見えるため使わない) */
 body {
-  background-image:
-    repeating-conic-gradient(rgba(255,255,255,0.016) 0% 25%, rgba(0,0,0,0.016) 0% 50%);
-  background-size: 8px 8px;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.025), rgba(0,0,0,0.06));
+  background-attachment: fixed;
 }
 html.light body {
-  background-image:
-    repeating-conic-gradient(rgba(255,255,255,0.05) 0% 25%, rgba(0,0,0,0.03) 0% 50%),
-    linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%);
-  background-size: 8px 8px, 100% 100%;
-  background-attachment: scroll, fixed;
+  background-image: linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%);
+  background-attachment: fixed;
 }
 ::selection { background: var(--green); color: #fff; }
 
-/* ヘッダー: 草/土っぽい粒感＋下の影、タイトルにドロップシャドウ */
+/* ヘッダー: 弱い縦の明暗＋下の影、タイトルにドロップシャドウ */
 .topbar {
-  background-image:
-    repeating-conic-gradient(rgba(255,255,255,0.02) 0% 25%, rgba(0,0,0,0.05) 0% 50%);
-  background-size: 8px 8px;
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.10));
   box-shadow: 0 3px 10px rgba(0,0,0,0.35);
 }
 .brand h1 { text-shadow: 2px 2px 0 rgba(0,0,0,0.55); }
@@ -978,9 +973,7 @@ html.light select, html.light input[type="text"] {
     0 6px 18px rgba(0,0,0,0.50);
 }
 .pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
-  background-image:
-    repeating-conic-gradient(rgba(255,255,255,0.03) 0% 25%, rgba(0,0,0,0.04) 0% 50%);
-  background-size: 6px 6px;
+  background-image: linear-gradient(180deg, rgba(0,0,0,0.10), rgba(255,255,255,0.04));
   box-shadow: inset 2px 2px 0 rgba(0,0,0,0.35), inset -2px -2px 0 rgba(255,255,255,0.10);
 }
 .tab-btn.active, .sub-btn.sel, .sub-btn.hot { text-shadow: 1px 1px 0 rgba(0,0,0,0.5); }
