@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121340)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121341)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,10 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121341)', items: [
+    '1日3MODのおすすめ（今日・過去・ホーム）に、どのプリセットの対象（Minecraftバージョン＋ローダー）にも対応していないMODを出さないようになりました。候補を日付とプリセット対象で決まる順に確認し、どれかのプリセットに対応しているMODだけで最大3件を表示します（プリセットが無いときは現在の対象で判定。対応している候補が3件未満なら、その件数だけ表示します）',
+    '起動直後のアップデート内容を、buildごとではなくバージョンごとにまとめて表示するようになりました（同じバージョンの複数build分は1つの見出しの下に並びます）',
+  ] },
   { version: 'v0.2 (β) (build:26121340)', items: [
     'オフラインのときに見出しのフォントが変わってしまう問題を修正しました（フォントをキャッシュしてオフラインでも同じ表示になります）',
   ] },
@@ -813,7 +817,7 @@ function openIntro() {
       <li>${icon('chest')}<span><strong>プリセット管理・派生</strong> — MODの組み合わせをプリセットとして保存。派生プリセットで構成違いも管理できます</span></li>
       <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／未対応を一括確認</span></li>
       <li>${icon('search')}<span><strong>個別検索</strong> — プリセットが無くても、MOD名やModrinth URLから対応状況をその場で調べられます</span></li>
-      <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODを毎日3件紹介。あとで見る・過去のおすすめも</span></li>
+      <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODのうち、どれかのプリセットに対応しているものを毎日最大3件紹介。あとで見る・過去のおすすめも</span></li>
       <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済みMODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
     </ul>
     <p class="intro-dev">開発者: ぴっつ (pizz-p2)</p>
@@ -851,10 +855,29 @@ function updateEntriesSince(lastBuild) {
     return b !== null && b > lastBuild;
   });
 }
+/* 起動直後のアップデート内容だけはbuildで分けず、バージョンごとにまとめる。
+   例: 「v0.2 (β) (build:26121341)」と「v0.2 (β) (build:26121340)」は
+   「v0.2 (β)」の見出し1つの下に項目を並べる (新しい順は維持)。
+   設定の変更履歴オーバーレイは従来どおりbuildごとの表示。 */
+function groupUpdateEntriesByVersion(entries) {
+  const groups = [];
+  const byVersion = new Map();
+  for (const entry of entries) {
+    const version = entry.version.replace(/\s*\(build:\d+\)\s*$/, '');
+    let group = byVersion.get(version);
+    if (!group) {
+      group = { version, items: [] };
+      byVersion.set(version, group);
+      groups.push(group);
+    }
+    group.items.push(...entry.items);
+  }
+  return groups;
+}
 function openUpdateNotes(entries) {
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アップデート内容</h3>
-    <div class="changelog-list">${changelogEntriesHtml(entries)}
+    <div class="changelog-list">${changelogEntriesHtml(groupUpdateEntriesByVersion(entries))}
     </div>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
@@ -1486,21 +1509,18 @@ function renderHome() {
   if (!els.homeContent) return;
   const preset = activePreset();
   const t = jstToday();
-  const recs = recsForDay(dayNumOf(t.y, t.m, t.d));
+  const recEntry = ensureRecSelection(dayNumOf(t.y, t.m, t.d));
+  if (!recEntry.result) recEntry.promise.then(() => refreshHomeRecList(recEntry));
   const recSection = `
     <section class="panel">
       <h2 class="section-title">${icon('sparkles', 'ic ic-title')}今日のおすすめ<span class="home-rec-date">${esc(fmtDate(t.y, t.m, t.d))}</span></h2>
-      <div class="home-rec-list">
-        ${recs.map((c) => `<button class="home-rec-item" data-home-rec="1">
-          <span class="home-rec-icon">${icon('star')}</span>
-          <span class="home-rec-text"><span class="home-rec-name">${esc(projects[c.slug] ? projects[c.slug].title : c.slug)}</span><span class="home-rec-desc">${esc(c.desc)}</span></span>
-          <span class="home-rec-arrow" aria-hidden="true">▶</span>
-        </button>`).join('')}
+      <div class="home-rec-list" data-home-rec-list="1" data-rec-key="${esc(recEntry.key)}">
+        ${recEntry.result ? homeRecListHtml(recEntry.result) : recLoadingHtml()}
       </div>
     </section>`;
   const shortcuts = `
     <div class="home-shortcuts">
-      <button class="home-shortcut" data-home-go="rec">${icon('sparkles')}<span class="home-shortcut-name">おすすめ</span><span class="home-shortcut-desc">1日3MODの紹介</span></button>
+      <button class="home-shortcut" data-home-go="rec">${icon('sparkles')}<span class="home-shortcut-name">おすすめ</span><span class="home-shortcut-desc">対応済みMODを1日最大3件</span></button>
       <button class="home-shortcut" data-home-go="list">${icon('sword')}<span class="home-shortcut-name">MOD一覧</span><span class="home-shortcut-desc">対応状況の確認</span></button>
       <button class="home-shortcut" data-home-go="settings">${icon('gear')}<span class="home-shortcut-name">設定</span><span class="home-shortcut-desc">プリセット・表示設定</span></button>
     </div>`;
@@ -1934,10 +1954,135 @@ function jstToday() {
   return { y: jst.getFullYear(), m: jst.getMonth() + 1, d: jst.getDate() };
 }
 function dayNumOf(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 86400000); }
-function recsForDay(dayNum) {
+/* おすすめの表示条件: 存在するプリセットのどれか1つの対象
+   (Minecraftバージョン＋ローダー) に対応していれば出してよい。
+   プリセットが無い (または対象を持つプリセットが無い) ときは現在の対象で判定する。
+   カードの対応バッジは従来どおり現在の対象基準。 */
+function recTargetKey(target) { return target.version + '|' + target.loader; }
+function recSelectionTargets() {
+  const byKey = new Map();
+  for (const preset of state.presets) {
+    if (!preset.version) continue;
+    const target = { version: preset.version, loader: preset.loader };
+    byKey.set(recTargetKey(target), target);
+  }
+  if (byKey.size) {
+    return {
+      targets: [...byKey.values()].sort((a, b) => recTargetKey(a).localeCompare(recTargetKey(b))),
+      source: 'presets',
+    };
+  }
+  if (state.version) return { targets: [{ version: state.version, loader: state.loader }], source: 'current' };
+  return { targets: [], source: 'none' };
+}
+/* 候補の確認順は日付と対象の組み合わせで決まる決定的な順序。
+   日付で3件ずつ進む従来のローテーションに、対象ごとの位相を足す。 */
+function recCandidateOrder(dayNum, targetKeys) {
   const n = REC_CANDIDATES.length;
-  const start = ((dayNum * 3) % n + n) % n;
-  return [0, 1, 2].map((i) => REC_CANDIDATES[(start + i) % n]);
+  let hash = 2166136261;
+  const seed = targetKeys.join(',');
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const start = (((dayNum * 3) + (hash >>> 0)) % n + n) % n;
+  return Array.from({ length: n }, (_, i) => REC_CANDIDATES[(start + i) % n]);
+}
+/* 決定的な順序で候補を確認し、対応しているものだけを最大limit件集める。
+   未対応は飛ばして次の候補で補い、候補が尽きたら3件未満のまま返す。 */
+async function resolveSupportedRecs(order, isEligible, limit = 3) {
+  const selected = [];
+  let checked = 0;
+  let errors = 0;
+  for (const cand of order) {
+    if (selected.length >= limit) break;
+    checked++;
+    try {
+      if (await isEligible(cand)) selected.push(cand);
+    } catch { errors++; }
+  }
+  return { selected, checked, errors };
+}
+const recSupportCache = {}; // slug|version|loader -> Promise<boolean>
+function checkRecSupport(slug, target) {
+  const key = slug + '|' + recTargetKey(target);
+  if (!recSupportCache[key]) {
+    recSupportCache[key] = (async () => {
+      const q = 'loaders=' + encodeURIComponent(JSON.stringify([target.loader]))
+        + '&game_versions=' + encodeURIComponent(JSON.stringify([target.version]));
+      const matched = await api(`/project/${encodeURIComponent(slug)}/version?${q}`);
+      return matched.length > 0;
+    })().catch((err) => {
+      delete recSupportCache[key]; // 通信エラーは次回開いたときに再確認できるよう残さない
+      throw err;
+    });
+  }
+  return recSupportCache[key];
+}
+async function recEligibleForTargets(cand, targets) {
+  let errors = 0;
+  const results = await Promise.all(targets.map(async (target) => {
+    try { return await checkRecSupport(cand.slug, target); }
+    catch { errors++; return false; }
+  }));
+  if (results.some(Boolean)) return true;
+  if (errors) throw new Error('おすすめの対応状況を確認できませんでした');
+  return false;
+}
+const recSelectionCache = {}; // dayNum|対象一覧 -> {key, promise, result}
+function ensureRecSelection(dayNum) {
+  const { targets, source } = recSelectionTargets();
+  const targetKeys = targets.map(recTargetKey);
+  const key = dayNum + '|' + targetKeys.join(',');
+  if (recSelectionCache[key]) return recSelectionCache[key];
+  const entry = { key, promise: null, result: null };
+  recSelectionCache[key] = entry;
+  entry.promise = (async () => {
+    let result;
+    if (!targets.length) {
+      result = { selected: [], checked: 0, errors: 0, targets, targetSource: source, noTarget: true };
+    } else {
+      const order = recCandidateOrder(dayNum, targetKeys);
+      const resolved = await resolveSupportedRecs(order, (cand) => recEligibleForTargets(cand, targets));
+      result = { ...resolved, targets, targetSource: source, noTarget: false };
+      // ホーム／カードで正式名を出せるよう、選ばれた分だけプロジェクト情報を取る
+      await Promise.all(result.selected.map(async (cand) => {
+        try { await fetchProject(cand.slug); } catch { /* 名前が取れなくてもスラッグで表示する */ }
+      }));
+    }
+    entry.result = result;
+    return result;
+  })();
+  return entry;
+}
+function recSelectionNote(result) {
+  if (result.noTarget) return 'Minecraftバージョンが選択されていないため、おすすめの対応状況を確認できません。';
+  if (result.selected.length >= 3) return '';
+  const scope = result.targetSource === 'presets' ? 'どれかのプリセットの対象' : '現在の対象';
+  if (!result.selected.length && result.errors) {
+    return 'おすすめの対応状況を確認できませんでした。通信状態を確認して、もう一度開いてください。';
+  }
+  if (!result.selected.length) return `${scope}に対応しているおすすめ候補がありません。`;
+  return `${scope}に対応しているおすすめ候補が${result.selected.length}件のため、この日は${result.selected.length}件だけ表示しています。`
+    + (result.errors ? '一部の候補は対応状況を確認できませんでした。' : '');
+}
+function recLoadingHtml() {
+  return `<p class="note rec-loading" role="status" aria-live="polite">${icon('clock')}対応しているおすすめを確認中…</p>`;
+}
+function homeRecListHtml(result) {
+  const note = recSelectionNote(result);
+  const items = result.selected.map((c) => `<button class="home-rec-item" data-home-rec="1">
+          <span class="home-rec-icon">${icon('star')}</span>
+          <span class="home-rec-text"><span class="home-rec-name">${esc(projects[c.slug] ? projects[c.slug].title : c.slug)}</span><span class="home-rec-desc">${esc(c.desc)}</span></span>
+          <span class="home-rec-arrow" aria-hidden="true">▶</span>
+        </button>`).join('');
+  return items + (note ? `<p class="note rec-selection-note">${icon('info')}${esc(note)}</p>` : '');
+}
+function refreshHomeRecList(entry) {
+  const list = document.querySelector('[data-home-rec-list]');
+  if (list && entry.result && list.dataset.recKey === entry.key) {
+    list.innerHTML = homeRecListHtml(entry.result);
+  }
 }
 function fmtDate(y, m, d) {
   const dow = ['日', '月', '火', '水', '木', '金', '土'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
@@ -1984,9 +2129,31 @@ function recCard(cand, data, idx) {
   </article>`;
 }
 async function renderRecInto(gridEl, cands) {
+  delete gridEl.dataset.recKey;
   gridEl.innerHTML = cands.map((c, i) => recCard(c, recCache[c.slug + '|' + targetKey()], i)).join('');
   await Promise.all(cands.map((c) => ensureRecData(c.slug)));
   gridEl.innerHTML = cands.map((c, i) => recCard(c, recCache[c.slug + '|' + targetKey()], i)).join('');
+}
+/* 今日／過去のおすすめ: 対応している候補だけを最大3件表示する。
+   確認中はローディングを出し、未対応MODは一切カードにしない。 */
+async function renderRecSelectionInto(gridEl, dayNum) {
+  const entry = ensureRecSelection(dayNum);
+  gridEl.dataset.recKey = entry.key;
+  if (!entry.result) gridEl.innerHTML = recLoadingHtml();
+  const result = await entry.promise;
+  if (gridEl.dataset.recKey !== entry.key) return; // 日付や対象が変わっていたら古い結果を描かない
+  const note = recSelectionNote(result);
+  const noteHtml = note ? `<p class="note rec-selection-note">${icon('info')}${esc(note)}</p>` : '';
+  if (!result.selected.length) {
+    gridEl.innerHTML = noteHtml;
+    return;
+  }
+  gridEl.innerHTML = result.selected
+    .map((c, i) => recCard(c, recCache[c.slug + '|' + targetKey()], i)).join('') + noteHtml;
+  await Promise.all(result.selected.map((c) => ensureRecData(c.slug)));
+  if (gridEl.dataset.recKey !== entry.key) return;
+  gridEl.innerHTML = result.selected
+    .map((c, i) => recCard(c, recCache[c.slug + '|' + targetKey()], i)).join('') + noteHtml;
 }
 let pastSel = null;   // {y,m,d}
 let pastMonth = null; // {y,m}
@@ -2003,7 +2170,7 @@ async function renderRec() {
   const t = jstToday();
   if (state.recView === 'today') {
     els.recDateTitle.textContent = `1日3MOD ${fmtDate(t.y, t.m, t.d)}`;
-    await renderRecInto(els.recGrid, recsForDay(dayNumOf(t.y, t.m, t.d)));
+    await renderRecSelectionInto(els.recGrid, dayNumOf(t.y, t.m, t.d));
   } else if (state.recView === 'later') {
     const cands = state.later.map((slug) => REC_CANDIDATES.find((c) => c.slug === slug) || { slug, desc: '', merit: '' });
     els.laterEmpty.hidden = cands.length > 0;
@@ -2013,7 +2180,7 @@ async function renderRec() {
     if (!pastMonth) pastMonth = { y: t.y, m: t.m };
     renderCalendar();
     els.pastDateTitle.textContent = fmtDate(pastSel.y, pastSel.m, pastSel.d) + ' のおすすめ';
-    await renderRecInto(els.pastGrid, recsForDay(dayNumOf(pastSel.y, pastSel.m, pastSel.d)));
+    await renderRecSelectionInto(els.pastGrid, dayNumOf(pastSel.y, pastSel.m, pastSel.d));
   }
 }
 function renderCalendar() {

@@ -466,6 +466,12 @@ select, input[type="text"] {
 .card .card-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* ---------- おすすめ ---------- */
+.rec-loading, .rec-selection-note {
+  display: flex; align-items: flex-start; gap: 6px;
+  grid-column: 1 / -1; margin: 0;
+}
+.rec-loading .ic, .rec-selection-note .ic { margin-top: 1px; flex: none; }
+.home-rec-list .rec-selection-note { padding: 2px 2px 0; }
 .cal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .cal-title { font-size: 17px; }
 .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-width: 420px; }
