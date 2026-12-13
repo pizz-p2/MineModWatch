@@ -29,7 +29,7 @@ body {
   color: var(--text);
   font-family: "Gen Interface JP", -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   line-height: 1.55;
-  padding-bottom: var(--tab-h);
+  padding-bottom: calc(var(--tab-h) + 16px);
 }
 
 h1, h2, h3, .section-title, .summary-count, .cal-title {
@@ -119,62 +119,48 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 .layout { max-width: 1120px; margin: 0 auto; }
 main { padding: 16px 14px 20px; }
 
-/* 下部タブバー (高さ62px固定・常に左端固定) + 更新オーブ。
+/* 下部タブバー (高さ62px固定・左右と下に8pxの隙間を空けたフローティングバーで、
+   ほぼ画面いっぱいの幅、タブ群は中央ぞろえ)。
    PCでもウィンドウ幅820px未満ではこの表示になる */
 .tabbar-shell {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-  height: calc(62px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(70px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 .tabs {
-  position: relative; height: 62px; width: min(320px, calc(100vw - 88px));
+  position: relative; height: 62px; width: calc(100% - 16px); margin: 0 auto;
   background: var(--panel-dark);
-  border: 2px solid var(--border-mid); border-bottom: none;
-  display: flex;
+  border: 2px solid var(--border-mid);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  display: flex; justify-content: center;
   pointer-events: auto;
   touch-action: none; /* タブバー上のドラッグはスクロールにしない (コンテンツ側は通常スクロール) */
-  transform: translate3d(8px, 0, 0);
 }
-/* MOD一覧のチェックボタン: スペース版参考のLauncherグリーン、四角。
-   太い白の円形矢印＋「チェック」文字で用途が一目で分かるようにする */
-.update-orb {
-  position: absolute; right: 10px; bottom: calc(5px + env(safe-area-inset-bottom, 0px));
-  width: 56px; height: 52px; padding: 3px 0 2px;
-  background: var(--green); color: #fff; cursor: pointer;
-  border: 2px solid; border-color: var(--green-hi) var(--green-dark) var(--green-dark) var(--green-hi);
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  font-family: inherit; font-size: 10px; font-weight: bold; line-height: 1.1;
-  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.45);
-  -webkit-tap-highlight-color: transparent;
-  opacity: 0; transform: translate3d(14px, 0, 0) scale(0.85);
-  transition: opacity 0.28s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+
+/* MOD一覧のフローティングチェックボタン: タブバーの少し上に中央ぞろえ。
+   タブバー高62px＋下の隙間8px＋その上の隙間8px の位置に浮かせる */
+.float-check {
+  position: fixed; left: 50%; z-index: 41;
+  bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  /* 横長の緑バー型: 画面幅の半分くらい、高さ48px、アイコン＋文字は中央 */
+  width: min(320px, 70vw); height: 48px;
+  justify-content: center; gap: 9px;
+  padding: 0 22px; font-size: 16px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
-.update-orb:active {
-  border-color: var(--green-dark) var(--green-hi) var(--green-hi) var(--green-dark);
-  box-shadow: none; transform: translate3d(0, 2px, 0) scale(1);
-}
-.update-orb:disabled { cursor: default; }
-.update-orb .ic {
-  width: 27px; height: 27px;
-  /* 緑地の上でも白アイコンの輪郭が埋もれないよう濃い影を付ける (両モード共通) */
-  filter:
-    drop-shadow(1px 0 0 rgba(20, 40, 10, 0.65))
-    drop-shadow(-1px 0 0 rgba(20, 40, 10, 0.65))
-    drop-shadow(0 1px 0 rgba(20, 40, 10, 0.65))
-    drop-shadow(0 -1px 0 rgba(20, 40, 10, 0.65));
-}
-.tabbar-shell[data-tab="list"] .update-orb { opacity: 1; transform: translate3d(0, 0, 0) scale(1); pointer-events: auto; }
-.tabbar-shell[data-tab="list"] .update-orb:active { transform: translate3d(0, 2px, 0) scale(1); }
-/* チェック中はアイコンだけが8ステップでカクカク回る (スペース版と同じ) */
-.update-orb.checking .ic { animation: orbSpin 0.9s steps(8) infinite; }
-@keyframes orbSpin { to { transform: rotate(360deg); } }
+.float-check:active { transform: translateX(-50%) translateY(1px); }
+.float-check .ic { width: 20px; height: 20px; }
+.float-check.checking .ic { animation: floatCheckSpin 0.8s steps(8) infinite; }
+@keyframes floatCheckSpin { to { transform: rotate(360deg); } }
+/* ボタンに末尾コンテンツが隠れないよう、MOD一覧の下に余白を確保 */
+#view-list { padding-bottom: 84px; }
 
 /* スライドする石ピル */
 .tab-pill {
-  position: absolute; left: 5px; top: 8px; width: calc(25% - 10px); height: 46px; z-index: 2;
+  position: absolute; left: calc(50% - min(160px, 50vw - 10px) + 5px); top: 8px;
+  width: calc(min(80px, 25vw - 5px) - 10px); height: 46px; z-index: 2;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
@@ -190,7 +176,7 @@ main { padding: 16px 14px 20px; }
 /* ドラッグ中も石ボタンの見た目のまま滑る (追従中は遷移を切って指に付ける) */
 .tab-pill.is-dragging { will-change: transform; transition: opacity 0.25s ease; }
 .tab-btn {
-  flex: 1; position: relative; z-index: 3; min-width: 0;
+  flex: 1; max-width: 80px; position: relative; z-index: 3; min-width: 0;
   background: none; border: none; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 11px; cursor: pointer; font-family: inherit;
@@ -203,7 +189,7 @@ main { padding: 16px 14px 20px; }
 /* おすすめサブタブ: おすすめタブの真上に開く縦カラム (幅80px)。
    今日のおすすめが一番下 (メインタブに一番近い) */
 .sub-panel, .sub-column {
-  position: absolute; left: calc(37.5% - 40px); bottom: 57px; width: 80px; height: 172px;
+  position: absolute; left: calc(50% - 40px - min(40px, 12.5vw - 2.5px)); bottom: 57px; width: 80px; height: 172px;
   opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -242,16 +228,15 @@ main { padding: 16px 14px 20px; }
     height: auto; padding-bottom: 0; flex: none; pointer-events: auto;
   }
   .tabs {
-    width: 172px; height: 100%; min-height: 0;
+    width: 172px; height: 100%; min-height: 0; margin: 0; box-shadow: none;
     flex-direction: column; gap: 4px; padding: 10px 8px;
     border: none; border-right: 2px solid var(--border-mid);
     transform: none; transition: none;
     touch-action: auto;
   }
   .tabbar-shell[data-tab="list"] .tabs { transform: none; }
-  .update-orb { display: none; }
   .tab-pill { left: 8px; top: 13px; width: calc(100% - 16px); height: 46px; }
-  .tab-btn { flex: none; height: 52px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 12px; font-size: 14px; }
+  .tab-btn { flex: none; max-width: none; height: 52px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 12px; font-size: 14px; }
   /* ホーム/おすすめ/MOD一覧は上、設定だけ一番下に分離 */
   .tabs .tab-btn[data-tab="settings"] { margin-top: auto; }
   /* 設定はピルを滑らせず、専用の石の選択表示をフェードイン/アウトする */
@@ -288,13 +273,15 @@ main { padding: 16px 14px 20px; }
     transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
   }
   main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+  /* PC左タブ列ではコンテンツ領域 (タブ列172pxを除く) の下中央に浮かせる */
+  .float-check { left: calc(50% + 86px); bottom: 24px; }
 }
 
 
 /* ---------- iPad: 画面幅によらずiPhoneとほぼ同じ下部タブバー仕様 ----------
-   (タブバーは常に左端固定。コンテンツの広さはそのまま) */
+   (タブバーは隙間付きフローティングでタブ群は中央ぞろえ。コンテンツの広さはそのまま) */
 html.is-ipad body {
-  padding-bottom: var(--tab-h);
+  padding-bottom: calc(var(--tab-h) + 16px);
   display: block; height: auto; overflow: visible; /* PCの固定レイアウトを打ち消す */
 }
 html.is-ipad .layout { display: block; flex: none; min-height: 0; }
@@ -303,27 +290,30 @@ html.is-ipad .tabs .tab-btn[data-tab="settings"]::before { display: none; }
 html.is-ipad .tab-pill { opacity: 1; }
 html.is-ipad .tabbar-shell {
   position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40;
-  height: calc(62px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: calc(70px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
 html.is-ipad .tabbar-shell[data-tab] .tabs {
-  width: 320px; height: 62px; min-height: 0;
-  flex-direction: row; gap: 0; padding: 0;
-  border: 2px solid var(--border-mid); border-bottom: none;
-  transform: translate3d(8px, 0, 0); /* 常に左端固定 */
+  width: calc(100% - 16px); height: 62px; min-height: 0; margin: 0 auto;
+  flex-direction: row; justify-content: center; gap: 0; padding: 0;
+  border: 2px solid var(--border-mid);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transform: none; /* フローティングバーの中でタブ群を中央ぞろえ */
   transition: none;
   touch-action: none;
 }
-html.is-ipad .update-orb { display: flex; }
-html.is-ipad .tab-pill { left: 5px; top: 8px; width: calc(25% - 10px); height: 46px; }
+html.is-ipad .tab-pill {
+  left: calc(50% - min(160px, 50vw - 10px) + 5px); top: 8px;
+  width: calc(min(80px, 25vw - 5px) - 10px); height: 46px;
+}
 html.is-ipad .tab-btn {
-  flex: 1; height: auto; flex-direction: column; justify-content: center;
+  flex: 1; max-width: 80px; height: auto; flex-direction: column; justify-content: center;
   gap: 2px; padding: 0; font-size: 11px;
 }
 html.is-ipad .tab-caret { display: none; }
 html.is-ipad .sub-panel, html.is-ipad .sub-column {
-  left: calc(37.5% - 40px); bottom: 57px; top: auto; width: 80px; height: 172px;
+  left: calc(50% - 40px - min(40px, 12.5vw - 2.5px)); bottom: 57px; top: auto; width: 80px; height: 172px;
   transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
 }
@@ -334,6 +324,9 @@ html.is-ipad .sub-btn {
   flex-direction: column; justify-content: center; gap: 2px; padding: 0 2px; font-size: 10px;
 }
 html.is-ipad .sub-pill { display: none; }
+html.is-ipad .float-check {
+  left: 50%; bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+}
 html.is-ipad main { flex: none; }
 html.is-ipad .rec-hint { display: block; }
 
@@ -806,9 +799,7 @@ html.is-ipad .tabs .tab-btn[data-tab="settings"] { margin-top: 0; }
 .seg-btn[disabled], .manage-toggle[disabled], input[type="text"][disabled] {
   opacity: 0.55; cursor: default;
 }
-.update-orb:disabled { opacity: 0.45; }
-.tabbar-shell[data-tab="list"] .update-orb:disabled { opacity: 0.45; }
-.mod-search-form { display: flex; gap: 10px; margin-top: 10px; }
+.tabbar-shell[data-tab="list"] .mod-search-form { display: flex; gap: 10px; margin-top: 10px; }
 .mod-search-form input { flex: 1; min-width: 0; }
 .mod-search-message { margin-top: 8px; }
 .mod-search-results { margin-top: 12px; }
@@ -825,7 +816,7 @@ html.light .preset-prompt { background: #dbd3a0; }
 .cal-day:focus-visible, .choice-item:focus-visible, .pop-menu button:focus-visible,
 .preset-switch-btn:focus-visible, .preset-menu-item:focus-visible,
 .manage-toggle:focus-visible, .home-rec-item:focus-visible, .home-shortcut:focus-visible,
-.deriv-warn:focus-visible, .theme-menu-item:focus-visible, .update-orb:focus-visible,
+.deriv-warn:focus-visible, .theme-menu-item:focus-visible,
 select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
 .tab-btn:focus-visible, .sub-btn:focus-visible {
   outline: 2px solid var(--xp); outline-offset: 2px;

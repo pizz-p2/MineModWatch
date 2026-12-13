@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:26121311)';
+const VERSION_LABEL = 'v0.1 (β) (build:26121315)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -54,10 +54,10 @@ const els = {
   presetSwitchName: $('presetSwitchName'), presetSwitchIcon: $('presetSwitchIcon'),
   presetMenu: $('presetMenu'), presetMeta: $('presetMeta'),
   tabNav: $('tabNav'), tabPill: $('tabPill'), tabbarShell: $('tabbarShell'),
-  subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'), updateOrb: $('updateOrb'),
+  subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'),
   derivWarn: $('derivWarn'),
   version: $('gameVersion'), loader: $('loader'), loaderLink: $('loaderLink'),
-  check: $('checkBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
+  check: $('checkBtn'), floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
   segOkCount: $('segOkCount'), segNgCount: $('segNgCount'),
@@ -387,9 +387,10 @@ async function checkAll() {
   }
   checkingAll = true;
   els.check.disabled = true;
+  els.floatCheck.disabled = true;
+  els.floatCheck.classList.add('checking');
+  els.floatCheck.querySelector('span').textContent = 'チェック中…';
   els.check.innerHTML = icon('potion') + 'チェック中…';
-  els.updateOrb.disabled = true;
-  els.updateOrb.classList.add('checking');
   state.results = { target: targetKey(), checkedAt: null, bySlug: {} };
   renderList();
   await Promise.all([...slugSet].map(async (slug) => {
@@ -398,9 +399,10 @@ async function checkAll() {
   }));
   checkingAll = false;
   els.check.disabled = false;
+  els.floatCheck.disabled = false;
+  els.floatCheck.classList.remove('checking');
+  els.floatCheck.querySelector('span').textContent = 'チェック';
   els.check.innerHTML = icon('refresh') + 'チェック';
-  els.updateOrb.disabled = false;
-  els.updateOrb.classList.remove('checking');
   state.segment = 'unsupported';
   state.results.checkedAt = Date.now(); // 次回開いたときに「前回チェック」として表示する
   save();
@@ -579,7 +581,10 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:26121311)', items: [
+  { version: 'v0.1 (β) (build:26121315)', items: [
+    'MOD一覧でタブバーの少し上に、中央ぞろえの横長フローティング「チェック」ボタンを追加',
+    'MOD一覧でタブ横に出ていたチェックボタンを削除（チェックはMOD一覧上部とホームのボタンから）',
+    '下部タブバーを左右と下に少し隙間を空けたフローティング表示にし、タブを中央ぞろえに変更',
     'つるはしアイコンを描き直し（弧を描く刃と斜めの柄で、マイクラのダイヤのつるはしらしく）',
     'ドット絵アイコンを全体的に描き直し（つるはし・歯車・リンクなど、形が分かりやすくなりました）',
     'modsフォルダ読み込みボタンはPCでのみ表示するよう変更（スマホ・iPadでは.jarファイル選択のみ）',
@@ -629,6 +634,7 @@ function setTab(tab) {
   state.tab = tab;
   save();
   els.tabbarShell.dataset.tab = tab;
+  els.floatCheck.hidden = tab !== 'list'; // フローティングチェックはMOD一覧でのみ表示
   tabBtns.forEach((b) => {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
@@ -1392,7 +1398,7 @@ function renderList() {
     els.bundleNote.textContent = '';
     if (els.bundlePanel) els.bundlePanel.hidden = true;
     els.check.disabled = true;
-    els.updateOrb.disabled = true;
+    els.floatCheck.disabled = true;
     els.bundleBtn.disabled = true;
     return;
   }
@@ -1430,7 +1436,7 @@ function renderList() {
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
   els.check.disabled = checkingAll;
-  els.updateOrb.disabled = checkingAll;
+  els.floatCheck.disabled = checkingAll;
   els.bundleBtn.disabled = false;
   // 派生先の構成で未対応がある場合の警告リンク
   const warns = derivWarnings(preset);
@@ -1502,7 +1508,7 @@ els.grid.addEventListener('click', async (e) => {
   }
 });
 els.check.addEventListener('click', checkAll);
-els.updateOrb.addEventListener('click', checkAll);
+els.floatCheck.addEventListener('click', checkAll);
 
 /* 一括ダウンロード (クライアント側ZIP) */
 els.bundleBtn.addEventListener('click', async () => {
