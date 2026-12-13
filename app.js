@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121337)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121338)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121338)', items: [
+    'アプリ更新バナーの文言を分かりやすくしました（「アプリの新しいバージョンがあります」「最新版に更新」）',
+  ] },
   { version: 'v0.2 (β) (build:26121337)', items: [
     'ホーム画面に追加し直したりキャッシュを消したりしなくても更新できるようになりました。新しいバージョンがあると起動時やアプリに戻ったときに確認して「新しいバージョンがあります」と表示するので、「更新」を押すだけで最新版に切り替わります',
   ] },
@@ -2797,8 +2800,8 @@ function showUpdateBanner(worker) {
   const banner = document.createElement('div');
   banner.className = 'update-banner';
   banner.setAttribute('role', 'status');
-  banner.innerHTML = `<span class="update-banner-text"><span class="ic" aria-hidden="true">✨</span>新しいバージョンがあります</span>`
-    + `<button type="button" class="btn btn-green btn-small update-banner-btn">更新</button>`
+  banner.innerHTML = `<span class="update-banner-text"><span class="ic" aria-hidden="true">✨</span>アプリの新しいバージョンがあります</span>`
+    + `<button type="button" class="btn btn-green btn-small update-banner-btn">最新版に更新</button>`
     + `<button type="button" class="update-banner-close" aria-label="閉じる">✕</button>`;
   document.body.appendChild(banner);
   banner.querySelector('.update-banner-close').addEventListener('click', () => banner.remove());
