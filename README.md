@@ -1,6 +1,6 @@
 # MineModWatch
 
-**v0.2 (β) (build:26121341)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
+**v0.3 (β) (build:26121344)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
 
 Minecraft の MOD が、選択した Minecraft バージョン＋ローダーに対応しているかどうかを [Modrinth API](https://api.modrinth.com/v2) でチェックします。
 
@@ -74,3 +74,7 @@ PWA対応済みです。GitHub Pages等の https で開いた状態でホーム�
 
 - ベータ版です。Modrinth API の仕様変更で動かなくなることがあります。
 - 変更履歴は設定タブのバージョン表記の下にある「変更履歴」ボタンから見られます。
+
+## ライセンス
+
+MIT License（詳細は [LICENSE](LICENSE) を参照してください）。著作権表示を残せば、自由に使用・改変・再配布できます。
