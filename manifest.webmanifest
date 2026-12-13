@@ -1,5 +1,5 @@
 {
-  "background_color": "#1c1c1c",
+  "background_color": "#c6c6c6",
   "categories": [
     "utilities"
   ],
@@ -26,5 +26,6 @@
   "scope": ".",
   "short_name": "MineModWatch",
   "start_url": ".",
-  "theme_color": "#3f7a1d"
+  "theme_color": "#5d9c34",
+  "dir": "ltr"
 }

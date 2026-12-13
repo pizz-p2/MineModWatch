@@ -1,17 +1,18 @@
 :root {
-  --bg: #171717;
-  --bg-deep: #101010;
-  --panel: #242424;
-  --panel-dark: #1c1c1c;
-  --slot: #141414;
-  --border-light: #4f4f4f;
-  --border-mid: #333;
-  --border-dark: #0a0a0a;
-  --text: #ececec;
-  --muted: #a8a8a8;
-  --green: #5fae2e;
-  --green-hi: #8fd45e;
-  --green-dark: #3f7a1d;
+  /* スペース版と同じMinecraft Launcher風: マットなチャコール＋Launcherグリーン */
+  --bg: #1a1a1a;
+  --bg-deep: #121212;
+  --panel: #262626;
+  --panel-dark: #1f1f1f;
+  --slot: #161616;
+  --border-light: #4a4a4a;
+  --border-mid: #333333;
+  --border-dark: #0d0d0d;
+  --text: #f2f2f2;
+  --muted: #b0b0b0;
+  --green: #3c8527;
+  --green-hi: #5aa843;
+  --green-dark: #2a641c;
   --red: #c0392b;
   --red-hi: #e0654f;
   --amber: #e8b93a;
@@ -26,7 +27,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: "Gen Interface JP", -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  line-height: 1.55;
   padding-bottom: var(--tab-h);
 }
 
@@ -115,7 +117,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 
 /* ---------- レイアウト / タブ ---------- */
 .layout { max-width: 1120px; margin: 0 auto; }
-main { padding: 14px; }
+main { padding: 16px 14px 20px; }
 
 /* 下部タブバー (高さ62px固定・常に左端固定) + 更新オーブ。
    PCでもウィンドウ幅820px未満ではこの表示になる */
@@ -339,19 +341,19 @@ html.is-ipad .rec-hint { display: block; }
 .panel {
   background: var(--panel);
   border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
-  padding: 14px; margin-bottom: 14px;
+  padding: 16px; margin-bottom: 14px;
 }
 .btn {
   display: inline-flex; align-items: center; gap: 7px;
-  background: #3d3d3d; color: var(--text);
+  background: #383838; color: var(--text);
   border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
   padding: 9px 14px; font-size: 14px; cursor: pointer; font-family: inherit;
   transition: background 0.12s ease, transform 0.06s ease;
 }
-.btn:hover { background: #484848; }
+.btn:hover { background: #454545; }
 .btn:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); transform: translateY(1px); }
 .btn-green { background: var(--green); border-color: var(--green-hi) var(--green-dark) var(--green-dark) var(--green-hi); color: #fff; font-weight: bold; }
-.btn-green:hover { background: #68bd35; }
+.btn-green:hover { background: #357a20; }
 .btn-danger { background: var(--red); border-color: var(--red-hi) #7e241a #7e241a var(--red-hi); color: #fff; }
 .btn-small { padding: 5px 10px; font-size: 12px; }
 .btn[disabled] { opacity: 0.55; cursor: default; }
@@ -375,7 +377,7 @@ select, input[type="text"] {
 /* ---------- サマリー ---------- */
 .summary-panel { padding: 16px; }
 .summary-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.summary-count { font-size: 42px; line-height: 1; color: #fff; }
+.summary-count { font-size: 48px; line-height: 1; color: #fff; }
 .summary-target { color: var(--muted); font-size: 12px; margin-top: 6px; }
 .xpbar {
   position: relative; height: 10px; margin-top: 14px;
@@ -420,8 +422,9 @@ select, input[type="text"] {
 @keyframes cardIn { from { opacity: 0; transform: translateY(6px) scale(0.99); } to { opacity: 1; transform: none; } }
 .card-head { display: flex; gap: 10px; align-items: center; }
 .card-head img { width: 42px; height: 42px; image-rendering: pixelated; background: var(--slot); border: 2px solid var(--border-dark); }
-.card-head .name { font-weight: bold; font-size: 16px; word-break: break-all; }
-.card-head .slug { color: var(--muted); font-size: 12px; }
+.card-head > div { min-width: 0; }
+.card-head .name { font-weight: bold; font-size: 16px; overflow-wrap: anywhere; }
+.card-head .slug { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .card-actions { margin-left: auto; display: flex; gap: 6px; flex: none; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -440,7 +443,7 @@ select, input[type="text"] {
 .badge.unknown { background: #555; }
 .badge.fresh { background: #7a5b12; }
 .card .detail { font-size: 13px; color: var(--muted); margin-top: 6px; }
-.card .desc { font-size: 13px; line-height: 1.6; margin-top: 8px; }
+.card .desc { font-size: 13px; line-height: 1.6; margin-top: 8px; overflow-wrap: anywhere; }
 .card .deps { font-size: 13px; margin-top: 8px; }
 .card .warn { color: var(--amber); font-size: 13px; margin-top: 6px; font-weight: bold; display: flex; gap: 6px; align-items: flex-start; }
 .card .warn.blocked { color: #ff9a86; }
@@ -501,7 +504,7 @@ select, input[type="text"] {
 .overlay-panel {
   background: var(--panel); width: 100%; max-width: 480px; max-height: 86vh; overflow: auto;
   border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
-  padding: 18px;
+  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   animation: sheetIn 0.2s ease both;
 }
 @keyframes sheetIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
@@ -573,30 +576,6 @@ select, input[type="text"] {
 #calPrev, #calNext { padding: 6px 10px; }
 .app-footer .ic { vertical-align: -2px; }
 
-/* ---------- 表示設定トグル ---------- */
-.toggle-row {
-  display: flex; align-items: center; gap: 10px; cursor: pointer;
-  background: var(--panel-dark); border: 2px solid var(--border-mid);
-  padding: 10px 12px; font-size: 14px; user-select: none; -webkit-user-select: none;
-}
-.toggle-row > span:first-child { display: inline-flex; align-items: center; gap: 8px; flex: 1; }
-.toggle-input { position: absolute; opacity: 0; pointer-events: none; }
-.toggle-switch {
-  flex: none; width: 52px; height: 28px; position: relative;
-  background: #3d3d3d;
-  border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
-  transition: background 0.18s ease;
-}
-.toggle-knob {
-  position: absolute; left: 2px; top: 2px; width: 20px; height: 20px;
-  background: #8f8f8f;
-  border: 2px solid; border-color: #c9c9c9 #4c4c4c #4c4c4c #c9c9c9;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
-}
-.toggle-input:checked + .toggle-switch { background: var(--green-dark); }
-.toggle-input:checked + .toggle-switch .toggle-knob { transform: translate3d(24px, 0, 0); background: var(--green-hi); }
-.toggle-input:focus-visible + .toggle-switch { outline: 2px solid var(--xp); outline-offset: 2px; }
-
 /* ダークモード選択 (石ボタン風カスタムドロップダウン) */
 .setting-row {
   display: flex; align-items: center; gap: 10px;
@@ -666,7 +645,6 @@ select, input[type="text"] {
 .manage-collapse .manage-list { margin-top: 6px; }
 
 /* ---------- ライトモード (Minecraft風: インベントリ灰 #c6c6c6 / 草 / 土 / 石 / オーク / 砂 / 空) ---------- */
-.toggle-row + .toggle-row { margin-top: 8px; }
 html.light {
   --bg: #8fc7e8;          /* 空色 */
   --bg-deep: #6fa8cf;
@@ -735,15 +713,13 @@ html.light .loader-link { color: #1d5f8a; } /* 空色アクセント (文字用�
 html.light .tag.fresh { color: #7a5200; border-color: #a9742f; }
 html.light .deriv-warn { background: #e8d28a; color: #54381f; border-color: #fff3c4 #8a6a1f #8a6a1f #fff3c4; }
 html.light .deriv-warn:hover { background: #f0dc9e; }
-html.light .toggle-switch { background: #8b8b8b; }
-html.light .toggle-knob { background: #d8d8d8; }
 html.light .overlay { background: rgba(32, 48, 32, 0.5); }
 html.light .seg-btn { background: #a8a8a8; color: #202020; border-color: #ffffff #555555 #555555 #ffffff; }
 html.light .seg-btn.sel-supported { background: #5d9c34; color: #fff; }
 html.light .seg-btn.sel-unsupported { background: #6e6e6e; color: #fff; }
 html.light .badge.unknown { background: #555555; }
 html.light .manage-toggle { background: #a8a8a8; }
-html.light .setting-row, html.light .toggle-row { background: #b8b8b8; }
+html.light .setting-row { background: #b8b8b8; }
 
 /* ---------- ホーム ---------- */
 .home-hero-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -828,3 +804,33 @@ html.is-ipad .tabs .tab-btn[data-tab="settings"] { margin-top: 0; }
   .preset-prompt-btns .btn { flex: 1 1 auto; justify-content: center; }
 }
 html.light .preset-prompt { background: #dbd3a0; }
+
+/* ---------- フォーカス表示 (キーボード操作) ---------- */
+.btn:focus-visible, .icon-btn:focus-visible, .seg-btn:focus-visible,
+.cal-day:focus-visible, .choice-item:focus-visible, .pop-menu button:focus-visible,
+.preset-switch-btn:focus-visible, .preset-menu-item:focus-visible,
+.manage-toggle:focus-visible, .home-rec-item:focus-visible, .home-shortcut:focus-visible,
+.deriv-warn:focus-visible, .theme-menu-item:focus-visible, .update-orb:focus-visible,
+select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
+.tab-btn:focus-visible, .sub-btn:focus-visible {
+  outline: 2px solid var(--xp); outline-offset: 2px;
+}
+.import-btns label.btn:focus-within { outline: 2px solid var(--xp); outline-offset: 2px; }
+
+/* iPhoneで入力時に画面がズームしないよう、狭い画面では入力欄を16pxに */
+@media (max-width: 520px) {
+  select, input[type="text"] { font-size: 16px; }
+  .summary-count { font-size: 40px; }
+}
+
+/* ---------- 変更履歴 ---------- */
+.changelog-row { display: flex; justify-content: center; padding-bottom: 10px; }
+.changelog-list { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.changelog-entry { padding: 10px 0; border-bottom: 2px solid var(--border-mid); }
+.changelog-entry:first-child { padding-top: 2px; }
+.changelog-entry:last-child { border-bottom: none; }
+.changelog-entry h4 {
+  margin: 0 0 6px; font-size: 15px;
+  font-family: "DotGothic16", "Courier New", monospace; letter-spacing: 0.04em;
+}
+.changelog-entry ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.7; color: var(--muted); }

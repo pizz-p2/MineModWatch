@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 const LS_KEY = 'minemodhub.v2';
 const OLD_LS_MODS = 'minemodhub.mods';
 const OLD_LS_SET = 'minemodhub.settings';
-const VERSION_LABEL = 'v1.0 beta (build:261212-1)';
+const VERSION_LABEL = 'v0.1 (β) (build:261212-2)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -73,7 +73,7 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function icon(name, cls) { return `<svg class="ic ${cls || ''}"><use href="#i-${name}"/></svg>`; }
+function icon(name, cls) { return `<svg class="ic ${cls || ''}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`; }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -473,13 +473,30 @@ function zipStore(entries) {
 }
 
 /* ================= オーバーレイ / メニュー ================= */
-function openOverlay(html) {
-  els.overlayRoot.innerHTML = `<div class="overlay"><div class="overlay-panel">${html}</div></div>`;
+let overlayDismiss = null; // 背景タップ/Escで閉じたとき、待ち受けているPromiseを解決する
+let overlayReturnFocus = null;
+function openOverlay(html, onDismiss) {
+  overlayDismiss = onDismiss || null;
+  overlayReturnFocus = document.activeElement;
+  els.overlayRoot.innerHTML = `<div class="overlay"><div class="overlay-panel" role="dialog" aria-modal="true">${html}</div></div>`;
   const ov = els.overlayRoot.firstElementChild;
-  ov.addEventListener('click', (e) => { if (e.target === ov) closeOverlay(); });
+  ov.addEventListener('click', (e) => { if (e.target === ov) dismissOverlay(); });
   return ov;
 }
-function closeOverlay() { els.overlayRoot.innerHTML = ''; }
+function closeOverlay() {
+  els.overlayRoot.innerHTML = '';
+  overlayDismiss = null;
+  if (overlayReturnFocus && overlayReturnFocus.isConnected) overlayReturnFocus.focus();
+  overlayReturnFocus = null;
+}
+function dismissOverlay() {
+  const fn = overlayDismiss;
+  closeOverlay();
+  if (fn) fn();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.overlayRoot.firstElementChild) dismissOverlay();
+});
 
 function nameOverlay({ title, initial, okLabel, extraHtml }) {
   return new Promise((resolve) => {
@@ -490,7 +507,7 @@ function nameOverlay({ title, initial, okLabel, extraHtml }) {
       <div class="overlay-btns">
         <button class="btn" id="ovCancel">${icon('cross')}やめる</button>
         <button class="btn btn-green" id="ovOk">${icon('check')}${esc(okLabel || '決定')}</button>
-      </div>`);
+      </div>`, () => resolve(null));
     const input = ov.querySelector('#ovInput');
     input.focus(); input.select();
     ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(null); });
@@ -507,7 +524,7 @@ function confirmOverlay({ title, body, okLabel, danger }) {
       <div class="overlay-btns">
         <button class="btn" id="ovCancel">${icon('cross')}やめる</button>
         <button class="btn ${danger ? 'btn-danger' : 'btn-green'}" id="ovOk">${icon(danger ? 'trash' : 'check')}${esc(okLabel || 'OK')}</button>
-      </div>`);
+      </div>`, () => resolve(false));
     ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(false); });
     ov.querySelector('#ovOk').addEventListener('click', () => { closeOverlay(); resolve(true); });
   });
@@ -522,7 +539,7 @@ function choiceOverlay({ title, items, note }) {
           ${icon(it.icon || 'chest')}<span>${esc(it.label)}</span>${it.meta ? `<span class="rmeta">${esc(it.meta)}</span>` : ''}
         </button>`).join('')}
       </div>
-      <div class="overlay-btns"><button class="btn" id="ovCancel">${icon('cross')}やめる</button></div>`);
+      <div class="overlay-btns"><button class="btn" id="ovCancel">${icon('cross')}やめる</button></div>`, () => resolve(-1));
     ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(-1); });
     ov.querySelectorAll('.choice-item').forEach((b) => {
       b.addEventListener('click', () => { closeOverlay(); resolve(Number(b.dataset.i)); });
@@ -530,22 +547,96 @@ function choiceOverlay({ title, items, note }) {
   });
 }
 function closeMenu() { els.menuRoot.innerHTML = ''; }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && els.menuRoot.firstElementChild) closeMenu();
+});
 function openMenu(anchorEl, items) {
   closeMenu();
   const r = anchorEl.getBoundingClientRect();
   const menu = document.createElement('div');
   menu.className = 'pop-menu';
-  menu.innerHTML = items.map((it, i) => `<button data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon || 'dots')}${esc(it.label)}</button>`).join('');
+  menu.setAttribute('role', 'menu');
+  menu.innerHTML = items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon || 'dots')}${esc(it.label)}</button>`).join('');
   els.menuRoot.appendChild(menu);
-  const mw = 200;
+  const mw = Math.max(200, menu.offsetWidth);
   menu.style.left = Math.max(4, Math.min(r.right - mw, window.innerWidth - mw - 4)) + 'px';
-  menu.style.top = (r.bottom + 4) + 'px';
+  // 画面下端ではみ出す場合はアンカーの上に開く
+  const mh = menu.offsetHeight;
+  menu.style.top = (r.bottom + 4 + mh > window.innerHeight && r.top - mh - 4 >= 4
+    ? r.top - mh - 4 : r.bottom + 4) + 'px';
   menu.querySelectorAll('button').forEach((b) => {
     b.addEventListener('click', () => { closeMenu(); items[Number(b.dataset.i)].onClick(); });
   });
   setTimeout(() => document.addEventListener('click', function h(e) {
     if (!menu.contains(e.target)) { closeMenu(); document.removeEventListener('click', h); }
   }), 0);
+  const first = menu.querySelector('button');
+  if (first) first.focus();
+}
+
+
+/* ================= 変更履歴 ================= */
+const CHANGELOG = [
+  { version: 'v0.1 (β) (build:261212-2)', items: [
+    '設定に「変更履歴」を追加',
+    'ダークモードの見た目をスペース版（Minecraft Launcher風のマットなチャコール）に寄せ、余白・文字まわりを調整',
+    'オーバーレイをEscや背景タップで閉じられるよう修正、フォーカス表示や読み上げ用のラベルなど細かいところを改善',
+  ] },
+  { version: 'v1.0 beta (build:261212-1)', items: [
+    'MineModWatchに改名し、新しいリポジトリへお引越し',
+    '初期プリセットを無くし、プリセットが無い／未選択のときは追加・選択を促すように変更',
+    'プリセットが無くても使える「個別にMODを調べる」検索をホームに追加',
+  ] },
+  { version: 'v0.12-beta', items: [
+    'PCで設定を選ぶときの選択表示をフェードに変更',
+    'PCのタブ領域を固定し、コンテンツ部分だけがスクロールするように変更',
+    'ファビコンを追加',
+  ] },
+  { version: 'v0.11-beta', items: [
+    'ホームタブを追加（ホーム／おすすめ／MOD一覧／設定の4タブ）',
+    'PCでは設定ボタンだけタブ列の一番下に分離',
+    'PWA対応（ホーム画面に追加してアプリのように使える）',
+    'スマホのチェックボタンを分かりやすい四角いボタンに変更',
+  ] },
+  { version: 'v0.10-beta', items: [
+    'ダークモードを ライト／ダーク／デバイスに合わせる の選択式に変更',
+    'ライトモードの配色をMinecraft風にし、ドット絵アイコンを全体的に刷新',
+    'タブバーの中央移動を削除（常に左端固定）',
+  ] },
+  { version: 'v0.9-beta', items: [
+    '未チェックのときは前回のチェック結果（日時付き）を表示',
+    '一度もチェックしていないときの案内を追加',
+    'PCのおすすめサブタブを開きやすく改善',
+  ] },
+  { version: 'v0.8-beta', items: [
+    'おすすめタブ再タップでサブタブ列を開閉する方式に変更',
+    'iPadの下部タブバーを左端固定に',
+    'ドット絵アイコンを大幅に追加',
+  ] },
+  { version: 'v0.7-beta', items: [
+    'CraftMOD HUBに改名',
+    'PCでもタブのドラッグ切り替えに対応',
+  ] },
+  { version: 'v0.6-beta', items: [
+    '派生先の未対応警告リンク（ジャンプ＆ハイライト）を追加',
+    'おすすめの縦サブタブと一続きジェスチャーを追加',
+  ] },
+  { version: 'v0.5-beta', items: [
+    'スペース版の主要機能を移植（プリセット・派生・前提MOD・おすすめ・一括ダウンロード・modsフォルダ取り込み）',
+  ] },
+];
+function openChangelog() {
+  const ov = openOverlay(`
+    <h3>${icon('book')}変更履歴</h3>
+    <div class="changelog-list">${CHANGELOG.map((entry) => `
+      <section class="changelog-entry">
+        <h4>${esc(entry.version)}</h4>
+        <ul>${entry.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
+      </section>`).join('')}
+    </div>
+    <div class="overlay-btns"><button type="button" class="btn" id="ovCancel">${icon('check')}閉じる</button></div>`);
+  ov.querySelector('#ovCancel').addEventListener('click', closeOverlay);
+  ov.querySelector('#ovCancel').focus();
 }
 
 /* ================= タブ =================
@@ -570,7 +661,11 @@ function setTab(tab) {
   state.tab = tab;
   save();
   els.tabbarShell.dataset.tab = tab;
-  tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+  tabBtns.forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
   for (const t of TABS) $('view-' + t).hidden = t !== tab;
   const view = $('view-' + tab);
   view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
@@ -1226,7 +1321,7 @@ function modCard(e, eff, idx) {
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
       <div class="card-actions">
         ${fresh ? `<button class="btn btn-small" data-install="${esc(slug)}">${icon('check')}導入した</button>` : ''}
-        ${inherited ? '' : `<button class="icon-btn" data-remove="${esc(slug)}" title="削除">${icon('trash')}</button>`}
+        ${inherited ? '' : `<button class="icon-btn" data-remove="${esc(slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
       </div>
     </div>
     ${statusBadge(slug, eff)}
@@ -1318,6 +1413,8 @@ function renderList() {
     els.segNgCount.textContent = '';
     document.querySelectorAll('.seg-btn').forEach((b) => {
       b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
+    b.setAttribute('aria-pressed', String(state.segment === b.dataset.seg));
+      b.setAttribute('aria-pressed', String(state.segment === b.dataset.seg));
       b.disabled = true;
     });
     els.derivWarn.innerHTML = '';
@@ -1545,7 +1642,11 @@ async function renderRecInto(gridEl, cands) {
 let pastSel = null;   // {y,m,d}
 let pastMonth = null; // {y,m}
 async function renderRec() {
-  document.querySelectorAll('.sub-btn').forEach((b) => b.classList.toggle('sel', b.dataset.recview === state.recView));
+  document.querySelectorAll('.sub-btn').forEach((b) => {
+    const on = b.dataset.recview === state.recView;
+    b.classList.toggle('sel', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
   $('recToday').hidden = state.recView !== 'today';
   $('recLater').hidden = state.recView !== 'later';
   $('recPast').hidden = state.recView !== 'past';
@@ -1573,12 +1674,12 @@ function renderCalendar() {
   const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
   const daysInMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   let html = ['日', '月', '火', '水', '木', '金', '土'].map((d) => `<div class="cal-dow">${d}</div>`).join('');
-  for (let i = 0; i < firstDow; i++) html += '<button class="cal-day empty" disabled></button>';
+  for (let i = 0; i < firstDow; i++) html += '<button type="button" class="cal-day empty" disabled aria-hidden="true" tabindex="-1"></button>';
   for (let d = 1; d <= daysInMonth; d++) {
     const num = dayNumOf(y, m, d);
     const allowed = num <= todayNum && num >= todayNum - 13;
     const cls = ['cal-day', num === todayNum ? 'today' : '', pastSel && dayNumOf(pastSel.y, pastSel.m, pastSel.d) === num ? 'sel' : ''].join(' ');
-    html += `<button class="${cls}" data-day="${d}" ${allowed ? '' : 'disabled'}>${d}</button>`;
+    html += `<button type="button" class="${cls}" data-day="${d}" aria-label="${y}年${m}月${d}日${num === todayNum ? '（今日）' : ''}" ${pastSel && dayNumOf(pastSel.y, pastSel.m, pastSel.d) === num ? 'aria-pressed="true"' : 'aria-pressed="false"'} ${allowed ? '' : 'disabled'}>${d}</button>`;
   }
   els.calGrid.innerHTML = html;
   const minMonth = (() => { const dt = new Date(Date.UTC(t.y, t.m - 1, t.d) - 13 * 86400000); return { y: dt.getUTCFullYear(), m: dt.getUTCMonth() + 1 }; })();
@@ -1771,7 +1872,7 @@ function renderSettings() {
         return `<div class="preset-row">
           ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}</div><div class="rmeta">${esc(meta)}</div></div>
           <button class="btn btn-small" data-pselect="${esc(p.id)}">${icon('check')}選択</button>
-          <button class="icon-btn" data-pmenu="${esc(p.id)}" title="メニュー">${icon('dots')}</button>
+          <button class="icon-btn" data-pmenu="${esc(p.id)}" title="メニュー" aria-label="メニュー" aria-haspopup="menu">${icon('dots')}</button>
         </div>`;
       }).join('');
     return;
@@ -1795,7 +1896,7 @@ function renderSettings() {
       ${inherited ? `<span class="tag">${icon('branch','ic ic-sm')}${esc(e.owner.name)} から継承</span>` : ''}
       ${fresh ? '<span class="tag fresh">' + icon('tag','ic ic-sm') + '未導入</span>' : ''}
       ${fresh ? `<button class="btn btn-small" data-minstall="${esc(e.slug)}">${icon('check')}導入した</button>` : ''}
-      ${inherited ? '' : `<button class="icon-btn" data-mremove="${esc(e.slug)}" title="削除">${icon('trash')}</button>`}
+      ${inherited ? '' : `<button class="icon-btn" data-mremove="${esc(e.slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
     </div>`;
   }).join('') || '<p class="note">' + icon('compass','ic ic-sm') + 'MODがありません。</p>';
 
@@ -1806,7 +1907,7 @@ function renderSettings() {
     return `<div class="preset-row">
       ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}${p.id === state.activeId ? ' （使用中）' : ''}</div><div class="rmeta">${esc(meta)}</div></div>
       ${derivWarnings(p).length ? '<span class="tag fresh">' + icon('redstone','ic ic-sm') + '派生先で未対応あり</span>' : ''}
-      <button class="icon-btn" data-pmenu="${esc(p.id)}" title="メニュー">${icon('dots')}</button>
+      <button class="icon-btn" data-pmenu="${esc(p.id)}" title="メニュー" aria-label="メニュー" aria-haspopup="menu">${icon('dots')}</button>
     </div>`;
   }).join('');
 }
@@ -2074,6 +2175,8 @@ if (darkSchemeQuery) {
   else if (darkSchemeQuery.addListener) darkSchemeQuery.addListener(onSchemeChange);
 }
 applyTheme();
+const changelogBtn = $('changelogBtn');
+if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 
 /* ================= 初期化 ================= */
 async function populateVersions() {
@@ -2093,6 +2196,11 @@ async function populateVersions() {
   }
 }
 async function init() {
+  // 静的HTML側の装飾アイコンも読み上げ対象から外す
+  document.querySelectorAll('svg.ic, svg.brand-icon').forEach((svg) => {
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+  });
   els.loader.value = state.loader || 'fabric';
   els.loaderLink.href = LOADER_LINKS[state.loader] || LOADER_LINKS.fabric;
   els.loader.addEventListener('change', () => {

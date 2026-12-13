@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MineModWatch</title>
+<meta name="description" content="Minecraft MODが選択したバージョンとローダーに対応しているか、Modrinthでチェックするツール。プリセット管理・前提MOD確認・おすすめ表示つき。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MineModWatch">
+<meta property="og:description" content="Minecraft MODの対応バージョンをModrinthでチェックするツール">
+<meta property="og:url" content="https://pizz-p2.github.io/MineModWatch/">
+<meta property="og:image" content="https://pizz-p2.github.io/MineModWatch/icons/icon.svg">
+<meta name="twitter:card" content="summary">
 <!-- PWA: ホーム画面に追加してアプリのように使える (相対パスなのでサブパス配信でも動く) -->
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#5d9c34">
@@ -16,8 +23,9 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1.0-beta-261212-1">
+<link rel="stylesheet" href="style.css?v=0.1-beta-261212-2">
 </head>
 <body>
 <!-- ピクセルアイコン (inline SVG sprite) -->
@@ -119,16 +127,16 @@
       <div class="tab-pill" id="tabPill"><div class="pill-stone"></div></div>
       <div class="sub-column" id="subColumn" role="group" aria-label="おすすめのサブタブ" aria-hidden="true">
         <div class="sub-pill" id="subPill"><div class="pill-stone"></div></div>
-        <button class="sub-btn" data-recview="today"><svg class="ic"><use href="#i-star"/></svg><span>今日のおすすめ</span></button>
-        <button class="sub-btn" data-recview="later"><svg class="ic"><use href="#i-eye"/></svg><span>あとで見る</span></button>
-        <button class="sub-btn" data-recview="past"><svg class="ic"><use href="#i-calendar"/></svg><span>過去のおすすめ</span></button>
+        <button type="button" class="sub-btn" data-recview="today" aria-pressed="true"><svg class="ic"><use href="#i-star"/></svg><span>今日のおすすめ</span></button>
+        <button type="button" class="sub-btn" data-recview="later" aria-pressed="false"><svg class="ic"><use href="#i-eye"/></svg><span>あとで見る</span></button>
+        <button type="button" class="sub-btn" data-recview="past" aria-pressed="false"><svg class="ic"><use href="#i-calendar"/></svg><span>過去のおすすめ</span></button>
       </div>
-      <button class="tab-btn" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span>ホーム</span></button>
-      <button class="tab-btn" data-tab="rec" aria-haspopup="true" aria-expanded="false" title="おすすめ（再クリックでサブタブ開閉）"><svg class="ic"><use href="#i-sparkles"/></svg><span>おすすめ</span><span class="tab-caret" aria-hidden="true">▶</span></button>
-      <button class="tab-btn" data-tab="list"><svg class="ic"><use href="#i-sword"/></svg><span>MOD一覧</span></button>
-      <button class="tab-btn" data-tab="settings"><svg class="ic"><use href="#i-gear"/></svg><span>設定</span></button>
+      <button type="button" class="tab-btn" data-tab="home"><svg class="ic"><use href="#i-home"/></svg><span>ホーム</span></button>
+      <button type="button" class="tab-btn" data-tab="rec" aria-haspopup="true" aria-expanded="false" title="おすすめ（再クリックでサブタブ開閉）"><svg class="ic"><use href="#i-sparkles"/></svg><span>おすすめ</span><span class="tab-caret" aria-hidden="true">▶</span></button>
+      <button type="button" class="tab-btn" data-tab="list"><svg class="ic"><use href="#i-sword"/></svg><span>MOD一覧</span></button>
+      <button type="button" class="tab-btn" data-tab="settings"><svg class="ic"><use href="#i-gear"/></svg><span>設定</span></button>
     </nav>
-    <button class="update-orb" id="updateOrb" title="チェック" aria-label="チェック"><svg class="ic" aria-hidden="true"><use href="#i-update"/></svg><span>チェック</span></button>
+    <button type="button" class="update-orb" id="updateOrb" title="チェック" aria-label="チェック"><svg class="ic" aria-hidden="true"><use href="#i-update"/></svg><span>チェック</span></button>
   </div>
 
   <main>
@@ -152,9 +160,9 @@
       <div id="recPast" hidden>
         <h2 class="section-title"><svg class="ic ic-title"><use href="#i-map"/></svg>過去のおすすめ</h2>
         <div class="cal-head">
-          <button class="btn btn-small" id="calPrev" aria-label="前の月"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
+          <button type="button" class="btn btn-small" id="calPrev" aria-label="前の月"><svg class="ic"><use href="#i-arrow-left"/></svg></button>
           <span id="calTitle" class="cal-title"></span>
-          <button class="btn btn-small" id="calNext" aria-label="次の月"><svg class="ic"><use href="#i-arrow-right"/></svg></button>
+          <button type="button" class="btn btn-small" id="calNext" aria-label="次の月"><svg class="ic"><use href="#i-arrow-right"/></svg></button>
         </div>
         <div class="cal-grid" id="calGrid"></div>
         <p class="note"><svg class="ic ic-sm"><use href="#i-calendar"/></svg>選べるのは今日から2週間分までです。</p>
@@ -184,18 +192,18 @@
             <div class="summary-count"><svg class="ic ic-big"><use href="#i-diamond"/></svg><span id="sumCount">– / –</span></div>
             <div class="summary-target" id="sumTarget"></div>
           </div>
-          <button id="checkBtn" class="btn btn-green"><svg class="ic"><use href="#i-refresh"/></svg>チェック</button>
+          <button type="button" id="checkBtn" class="btn btn-green"><svg class="ic"><use href="#i-refresh"/></svg>チェック</button>
         </div>
         <div class="xpbar" id="xpBar"><div class="xpbar-fill" id="xpFill"></div><div class="xpbar-ticks" id="xpTicks"></div></div>
         <div class="summary-pcts"><span id="sumPctOk"></span><span id="sumPctNg"></span></div>
-        <p id="checkNote" class="note"></p>
+        <p id="checkNote" class="note" aria-live="polite"></p>
       </section>
 
       <div id="derivWarn"></div>
 
       <div class="segment" id="segment">
-        <button class="seg-btn" data-seg="supported"><svg class="ic"><use href="#i-shield"/></svg><span>対応済み</span><span class="seg-count" id="segOkCount"></span></button>
-        <button class="seg-btn" data-seg="unsupported"><svg class="ic"><use href="#i-cross"/></svg><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
+        <button type="button" class="seg-btn" data-seg="supported" aria-pressed="false"><svg class="ic"><use href="#i-shield"/></svg><span>対応済み</span><span class="seg-count" id="segOkCount"></span></button>
+        <button type="button" class="seg-btn" data-seg="unsupported" aria-pressed="true"><svg class="ic"><use href="#i-cross"/></svg><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
       </div>
 
       <h2 class="section-title"><svg class="ic ic-title"><use href="#i-sword"/></svg>MOD一覧</h2>
@@ -205,9 +213,9 @@
       <section class="panel bundle-panel" id="bundlePanel">
         <div class="bundle-row">
           <span><svg class="ic"><use href="#i-package"/></svg>対応済みMODをまとめてダウンロード</span>
-          <button id="bundleBtn" class="btn"><svg class="ic"><use href="#i-download"/></svg>一括ダウンロード</button>
+          <button type="button" id="bundleBtn" class="btn"><svg class="ic"><use href="#i-download"/></svg>一括ダウンロード</button>
         </div>
-        <p id="bundleNote" class="note"></p>
+        <p id="bundleNote" class="note" aria-live="polite"></p>
       </section>
     </section>
 
@@ -236,17 +244,17 @@
       <section class="panel">
         <h2 class="section-title"><svg class="ic ic-title"><use href="#i-chest"/></svg>プリセット管理</h2>
         <div id="presetList" class="preset-list"></div>
-        <button id="presetAddBtn" class="btn"><svg class="ic"><use href="#i-plus"/></svg>プリセットを追加</button>
+        <button type="button" id="presetAddBtn" class="btn"><svg class="ic"><use href="#i-plus"/></svg>プリセットを追加</button>
       </section>
 
       <section class="panel">
         <h2 class="section-title"><svg class="ic ic-title"><use href="#i-anvil"/></svg>MODの追加・管理</h2>
         <form id="addForm" class="add-form">
-          <input id="addInput" type="text" placeholder="Modrinthのスラッグを入力、または名前で検索" autocomplete="off">
+          <input id="addInput" type="text" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="Modrinthのスラッグを入力、または名前で検索" autocomplete="off">
           <button type="submit" class="btn"><svg class="ic"><use href="#i-plus"/></svg>追加</button>
         </form>
         <div id="searchResults" class="search-results"></div>
-        <p id="message" class="message"></p>
+        <p id="message" class="message" aria-live="polite"></p>
         <div class="manage-collapse" id="manageCollapse">
           <button type="button" id="manageToggle" class="manage-toggle" aria-expanded="true">
             <svg class="ic"><use href="#i-list"/></svg>
@@ -264,8 +272,8 @@
         <h3 class="section-subtitle" id="importSection"><svg class="ic"><use href="#i-folder"/></svg> modsフォルダから取り込む</h3>
         <p class="note">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
         <div class="import-btns">
-          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden></label>
-          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden></label>
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden aria-label=".jarファイルを選ぶ"></label>
+          <label class="btn"><svg class="ic"><use href="#i-folder"/></svg>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
         </div>
         <div id="importReview"></div>
       </section>
@@ -302,19 +310,20 @@
         <p class="note"><svg class="ic ic-sm"><use href="#i-info"/></svg>下部タブバーは常に左端固定です。PCでもウィンドウ幅が820px未満になると、タブは左側ではなく下部タブバーに切り替わります。</p>
       </section>
 
-      <footer class="app-footer"><svg class="ic ic-sm"><use href="#i-diamond"/></svg> MineModWatch v1.0 beta (build:261212-1)</footer>
+      <footer class="app-footer"><svg class="ic ic-sm"><use href="#i-diamond"/></svg> MineModWatch v0.1 (β) (build:261212-2)</footer>
+      <div class="changelog-row"><button type="button" id="changelogBtn" class="btn btn-small"><svg class="ic"><use href="#i-book"/></svg>変更履歴</button></div>
     </section>
   </main>
 </div>
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.0-beta-261212-1"></script>
+<script src="app.js?v=0.1-beta-261212-2"></script>
 <script>
   // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* 登録失敗でも通常表示は続く */ });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* 登録失敗でも通常表示は続く */ });
     });
   }
 </script>
