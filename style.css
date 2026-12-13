@@ -84,6 +84,11 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   animation: presetMenuIn 0.16s ease;
 }
 @keyframes presetMenuIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.preset-menu.menu-closing, .theme-menu.menu-closing {
+  animation: presetMenuOut 0.14s ease both;
+  pointer-events: none;
+}
+@keyframes presetMenuOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-4px); } }
 .preset-menu-item {
   appearance: none; -webkit-appearance: none; margin: 0;
   width: 100%; min-height: 54px; display: flex; align-items: center; gap: 12px;
@@ -552,6 +557,11 @@ html.is-not-pc .pc-only { display: none !important; }
   animation: popIn 0.13s ease both;
 }
 @keyframes popIn { from { opacity: 0; transform: scale(0.96) translateY(-3px); } to { opacity: 1; transform: none; } }
+.pop-menu.menu-closing {
+  animation: popOut 0.14s ease both;
+  pointer-events: none;
+}
+@keyframes popOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: scale(0.96) translateY(-3px); } }
 .pop-menu button {
   display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
   background: none; border: none; color: var(--text); padding: 9px 10px; font-size: 14px; cursor: pointer; font-family: inherit;

@@ -1,68 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MineModWatch">
-  <rect width="512" height="512" fill="#1c1c1c"/>
-  <g shape-rendering="crispEdges" transform="translate(48 36) scale(26)">
-    <rect x="6" y="0" width="4" height="1" fill="#232323"/>
-    <rect x="4" y="1" width="2" height="1" fill="#232323"/>
-    <rect x="6" y="1" width="1" height="1" fill="#35c4bd"/>
-    <rect x="7" y="1" width="2" height="1" fill="#a8f0ee"/>
-    <rect x="9" y="1" width="2" height="1" fill="#35c4bd"/>
-    <rect x="11" y="1" width="2" height="1" fill="#232323"/>
-    <rect x="2" y="2" width="2" height="1" fill="#232323"/>
-    <rect x="4" y="2" width="1" height="1" fill="#35c4bd"/>
-    <rect x="5" y="2" width="1" height="1" fill="#a8f0ee"/>
-    <rect x="6" y="2" width="5" height="1" fill="#35c4bd"/>
-    <rect x="11" y="2" width="1" height="1" fill="#1f8a86"/>
-    <rect x="12" y="2" width="2" height="1" fill="#232323"/>
-    <rect x="1" y="3" width="1" height="1" fill="#232323"/>
-    <rect x="2" y="3" width="1" height="1" fill="#35c4bd"/>
-    <rect x="3" y="3" width="1" height="1" fill="#a8f0ee"/>
-    <rect x="4" y="3" width="1" height="1" fill="#35c4bd"/>
-    <rect x="5" y="3" width="3" height="1" fill="#232323"/>
-    <rect x="8" y="3" width="1" height="1" fill="#8a5f3c"/>
-    <rect x="9" y="3" width="3" height="1" fill="#232323"/>
-    <rect x="12" y="3" width="1" height="1" fill="#35c4bd"/>
-    <rect x="13" y="3" width="1" height="1" fill="#1f8a86"/>
-    <rect x="14" y="3" width="1" height="1" fill="#232323"/>
-    <rect x="0" y="4" width="1" height="1" fill="#232323"/>
-    <rect x="1" y="4" width="2" height="1" fill="#35c4bd"/>
-    <rect x="3" y="4" width="2" height="1" fill="#232323"/>
-    <rect x="7" y="4" width="1" height="1" fill="#232323"/>
-    <rect x="8" y="4" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="10" y="4" width="1" height="1" fill="#232323"/>
-    <rect x="12" y="4" width="1" height="1" fill="#232323"/>
-    <rect x="13" y="4" width="2" height="1" fill="#1f8a86"/>
-    <rect x="15" y="4" width="1" height="1" fill="#232323"/>
-    <rect x="0" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="1" y="5" width="1" height="1" fill="#35c4bd"/>
-    <rect x="2" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="6" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="7" y="5" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="9" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="13" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="14" y="5" width="1" height="1" fill="#1f8a86"/>
-    <rect x="15" y="5" width="1" height="1" fill="#232323"/>
-    <rect x="1" y="6" width="2" height="1" fill="#232323"/>
-    <rect x="5" y="6" width="1" height="1" fill="#232323"/>
-    <rect x="6" y="6" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="8" y="6" width="1" height="1" fill="#232323"/>
-    <rect x="13" y="6" width="2" height="1" fill="#232323"/>
-    <rect x="4" y="7" width="1" height="1" fill="#232323"/>
-    <rect x="5" y="7" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="7" y="7" width="1" height="1" fill="#232323"/>
-    <rect x="3" y="8" width="1" height="1" fill="#232323"/>
-    <rect x="4" y="8" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="6" y="8" width="1" height="1" fill="#232323"/>
-    <rect x="2" y="9" width="1" height="1" fill="#232323"/>
-    <rect x="3" y="9" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="5" y="9" width="1" height="1" fill="#232323"/>
-    <rect x="1" y="10" width="1" height="1" fill="#232323"/>
-    <rect x="2" y="10" width="2" height="1" fill="#8a5f3c"/>
-    <rect x="4" y="10" width="1" height="1" fill="#232323"/>
-    <rect x="1" y="11" width="1" height="1" fill="#232323"/>
-    <rect x="2" y="11" width="1" height="1" fill="#8a5f3c"/>
-    <rect x="3" y="11" width="1" height="1" fill="#232323"/>
-    <rect x="0" y="12" width="3" height="1" fill="#232323"/>
+  <rect width="512" height="512" fill="#356b21"/>
+  <g transform="translate(0 0) scale(1)">
+    <!-- handle (emoji-style wooden shaft, diagonal) -->
+    <line x1="222" y1="208" x2="398" y2="398" stroke="#54371c" stroke-width="82" stroke-linecap="round"/>
+    <line x1="222" y1="208" x2="398" y2="398" stroke="#a06a38" stroke-width="64" stroke-linecap="round"/>
+    <line x1="238" y1="224" x2="384" y2="382" stroke="#bd864c" stroke-width="20" stroke-linecap="round"/>
+    <!-- pick head: curved tapered crescent like the ⛏️ emoji -->
+    <path d="M78 330 C88 208 168 104 282 70 C348 50 410 56 456 80 C404 94 340 114 282 144 C198 188 134 250 104 338 Z"
+          fill="#b9d2dc" stroke="#3d4a52" stroke-width="10" stroke-linejoin="round"/>
+    <!-- darker underside of the blade -->
+    <path d="M104 338 C134 250 198 188 282 144 C340 114 404 94 456 80 C410 104 348 128 296 156 C216 198 158 262 124 330 Z"
+          fill="#6f97a8"/>
+    <!-- top highlight -->
+    <path d="M96 300 C112 200 184 118 286 88" fill="none" stroke="#eef7fa" stroke-width="16" stroke-linecap="round"/>
+    <!-- socket where handle meets head -->
+    <rect x="188" y="138" width="86" height="86" rx="14" transform="rotate(45 231 181)"
+          fill="#7fa3b3" stroke="#3d4a52" stroke-width="9"/>
+    <circle cx="231" cy="181" r="17" fill="#8a5a33" stroke="#54371c" stroke-width="7"/>
   </g>
-  <rect y="480" width="512" height="10" fill="#7cbd4f"/>
-  <rect y="490" width="512" height="22" fill="#5d9c34"/>
 </svg>

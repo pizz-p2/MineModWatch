@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121332)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121333)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -581,9 +581,41 @@ function choiceOverlay({ title, items, note }) {
     });
   });
 }
-function closeMenu() { els.menuRoot.innerHTML = ''; }
+/* メニューを閉じるときはフェードアウトさせる。閉じている最中は
+   pointer-events: none (CSS .menu-closing) で、終わったらDOMから消す。
+   再度開くときは閉じかけのメニューを即座に片付けてから開くので、
+   フェード中でも開き直せる。 */
+const MENU_CLOSE_MS = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 140;
+let popMenuEl = null;
+let popMenuOutsideHandler = null;
+let popMenuCloseTimer = null;
+function discardMenu() {
+  if (popMenuCloseTimer) { clearTimeout(popMenuCloseTimer); popMenuCloseTimer = null; }
+  if (popMenuOutsideHandler) {
+    document.removeEventListener('click', popMenuOutsideHandler);
+    popMenuOutsideHandler = null;
+  }
+  popMenuEl = null;
+  els.menuRoot.innerHTML = '';
+}
+function closeMenu() {
+  const menu = popMenuEl;
+  if (!menu || menu.classList.contains('menu-closing')) return;
+  /* 外側クリック用ハンドラは閉じる時点で必ず外す。残しておくと、
+     次に「…」を押して開いた新しいメニューを、そのクリック自体で
+     閉じてしまい「もう一回押しても出てこない」になる。 */
+  if (popMenuOutsideHandler) {
+    document.removeEventListener('click', popMenuOutsideHandler);
+    popMenuOutsideHandler = null;
+  }
+  menu.classList.add('menu-closing');
+  popMenuCloseTimer = setTimeout(() => {
+    popMenuCloseTimer = null;
+    if (popMenuEl === menu) { popMenuEl = null; menu.remove(); }
+  }, MENU_CLOSE_MS);
+}
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && els.menuRoot.firstElementChild) closeMenu();
+  if (e.key === 'Escape' && popMenuEl && !popMenuEl.classList.contains('menu-closing')) closeMenu();
 });
 /* ポップメニュー (プリセットの「…」・プリセット切り替え・テーマ選択) は
    開いた位置に固定表示されるため、ページをスクロールするとアンカーの行から
@@ -591,9 +623,29 @@ document.addEventListener('keydown', (e) => {
    メニュー内部のスクロール (プリセット一覧など) では閉じない。
    オーバーレイは対象外。 */
 function anyPopMenuOpen() {
-  return !!els.menuRoot.firstElementChild
-    || (els.presetMenu && !els.presetMenu.hidden)
-    || (els.themeMenu && !els.themeMenu.hidden);
+  return !!(popMenuEl && !popMenuEl.classList.contains('menu-closing'))
+    || (els.presetMenu && !els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing'))
+    || (els.themeMenu && !els.themeMenu.hidden && !els.themeMenu.classList.contains('menu-closing'));
+}
+/* プリセット切り替え / テーマ選択メニュー共通のフェードアウト付き開閉。
+   閉じかけ (menu-closing) の間にもう一度押されたら、タイマーを止めて開き直す。 */
+const menuCloseTimers = new WeakMap();
+function fadeCloseMenuEl(el, onClosed) {
+  if (!el || el.hidden || el.classList.contains('menu-closing')) return;
+  el.classList.add('menu-closing');
+  const timer = setTimeout(() => {
+    menuCloseTimers.delete(el);
+    el.classList.remove('menu-closing');
+    el.hidden = true;
+    if (onClosed) onClosed();
+  }, MENU_CLOSE_MS);
+  menuCloseTimers.set(el, timer);
+}
+function reopenMenuEl(el) {
+  const timer = menuCloseTimers.get(el);
+  if (timer) { clearTimeout(timer); menuCloseTimers.delete(el); }
+  el.classList.remove('menu-closing');
+  el.hidden = false;
 }
 function closeAllPopMenus() {
   closeMenu();
@@ -609,13 +661,14 @@ document.addEventListener('scroll', (e) => {
 window.addEventListener('resize', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
 window.addEventListener('orientationchange', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
 function openMenu(anchorEl, items) {
-  closeMenu();
+  discardMenu();
   const r = anchorEl.getBoundingClientRect();
   const menu = document.createElement('div');
   menu.className = 'pop-menu';
   menu.setAttribute('role', 'menu');
   menu.innerHTML = items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon || 'dots')}${esc(it.label)}</button>`).join('');
   els.menuRoot.appendChild(menu);
+  popMenuEl = menu;
   const mw = Math.max(200, menu.offsetWidth);
   menu.style.left = Math.max(4, Math.min(r.right - mw, window.innerWidth - mw - 4)) + 'px';
   // 画面下端ではみ出す場合はアンカーの上に開く
@@ -625,9 +678,15 @@ function openMenu(anchorEl, items) {
   menu.querySelectorAll('button').forEach((b) => {
     b.addEventListener('click', () => { closeMenu(); items[Number(b.dataset.i)].onClick(); });
   });
-  setTimeout(() => document.addEventListener('click', function h(e) {
-    if (!menu.contains(e.target)) { closeMenu(); document.removeEventListener('click', h); }
-  }), 0);
+  popMenuOutsideHandler = (e) => {
+    if (popMenuEl === menu && !menu.contains(e.target)) closeMenu();
+  };
+  setTimeout(() => {
+    /* 開いた直後に閉じられていたら登録しない */
+    if (popMenuEl === menu && popMenuOutsideHandler) {
+      document.addEventListener('click', popMenuOutsideHandler);
+    }
+  }, 0);
   const first = menu.querySelector('button');
   if (first) first.focus({ preventScroll: true });
 }
@@ -635,6 +694,11 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121333)', items: [
+    'スクロールでメニューが閉じたあと、「…」をもう一回押してもメニューが出てこない問題を修正',
+    'メニューを閉じるときにフェードアウトするよう変更（スクロールで閉じるときも含め、急に消えなくなりました）',
+    'PWAアイコンとファビコンを⛏️つるはし絵文字風のデザインに変更（ホーム画面アイコンも同じ絵柄です）',
+  ] },
   { version: 'v0.2 (β) (build:26121332)', items: [
     'iPhoneでステータスバー付近に靄がかかる問題への対策を変更。調査の結果、edge-to-edge表示ではiOS側の上端ぼかしを消せないことが分かったため、ステータスバーを不透明な標準表示（黒文字）に切り替えました。表示領域はステータスバーの下から始まります',
     '背景グラデーションが画面上端まで届かないよう、ヘッダーの下から始まるようにし、上端の背景色はヘッダーと同色の単色に統一しました（ライト/ダーク両方）',
@@ -1473,9 +1537,9 @@ function derivWarnings(preset) {
 /* --- プリセット切り替え (MOD一覧上部の大きなカスタムドロップダウン) --- */
 function closePresetMenu() {
   if (!els.presetMenu) return;
-  els.presetMenu.hidden = true;
   els.presetSwitchBtn.setAttribute('aria-expanded', 'false');
   els.presetSwitch.classList.remove('open');
+  fadeCloseMenuEl(els.presetMenu);
 }
 function renderPresetMenu() {
   els.presetMenu.innerHTML = state.presets.map((p) => {
@@ -1495,9 +1559,9 @@ function renderPresetMenu() {
     </button>`;
 }
 function togglePresetMenu() {
-  if (els.presetMenu.hidden) {
+  if (els.presetMenu.hidden || els.presetMenu.classList.contains('menu-closing')) {
     renderPresetMenu();
-    els.presetMenu.hidden = false;
+    reopenMenuEl(els.presetMenu);
     els.presetSwitchBtn.setAttribute('aria-expanded', 'true');
     els.presetSwitch.classList.add('open');
   } else {
@@ -1530,7 +1594,7 @@ function renderList() {
     els.presetSwitchName.textContent = hasPresets() ? 'プリセット未選択' : 'プリセットがありません';
     els.presetSwitchIcon.innerHTML = icon('chest');
     els.presetMeta.textContent = hasPresets() ? '選択してください' : '追加してください';
-    if (!els.presetMenu.hidden) renderPresetMenu();
+    if (!els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing')) renderPresetMenu();
     els.sumCount.textContent = '– / –';
     els.sumTarget.textContent = `対象: Minecraft ${state.version || '…'} / ${state.loader} ・ プリセット: 未選択`;
     els.xpFill.style.transform = 'scaleX(0)';
@@ -1565,7 +1629,7 @@ function renderList() {
   els.presetSwitchIcon.innerHTML = icon(preset.parentId ? 'branch' : 'chest');
   const chain = presetChain(preset);
   els.presetMeta.textContent = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${eff.length} MOD`;
-  if (!els.presetMenu.hidden) renderPresetMenu();
+  if (!els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing')) renderPresetMenu();
   // サマリー
   const total = eff.length;
   const okCount = eff.filter((e) => classify(e.slug, eff) === 'supported').length;
@@ -2563,14 +2627,14 @@ function applyTheme() {
 }
 function closeThemeMenu() {
   if (!els.themeMenu) return;
-  els.themeMenu.hidden = true;
   if (els.themeBtn) els.themeBtn.setAttribute('aria-expanded', 'false');
   if (els.themeDropdown) els.themeDropdown.classList.remove('open');
+  fadeCloseMenuEl(els.themeMenu);
 }
 if (els.themeBtn && els.themeMenu) {
   els.themeBtn.addEventListener('click', () => {
-    if (els.themeMenu.hidden) {
-      els.themeMenu.hidden = false;
+    if (els.themeMenu.hidden || els.themeMenu.classList.contains('menu-closing')) {
+      reopenMenuEl(els.themeMenu);
       els.themeBtn.setAttribute('aria-expanded', 'true');
       els.themeDropdown.classList.add('open');
     } else {
