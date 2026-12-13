@@ -37,15 +37,8 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   letter-spacing: 0.04em;
 }
 
-/* ドット絵アイコン: 濃い輪郭を付けてライト/ダーク両モードで輪郭が埋もれないようにする */
-.ic, .brand-icon {
-  filter:
-    drop-shadow(1px 0 0 rgba(24, 24, 24, 0.75))
-    drop-shadow(-1px 0 0 rgba(24, 24, 24, 0.75))
-    drop-shadow(0 1px 0 rgba(24, 24, 24, 0.75))
-    drop-shadow(0 -1px 0 rgba(24, 24, 24, 0.75));
-}
-.ic { width: 16px; height: 16px; flex: none; vertical-align: -3px; }
+/* 絵文字アイコン */
+.ic { font-size: 16px; line-height: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
 
 /* ---------- ヘッダー ---------- */
 .topbar {
@@ -55,7 +48,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
 }
 .brand { display: flex; align-items: center; gap: 10px; }
-.brand-icon { width: 30px; height: 30px; image-rendering: pixelated; }
+.brand-icon { font-size: 30px; line-height: 1; }
 .brand h1 { margin: 0; font-size: 24px; color: #fff; }
 /* ---------- プリセット切り替え (MOD一覧上部の大きなカスタムドロップダウン) ---------- */
 .preset-switch { position: relative; margin-bottom: 14px; }
@@ -72,7 +65,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
 }
 .preset-switch-icon { display: flex; flex: none; }
-.preset-switch-icon .ic { width: 30px; height: 30px; }
+.preset-switch-icon .ic { font-size: 30px; }
 .preset-switch-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .preset-switch-label { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
 .preset-switch-name {
@@ -101,7 +94,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 .preset-menu-item:hover { background: #2e2e2e; }
 .preset-menu-item.active { background: #26351c; border-left-color: var(--green); }
 .preset-menu-icon { display: flex; flex: none; }
-.preset-menu-icon .ic { width: 24px; height: 24px; }
+.preset-menu-icon .ic { font-size: 24px; }
 .preset-menu-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .preset-menu-name { font-size: 16px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .preset-menu-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -120,7 +113,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 main { padding: 16px 14px 20px; }
 
 /* 下部タブバー (高さ62px固定・左右と下に8pxの隙間を空けたフローティングバーで、
-   ほぼ画面いっぱいの幅、タブ群は中央ぞろえ)。
+   ほぼ画面いっぱいの幅、各タブが均等に広がってバーいっぱいに)。
    PCでもウィンドウ幅820px未満ではこの表示になる */
 .tabbar-shell {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
@@ -149,9 +142,15 @@ main { padding: 16px 14px 20px; }
   justify-content: center; gap: 9px;
   padding: 0 22px; font-size: 16px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  /* .btn の transform トランジションを継ぐと押下時に中央寄せがアニメーションして
+     右へずれて見えるため、transform はトランジション対象から外す */
+  transition: background 0.12s ease, filter 0.06s ease;
 }
-.float-check:active { transform: translateX(-50%) translateY(1px); }
-.float-check .ic { width: 20px; height: 20px; }
+/* .btn:active の transform: translateY(1px) に詳細度で負けて translateX(-50%) が
+   外れると右へ跳ぶため、.btn.float-check で詳細度を上げ、位置は一切動かさず
+   明るさだけで押下感を出す */
+.btn.float-check:active { transform: translateX(-50%); filter: brightness(0.92); }
+.float-check .ic { font-size: 20px; }
 .float-check.checking .ic { animation: floatCheckSpin 0.8s steps(8) infinite; }
 @keyframes floatCheckSpin { to { transform: rotate(360deg); } }
 /* ボタンに末尾コンテンツが隠れないよう、MOD一覧の下に余白を確保 */
@@ -159,8 +158,8 @@ main { padding: 16px 14px 20px; }
 
 /* スライドする石ピル */
 .tab-pill {
-  position: absolute; left: calc(50% - min(160px, 50vw - 10px) + 5px); top: 8px;
-  width: calc(min(80px, 25vw - 5px) - 10px); height: 46px; z-index: 2;
+  position: absolute; left: 5px; top: 8px;
+  width: calc(25% - 10px); height: 46px; z-index: 2;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
@@ -176,20 +175,20 @@ main { padding: 16px 14px 20px; }
 /* ドラッグ中も石ボタンの見た目のまま滑る (追従中は遷移を切って指に付ける) */
 .tab-pill.is-dragging { will-change: transform; transition: opacity 0.25s ease; }
 .tab-btn {
-  flex: 1; max-width: 80px; position: relative; z-index: 3; min-width: 0;
+  flex: 1; position: relative; z-index: 3; min-width: 0;
   background: none; border: none; color: var(--muted);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   font-size: 11px; cursor: pointer; font-family: inherit;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
-.tab-btn .ic { width: 20px; height: 20px; }
+.tab-btn .ic { font-size: 20px; }
 .tab-btn.active { color: #fff; }
 .tab-caret { display: none; }
 
 /* おすすめサブタブ: おすすめタブの真上に開く縦カラム (幅80px)。
    今日のおすすめが一番下 (メインタブに一番近い) */
 .sub-panel, .sub-column {
-  position: absolute; left: calc(50% - 40px - min(40px, 12.5vw - 2.5px)); bottom: 57px; width: 80px; height: 172px;
+  position: absolute; left: calc(37.5% - 40px); bottom: 57px; width: 80px; height: 172px;
   opacity: 0; transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
   transition: opacity 0.2s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
@@ -207,7 +206,7 @@ main { padding: 16px 14px 20px; }
   font-size: 10px; cursor: pointer; font-family: inherit; padding: 0 2px;
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
-.sub-btn .ic { width: 18px; height: 18px; }
+.sub-btn .ic { font-size: 18px; }
 .sub-btn span { white-space: nowrap; }
 .sub-btn.sel, .sub-btn.hot { color: #fff; }
 /* PC用サブピル (スマホではメインピル自体が上へ滑るので使わない) */
@@ -265,7 +264,7 @@ main { padding: 16px 14px 20px; }
   .sub-panel.show, .sub-column.show { transform: translate3d(0, 0, 0) scale(1); pointer-events: auto; }
   .sub-panel.leaving, .sub-column.leaving { transform: translate3d(-12px, 0, 0) scale(0.96); }
   .sub-btn { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 14px; font-size: 14px; }
-  .sub-btn .ic { width: 20px; height: 20px; }
+  .sub-btn .ic { font-size: 20px; }
   .tab-btn:focus-visible, .sub-btn:focus-visible { outline: 2px solid var(--green-hi); outline-offset: -2px; }
   .sub-pill {
     display: block; position: absolute; left: 4px; top: 7px; width: calc(100% - 8px); height: 46px; z-index: 1;
@@ -279,7 +278,7 @@ main { padding: 16px 14px 20px; }
 
 
 /* ---------- iPad: 画面幅によらずiPhoneとほぼ同じ下部タブバー仕様 ----------
-   (タブバーは隙間付きフローティングでタブ群は中央ぞろえ。コンテンツの広さはそのまま) */
+   (タブバーは隙間付きフローティングで各タブがバーいっぱいに広がる。コンテンツの広さはそのまま) */
 html.is-ipad body {
   padding-bottom: calc(var(--tab-h) + 16px);
   display: block; height: auto; overflow: visible; /* PCの固定レイアウトを打ち消す */
@@ -299,21 +298,21 @@ html.is-ipad .tabbar-shell[data-tab] .tabs {
   flex-direction: row; justify-content: center; gap: 0; padding: 0;
   border: 2px solid var(--border-mid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
-  transform: none; /* フローティングバーの中でタブ群を中央ぞろえ */
+  transform: none; /* 各タブが均等に広がってバーいっぱいに */
   transition: none;
   touch-action: none;
 }
 html.is-ipad .tab-pill {
-  left: calc(50% - min(160px, 50vw - 10px) + 5px); top: 8px;
-  width: calc(min(80px, 25vw - 5px) - 10px); height: 46px;
+  left: 5px; top: 8px;
+  width: calc(25% - 10px); height: 46px;
 }
 html.is-ipad .tab-btn {
-  flex: 1; max-width: 80px; height: auto; flex-direction: column; justify-content: center;
+  flex: 1; height: auto; flex-direction: column; justify-content: center;
   gap: 2px; padding: 0; font-size: 11px;
 }
 html.is-ipad .tab-caret { display: none; }
 html.is-ipad .sub-panel, html.is-ipad .sub-column {
-  left: calc(50% - 40px - min(40px, 12.5vw - 2.5px)); bottom: 57px; top: auto; width: 80px; height: 172px;
+  left: calc(37.5% - 40px); bottom: 57px; top: auto; width: 80px; height: 172px;
   transform: translate3d(0, 14px, 0) scale(0.97);
   transform-origin: 50% 100%;
 }
@@ -430,7 +429,7 @@ select, input[type="text"] {
   padding: 3px 9px; font-size: 12px; font-weight: bold; color: #fff; margin-top: 10px;
   border: 2px solid rgba(0,0,0,0.45);
 }
-.badge .ic { width: 13px; height: 13px; }
+.badge .ic { font-size: 13px; }
 .badge.ok { background: var(--green-dark); }
 .badge.ng { background: var(--red); }
 .badge.unknown { background: #555; }
@@ -568,11 +567,11 @@ html.is-not-pc .pc-only { display: none !important; }
   *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
 }
 
-/* ---------- ドット絵アイコンのサイズ・配置 ---------- */
-.ic-sm { width: 13px; height: 13px; }
-.ic-title { width: 22px; height: 22px; }
-.ic-big { width: 34px; height: 34px; }
-.ic-row { width: 24px; height: 24px; flex: none; }
+/* ---------- 絵文字アイコンのサイズ・配置 ---------- */
+.ic-sm { font-size: 13px; }
+.ic-title { font-size: 22px; }
+.ic-big { font-size: 34px; }
+.ic-row { font-size: 24px; flex: none; }
 .section-title { display: flex; align-items: center; gap: 8px; }
 .control label { display: inline-flex; align-items: center; gap: 5px; }
 .summary-count { display: flex; align-items: center; gap: 10px; }
@@ -732,7 +731,7 @@ html.light .setting-row { background: #b8b8b8; }
 /* ---------- ホーム ---------- */
 .home-hero-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .home-hero-icon { display: flex; flex: none; }
-.home-hero-icon .ic { width: 40px; height: 40px; }
+.home-hero-icon .ic { font-size: 40px; }
 .home-hero-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .home-preset-name {
   font-family: "DotGothic16", "Courier New", monospace;
@@ -751,7 +750,7 @@ html.light .setting-row { background: #b8b8b8; }
 }
 .home-rec-item:hover { border-color: var(--border-light); }
 .home-rec-icon { display: flex; flex: none; }
-.home-rec-icon .ic { width: 22px; height: 22px; }
+.home-rec-icon .ic { font-size: 22px; }
 .home-rec-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .home-rec-name { font-weight: bold; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-rec-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
@@ -766,7 +765,7 @@ html.light .setting-row { background: #b8b8b8; }
 }
 .home-shortcut:hover { background: #2e2e2e; }
 .home-shortcut:active { border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark); }
-.home-shortcut .ic { width: 26px; height: 26px; }
+.home-shortcut .ic { font-size: 26px; }
 .home-shortcut-name { font-weight: bold; font-size: 15px; }
 .home-shortcut-desc { font-size: 11px; color: var(--muted); line-height: 1.4; }
 @media (max-width: 520px) {
@@ -792,7 +791,7 @@ html.is-ipad .tabs .tab-btn[data-tab="settings"] { margin-top: 0; }
   display: flex; align-items: center; gap: 8px;
   font-weight: bold; font-size: 16px; margin-bottom: 6px;
 }
-.preset-prompt-title .ic { width: 22px; height: 22px; flex: none; }
+.preset-prompt-title .ic { font-size: 22px; flex: none; }
 .preset-prompt .note { margin: 0; }
 .preset-prompt-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 #listEmpty .preset-prompt { margin: 0 0 14px; }

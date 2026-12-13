@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:26121315)';
+const VERSION_LABEL = 'v0.1 (β) (build:26121319)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -57,7 +57,7 @@ const els = {
   subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'),
   derivWarn: $('derivWarn'),
   version: $('gameVersion'), loader: $('loader'), loaderLink: $('loaderLink'),
-  check: $('checkBtn'), floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
+  floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
   segOkCount: $('segOkCount'), segNgCount: $('segNgCount'),
@@ -85,7 +85,8 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function icon(name, cls) { return `<svg class="ic ${cls || ''}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`; }
+const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🌿','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'🗑️','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
+function icon(name, cls) { return `<span class="ic ${cls || ''}" aria-hidden="true">${ICON_EMOJI[name] || '❓'}</span>`; }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -386,11 +387,9 @@ async function checkAll() {
     for (const e of effectiveMods(d)) slugSet.add(e.slug);
   }
   checkingAll = true;
-  els.check.disabled = true;
   els.floatCheck.disabled = true;
   els.floatCheck.classList.add('checking');
   els.floatCheck.querySelector('span').textContent = 'チェック中…';
-  els.check.innerHTML = icon('potion') + 'チェック中…';
   state.results = { target: targetKey(), checkedAt: null, bySlug: {} };
   renderList();
   await Promise.all([...slugSet].map(async (slug) => {
@@ -398,11 +397,9 @@ async function checkAll() {
     catch { state.results.bySlug[slug] = { supported: false, versionNumber: null, versionType: null, deps: [], file: null, error: true }; }
   }));
   checkingAll = false;
-  els.check.disabled = false;
   els.floatCheck.disabled = false;
   els.floatCheck.classList.remove('checking');
   els.floatCheck.querySelector('span').textContent = 'チェック';
-  els.check.innerHTML = icon('refresh') + 'チェック';
   state.segment = 'unsupported';
   state.results.checkedAt = Date.now(); // 次回開いたときに「前回チェック」として表示する
   save();
@@ -581,9 +578,13 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:26121315)', items: [
+  { version: 'v0.1 (β) (build:26121319)', items: [
+    'アイコンをドット絵から絵文字に戻しました',
+    'MOD一覧の対応数の横にあったチェックボタンを削除（チェックはフローティングボタンとホームから）',
+    'フローティング「チェック」ボタンを押したときに一瞬右へずれる問題を修正',
+    '下部タブバーの各タブを横に広くし、バーいっぱいに均等に広がるよう変更',
     'MOD一覧でタブバーの少し上に、中央ぞろえの横長フローティング「チェック」ボタンを追加',
-    'MOD一覧でタブ横に出ていたチェックボタンを削除（チェックはMOD一覧上部とホームのボタンから）',
+    'MOD一覧でタブ横に出ていたチェックボタンを削除（チェックはホームのボタンから）',
     '下部タブバーを左右と下に少し隙間を空けたフローティング表示にし、タブを中央ぞろえに変更',
     'つるはしアイコンを描き直し（弧を描く刃と斜めの柄で、マイクラのダイヤのつるはしらしく）',
     'ドット絵アイコンを全体的に描き直し（つるはし・歯車・リンクなど、形が分かりやすくなりました）',
@@ -1397,7 +1398,6 @@ function renderList() {
     els.listEmpty.innerHTML = presetPromptHtml({ includeSearch: true });
     els.bundleNote.textContent = '';
     if (els.bundlePanel) els.bundlePanel.hidden = true;
-    els.check.disabled = true;
     els.floatCheck.disabled = true;
     els.bundleBtn.disabled = true;
     return;
@@ -1435,7 +1435,6 @@ function renderList() {
     b.disabled = false;
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
-  els.check.disabled = checkingAll;
   els.floatCheck.disabled = checkingAll;
   els.bundleBtn.disabled = false;
   // 派生先の構成で未対応がある場合の警告リンク
@@ -1507,7 +1506,6 @@ els.grid.addEventListener('click', async (e) => {
     if (entry) { if (entry.owner.notInstalled) delete entry.owner.notInstalled[slug]; save(); refreshPresetViews(); }
   }
 });
-els.check.addEventListener('click', checkAll);
 els.floatCheck.addEventListener('click', checkAll);
 
 /* 一括ダウンロード (クライアント側ZIP) */
