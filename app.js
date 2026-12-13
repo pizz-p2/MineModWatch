@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121341)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121342)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121342)', items: [
+    'オフライン表示の文字の後ろに背景パネルを付けて、読みやすくしました',
+  ] },
   { version: 'v0.2 (β) (build:26121341)', items: [
     '1日3MODのおすすめ（今日・過去・ホーム）に、どのプリセットの対象（Minecraftバージョン＋ローダー）にも対応していないMODを出さないようになりました。候補を日付とプリセット対象で決まる順に確認し、どれかのプリセットに対応しているMODだけで最大3件を表示します（プリセットが無いときは現在の対象で判定。対応している候補が3件未満なら、その件数だけ表示します）',
     '起動直後のアップデート内容を、buildごとではなくバージョンごとにまとめて表示するようになりました（同じバージョンの複数build分は1つの見出しの下に並びます）',
