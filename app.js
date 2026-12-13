@@ -2,10 +2,10 @@
 
 /* ================= 基本 ================= */
 const API = 'https://api.modrinth.com/v2';
-const LS_KEY = 'minemodhub.v2';
-const OLD_LS_MODS = 'minemodhub.mods';
-const OLD_LS_SET = 'minemodhub.settings';
-const VERSION_LABEL = 'v0.1 (β) (build:2612132)';
+/* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
+   MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
+const LS_KEY = 'minemodwatch.v1.state';
+const VERSION_LABEL = 'v0.1 (β) (build:2612133)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -140,20 +140,8 @@ function loadState() {
     const v = JSON.parse(localStorage.getItem(LS_KEY));
     if (v && Array.isArray(v.presets)) return normalizeState(v); // 0件も保存済み状態として尊重
   } catch { /* fallthrough */ }
-  // 旧バージョン (v0.1) からの移行
-  const s = defaultState();
-  try {
-    const oldMods = JSON.parse(localStorage.getItem(OLD_LS_MODS));
-    const oldSet = JSON.parse(localStorage.getItem(OLD_LS_SET));
-    if (Array.isArray(oldMods) && oldMods.length) {
-      // v0.1で実際に使っていたMODだけ移行する (新規ユーザーへ既定構成は入れない)
-      const migrated = { id: uid(), name: 'マイプリセット', mods: oldMods, parentId: null, notInstalled: {} };
-      s.presets = [migrated];
-      s.activeId = migrated.id;
-    }
-    if (oldSet) { s.version = oldSet.version || ''; s.loader = oldSet.loader || 'fabric'; }
-  } catch { /* ignore */ }
-  return normalizeState(s);
+  // 保存が無ければプリセット0件の初期状態。旧サイトの保存データは移行しない
+  return normalizeState(defaultState());
 }
 let state = loadState();
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* 保存失敗で画面を落とさない */ } }
@@ -577,7 +565,8 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:2612132)', items: [
+  { version: 'v0.1 (β) (build:2612133)', items: [
+    '保存データをリセットし、初期状態ではプリセットが無い状態から始まるよう変更（旧サイトの保存データは引き継ぎません）',
     'オーバーレイを画面中央（少し上寄り）表示に変更',
     '設定に「変更履歴」を追加',
     'ダークモードの見た目をスペース版（Minecraft Launcher風のマットなチャコール）に寄せ、余白・文字まわりを調整',
