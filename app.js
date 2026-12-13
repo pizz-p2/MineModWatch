@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121333)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121334)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121334)', items: [
+    '初めて開いたときに、アプリの紹介（スプラッシュ画面）を表示するようになりました。「はじめる」で閉じると次回からは表示されません（設定の「紹介をもう一度見る」からいつでも見直せます）',
+  ] },
   { version: 'v0.2 (β) (build:26121333)', items: [
     'スクロールでメニューが閉じたあと、「…」をもう一回押してもメニューが出てこない問題を修正',
     'メニューを閉じるときにフェードアウトするよう変更（スクロールで閉じるときも含め、急に消えなくなりました）',
@@ -765,6 +768,45 @@ function openChangelog() {
     <div class="overlay-btns"><button type="button" class="btn" id="ovCancel">${icon('check')}閉じる</button></div>`);
   ov.querySelector('#ovCancel').addEventListener('click', closeOverlay);
   ov.querySelector('#ovCancel').focus();
+}
+
+/* ================= 初回紹介 (スプラッシュ) =================
+   本体の保存データとは別のキーで「見たかどうか」だけを持つ。
+   新しいキーなので、既存ユーザーもアップデート後の初回だけ1回表示される。 */
+const INTRO_SEEN_KEY = 'minemodwatch.v1.introSeen';
+function introSeen() {
+  try { return localStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch { return false; }
+}
+function markIntroSeen() {
+  try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* 保存できない環境では毎回出る */ }
+}
+function openIntro() {
+  const ov = openOverlay(`
+    <div class="intro-head">
+      <div class="intro-icon" aria-hidden="true">⛏️</div>
+      <h3 class="intro-title">MineModWatch</h3>
+      <p class="intro-lead">Minecraft MODの対応状況を、Modrinthでチェック</p>
+      <p class="intro-desc">使いたいMODが、選んだMinecraftバージョン＋ローダーに対応しているかをまとめて確認できるツールです。アップデートのたびにMODが揃ったか、ひと目で分かります。</p>
+    </div>
+    <ul class="intro-features">
+      <li>${icon('chest')}<span><strong>プリセット管理・派生</strong> — MODの組み合わせをプリセットとして保存。派生プリセットで構成違いも管理できます</span></li>
+      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／未対応を一括確認</span></li>
+      <li>${icon('search')}<span><strong>個別検索</strong> — プリセットが無くても、MOD名やModrinth URLから対応状況をその場で調べられます</span></li>
+      <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODを毎日3件紹介。あとで見る・過去のおすすめも</span></li>
+      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済みMODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
+    </ul>
+    <p class="intro-dev">開発者: ぴっつ (pizz-p2)</p>
+    <div class="overlay-btns intro-btns"><button type="button" class="btn btn-green intro-start" id="introStart">${icon('pickaxe')}はじめる</button></div>`,
+    markIntroSeen);
+  ov.classList.add('intro-overlay');
+  const panel = ov.querySelector('.overlay-panel');
+  if (panel) panel.classList.add('intro-panel');
+  const startBtn = ov.querySelector('#introStart');
+  startBtn.addEventListener('click', () => { markIntroSeen(); closeOverlay(); });
+  startBtn.focus({ preventScroll: true });
+}
+function maybeShowIntro() {
+  if (!introSeen()) openIntro();
 }
 
 /* ================= タブ =================
@@ -2664,6 +2706,9 @@ if (darkSchemeQuery) {
 applyTheme();
 const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
+const introBtn = $('introBtn');
+if (introBtn) introBtn.addEventListener('click', openIntro);
+maybeShowIntro();
 
 /* ================= 初期化 ================= */
 async function populateVersions() {
