@@ -1,6 +1,6 @@
 # MineModWatch
 
-**v0.1 (β) (build:26121324)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
+**v0.2 (β) (build:26121325)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
 
 Minecraft の MOD が、選択した Minecraft バージョン＋ローダーに対応しているかどうかを [Modrinth API](https://api.modrinth.com/v2) でチェックします。
 
@@ -65,7 +65,7 @@ PWA対応済みです。GitHub Pages等の https で開いた状態でホーム�
 - **Android（Chrome）**: メニュー →「アプリをインストール」または「ホーム画面に追加」
 - **PC（Chrome / Edge）**: アドレスバー右のインストールアイコン
 
-アイコンはSVG（`icons/icon.svg` と、セーフゾーンに収めた `icons/icon-maskable.svg`）です。アプリ本体（HTML / CSS / JS / アイコン）は service worker がキャッシュするので、オフラインでも起動して前回のチェック結果を見られます。ただしMODチェックやおすすめの対応状況確認など Modrinth API への通信が必要な機能は、オンラインでないと使えません（外部通信はキャッシュしません）。
+アイコンはSVG（`icons/icon.svg` と、セーフゾーンに収めた `icons/icon-maskable.svg`）に加え、iOSのホーム画面用に180×180 PNGを `index.html` にdata URIで埋め込んでいます（iOSはSVGのapple-touch-iconを無視するため）。iPhone / iPadでは下部タブバーをホーム／アプリ切り替えジェスチャーにかぶらない位置に上げ、上部はステータスバーにかぶらないようsafe-areaで調整しています。アプリ本体（HTML / CSS / JS / アイコン）は service worker がキャッシュするので、オフラインでも起動して前回のチェック結果を見られます。ただしMODチェックやおすすめの対応状況確認など Modrinth API への通信が必要な機能は、オンラインでないと使えません（外部通信はキャッシュしません）。
 
 ## 注意
 

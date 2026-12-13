@@ -13,19 +13,23 @@
 <meta name="twitter:card" content="summary">
 <!-- PWA: ホーム画面に追加してアプリのように使える (相対パスなのでサブパス配信でも動く) -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#5d9c34">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171717">
+<!-- theme-colorは実際の表示テーマに合わせてJS(applyTheme)が更新する。初期値はデフォルトのライト -->
+<meta name="theme-color" id="themeColorMeta" content="#5d9c34">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<!-- black-translucent + ヘッダー背景をステータスバー下まで単色で伸ばし、safe-area分だけ
+     中身を下げることで、新しいiOSのステータスバー付近の靄(ぼかし)を避ける -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MineModWatch">
-<link rel="apple-touch-icon" href="icons/icon.svg">
+<!-- iOSはSVGのapple-touch-iconを無視するため、180x180 PNGをdata URIで埋め込む
+     (バイナリファイルをプッシュできない制約への対処) -->
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAACZUlEQVR42u3dMUozURSG4UQC09sJswQbETv3YiGYBVi6BhcQwcK9iGBl4x4Ei/QBC3txDuRwczlMnqcN+s8/vFzhY5Isx3FcwH9O3ALEgTgQB+JAHIgDcSAOxIE44K/VLP9XwzD0/Od2u52TA39WQByIA3EgDsSBOCis+giWm7NOX56mXro/v8hdyePnR+Kntjd3iZ8qsqo5ORAH4kAciANxIA7EwVwsu73LvueclRusDuH77X3qpdXmOfELe+5jTg7EgTgQB+JAHIgDcSAOZq/xY4LBDNp863y4vGp+O9bXZ1MvbV6/2t7f4IYEu+owvas2H0+dHIgDcSAOxIE4EAfiYC72fkwwftovGHYCPd9QGl9/MIIFgn0suMjgSn7Wt4nLiJ87TNwuJwfiQByIA3EgDsSBOJiLfh8YFyxdzR9hCval3My1yC5dgWgfm56zcvuYkwNxIA7EgTgQB+JAHBy3xh8Yl/tUuObPdNVZuurfRicH4kAciANxIA7EgTg4Ao2fBKv/TFf80V5FvrPTV4fizwriQByIA8SBOBAHTa0qXETPpavIvuTkQByIA3GAOBAH4kAcdNRvBLN0OTkQB+JAHCAOxIE4EAfioJrGC6kZ1MmBOBAHiANxIA7EgTiop8R7ZS1dTg7EgTgQB+IAcSAOxMEh7f3VoblvtYxZupwciANxIA7EAeJAHIiDQ9r7STCDlZMDxIE4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB+JAHIgDcYA4EAfiQByIA3EgDsSBOBAHiANxIA7EgTgQB+JAHIgDcSAOEAfiQByIA3FQzS/0+4HPAq9+SQAAAABJRU5ErkJggg==">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.1-beta-26121324">
+<link rel="stylesheet" href="style.css?v=0.2-beta-26121325">
 </head>
 <body>
 <header class="topbar">
@@ -245,7 +249,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.1 (β) (build:26121324)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.2 (β) (build:26121325)</footer>
       <div class="changelog-row"><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -253,7 +257,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.1-beta-26121324"></script>
+<script src="app.js?v=0.2-beta-26121325"></script>
 <script>
   // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

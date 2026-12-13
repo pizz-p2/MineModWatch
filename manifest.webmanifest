@@ -1,10 +1,15 @@
 {
-  "background_color": "#c6c6c6",
+  "background_color": "#8fc7e8",
   "categories": [
     "utilities"
   ],
   "description": "Minecraft MODの対応バージョンをModrinthでチェックするツール",
+  "dir": "ltr",
   "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "icons": [
     {
       "purpose": "any",
@@ -23,9 +28,9 @@
   "lang": "ja",
   "name": "MineModWatch",
   "orientation": "any",
+  "prefer_related_applications": false,
   "scope": ".",
   "short_name": "MineModWatch",
   "start_url": ".",
-  "theme_color": "#5d9c34",
-  "dir": "ltr"
+  "theme_color": "#5d9c34"
 }

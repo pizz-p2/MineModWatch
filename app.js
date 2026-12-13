@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:26121324)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121325)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -612,6 +612,10 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121325)', items: [
+    'iPhone / iPadのPWA（ホーム画面に追加）対応を強化しました。下部タブバーをホーム／アプリ切り替えジェスチャーにかぶらない位置に上げ、上部はステータスバーにかぶらないよう余白を調整。新しいiOSでステータスバー付近に靄がかからないよう、背景とテーマカラーを単色で統一しています',
+    'ホーム画面に追加したときのアイコンがiOSでも表示されるよう、PNGアイコンを埋め込みました',
+  ] },
   { version: 'v0.1 (β) (build:26121324)', items: [
     'Minecraftバージョンとローダーをプリセットごとに指定できるよう変更。プリセットを切り替えると対象も切り替わり、個別MOD検索でも対象を選んでその場で再判定できます',
     'UIの装飾をスペース版に寄せました（パネルやボタンのベベル・影、背景のピクセル質感、XPバーの艶、カードのホバーなど）。全MOD対応で対応済みタブを開くと四角い紙吹雪が散ります',
@@ -2492,6 +2496,9 @@ function themeIsLight() {
 }
 function applyTheme() {
   document.documentElement.classList.toggle('light', themeIsLight());
+  /* ステータスバー付近の色をヘッダー上端と揃えて単色にし、靄っぽくならないようにする */
+  const themeMeta = document.getElementById('themeColorMeta');
+  if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#5d9c34' : '#1f1f1f');
   const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.light;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);

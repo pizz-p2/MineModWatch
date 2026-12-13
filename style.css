@@ -1080,3 +1080,44 @@ html.light ::-webkit-scrollbar-thumb { background: #8b8b8b; border-color: #fffff
 .target-selects { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0; }
 .target-selects label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
 .target-selects select { min-height: 36px; }
+
+/* ---------- PWA: iPhone / iPad 対応強化 (v0.2) ----------
+   - 上: ヘッダー背景をステータスバー下まで単色で伸ばし、中身はsafe-area分下げる。
+     グラデーションや半透明を上端に置かないことで、新しいiOSの
+     ステータスバー付近の靄 (scroll edgeのぼかし) を避ける
+   - 下: フローティングタブバーをsafe-area + 14pxまで上げ、画面下端の
+     ホーム／アプリ切り替えジェスチャーの判定域にかぶらないようにする。
+     シェル自体は pointer-events: none なので下端タッチも奪わない */
+html { background-color: #1f1f1f; } /* ダーク: ヘッダーと同色の単色 */
+html.light { background-color: #5d9c34; } /* ライト: 草ブロックの緑 (ヘッダー上端と同色) */
+body { background-color: var(--bg); }
+html.light body { background-color: #8fc7e8; } /* グラデーション上端の空色と同色 */
+.topbar {
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+}
+main {
+  padding-left: calc(14px + env(safe-area-inset-left, 0px));
+  padding-right: calc(14px + env(safe-area-inset-right, 0px));
+}
+@media (display-mode: standalone) {
+  /* ホーム画面アプリでは引っ張り更新やバウンスで背景が覗かないように */
+  body { overscroll-behavior-y: none; }
+}
+@media (max-width: 819px) {
+  .tabbar-shell {
+    height: calc(76px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+  .float-check { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+  #view-list { padding-bottom: 96px; }
+}
+html.is-ipad .tabbar-shell {
+  height: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+}
+html.is-ipad .float-check { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+html.is-ipad body { padding-bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+html.is-ipad #view-list { padding-bottom: 96px; }
