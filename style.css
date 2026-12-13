@@ -17,6 +17,7 @@
   --red-hi: #e0654f;
   --amber: #e8b93a;
   --xp: #7ee95a;
+  --header-bg: #1f1f1f; /* ヘッダー／上端背景の単色 (ダーク) */
   --tab-h: 62px;
 }
 
@@ -42,7 +43,7 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 
 /* ---------- ヘッダー ---------- */
 .topbar {
-  background: var(--panel-dark);
+  background: var(--header-bg);
   border-bottom: 3px solid var(--green-dark);
   padding: 10px 16px;
   display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center;
@@ -687,6 +688,7 @@ html.light {
   --red-hi: #d64533;
   --amber: #7a5200;       /* 金 (文字用に濃く) */
   --xp: #4da324;
+  --header-bg: #7a5230;   /* 土色: ヘッダー／上端背景の単色 (ライト) */
 }
 /* 背景は空→草原のグラデーション (固定) */
 html.light body {
@@ -695,7 +697,7 @@ html.light body {
 /* ヘッダーは土色の単色 (上端に色帯やグラデーションを置くと、ステータスバー付近で
    靄みたいににじむため)。草の緑は下辺のアクセントに回す */
 html.light .topbar {
-  background: #7a5230;
+  background: var(--header-bg);
   border-bottom: 3px solid #5d9c34;
 }
 html.light .brand h1 { color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,0.45); }
@@ -1079,19 +1081,41 @@ html.light ::-webkit-scrollbar-thumb { background: #8b8b8b; border-color: #fffff
 .target-selects select { min-height: 36px; }
 
 /* ---------- PWA: iPhone / iPad 対応強化 (v0.2) ----------
-   - 上: ヘッダー背景をステータスバー下まで単色で伸ばし、中身はsafe-area分下げる。
-     グラデーションや半透明を上端に置かないことで、新しいiOSの
-     ステータスバー付近の靄 (scroll edgeのぼかし) を避ける
+   - 上: ステータスバーは default スタイル (index.html) で不透明・黒文字。
+     black-translucent (edge-to-edge) では iOS 27 の上端モヤ
+     (top scroll edge effect) が不透明な固定バーを置いても消えず無効化も
+     できないため、シャープになる default を使う。表示はステータスバーの
+     下から始まり safe-area-inset-top は0になる想定だが、inset が残る環境
+     (ブラウザ表示等) でもヘッダーのパディングと背景の単色帯が inset 分だけ
+     伸びて崩れないようにしてある
    - 下: フローティングタブバーをsafe-area + 14pxまで上げ、画面下端の
      ホーム／アプリ切り替えジェスチャーの判定域にかぶらないようにする。
      シェル自体は pointer-events: none なので下端タッチも奪わない */
-html { background-color: #1f1f1f; } /* ダーク: ヘッダーと同色の単色 */
-html.light { background-color: #7a5230; } /* ライト: ヘッダー (土色) と同色の単色 */
-body { background-color: var(--bg); }
-html.light body { background-color: #8fc7e8; } /* グラデーション上端の空色と同色 */
+html { background-color: var(--header-bg); } /* 上端はヘッダーと同色の単色 */
+body { background-color: var(--header-bg); }
+/* 背景グラデーションは上端に届かせない: ヘッダーの高さ (safe-area + 約53px)
+   まではヘッダー同色の単色帯にし、空→草原はその下から始める。
+   オーバースクロール等で上端が覗いても単色だけが見える */
+body {
+  background-image: linear-gradient(180deg,
+    var(--header-bg) 0,
+    var(--header-bg) calc(env(safe-area-inset-top, 0px) + 53px),
+    rgba(255,255,255,0.025) calc(env(safe-area-inset-top, 0px) + 54px),
+    rgba(0,0,0,0.06) 100%);
+  background-attachment: fixed;
+}
+html.light body {
+  background-image: linear-gradient(180deg,
+    var(--header-bg) 0,
+    var(--header-bg) calc(env(safe-area-inset-top, 0px) + 53px),
+    #8fc7e8 calc(env(safe-area-inset-top, 0px) + 54px),
+    #b7ddc8 55%,
+    #8fbf6f 100%);
+  background-attachment: fixed;
+}
 .topbar {
-  /* 単色ヘッダーを上部に固定し、スクロール中もステータスバーの下は
-     常にヘッダーの単色が来るようにする (背景グラデーションのにじみ防止) */
+  /* 単色ヘッダーを上部に固定。default スタイルでは inset は0で通常の
+     10pxパディングになり、inset が残る環境ではその分だけ下がる */
   position: sticky; top: 0; z-index: 35;
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
   padding-left: calc(16px + env(safe-area-inset-left, 0px));

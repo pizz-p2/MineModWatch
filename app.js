@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121329)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121332)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -585,6 +585,29 @@ function closeMenu() { els.menuRoot.innerHTML = ''; }
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && els.menuRoot.firstElementChild) closeMenu();
 });
+/* ポップメニュー (プリセットの「…」・プリセット切り替え・テーマ選択) は
+   開いた位置に固定表示されるため、ページをスクロールするとアンカーの行から
+   離れて画面に残ってしまう。スクロール・リサイズ・画面回転で閉じる。
+   メニュー内部のスクロール (プリセット一覧など) では閉じない。
+   オーバーレイは対象外。 */
+function anyPopMenuOpen() {
+  return !!els.menuRoot.firstElementChild
+    || (els.presetMenu && !els.presetMenu.hidden)
+    || (els.themeMenu && !els.themeMenu.hidden);
+}
+function closeAllPopMenus() {
+  closeMenu();
+  closePresetMenu();
+  closeThemeMenu();
+}
+document.addEventListener('scroll', (e) => {
+  if (!anyPopMenuOpen()) return;
+  const t = e.target;
+  if (t && t.nodeType === 1 && t.closest && t.closest('.pop-menu, .preset-menu, .theme-menu')) return;
+  closeAllPopMenus();
+}, { capture: true, passive: true });
+window.addEventListener('resize', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
+window.addEventListener('orientationchange', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
 function openMenu(anchorEl, items) {
   closeMenu();
   const r = anchorEl.getBoundingClientRect();
@@ -606,12 +629,22 @@ function openMenu(anchorEl, items) {
     if (!menu.contains(e.target)) { closeMenu(); document.removeEventListener('click', h); }
   }), 0);
   const first = menu.querySelector('button');
-  if (first) first.focus();
+  if (first) first.focus({ preventScroll: true });
 }
 
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121332)', items: [
+    'iPhoneでステータスバー付近に靄がかかる問題への対策を変更。調査の結果、edge-to-edge表示ではiOS側の上端ぼかしを消せないことが分かったため、ステータスバーを不透明な標準表示（黒文字）に切り替えました。表示領域はステータスバーの下から始まります',
+    '背景グラデーションが画面上端まで届かないよう、ヘッダーの下から始まるようにし、上端の背景色はヘッダーと同色の単色に統一しました（ライト/ダーク両方）',
+  ] },
+  { version: 'v0.2 (β) (build:26121331)', items: [
+    '設定の表示設定にあった古いタブバーの説明文を、現在のフローティング下部タブバー（スマホ・iPad・狭いPC）と左側タブ列（広いPC）の仕様に合わせて修正',
+  ] },
+  { version: 'v0.2 (β) (build:26121330)', items: [
+    'プリセットの「…」メニューを開いたままスクロールすると、メニューだけ画面に残って行から離れてしまう問題を修正（スクロール・画面回転・リサイズでメニューを閉じるようにしました。プリセット切り替えやテーマ選択のメニューも同じです）',
+  ] },
   { version: 'v0.2 (β) (build:26121329)', items: [
     '削除ボタンが見にくかったので、ゴミ箱を❌に変えて明るい背景＋濃い枠にしました（ライト/ダーク両方で目立ちます）',
     'おすすめサブタブ列がフローティング「チェック」ボタンの後ろに隠れていたのを修正（列を前面に出し、開いている間はチェックボタンを隠して3項目すべて見えるように）',

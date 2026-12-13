@@ -17,9 +17,12 @@
 <meta name="theme-color" id="themeColorMeta" content="#7a5230">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<!-- black-translucent + ヘッダー背景をステータスバー下まで単色で伸ばし、safe-area分だけ
-     中身を下げることで、新しいiOSのステータスバー付近の靄(ぼかし)を避ける -->
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- ステータスバーは default (不透明・黒文字)。black-translucent (edge-to-edge) では
+     iOS 27の上端モヤ (top scroll edge effect) が不透明な固定バーを置いても消えず、
+     無効化フラグも無いことがWebKitのバグ報告で確認されているため、シャープになる
+     default を使う。Web表示はステータスバーの下から始まり safe-area-inset-top は
+     0になる想定 (style.css側は inset が残っても崩れない作りにしてある) -->
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="MineModWatch">
 <!-- iOSはSVGのapple-touch-iconを無視するため、180x180 PNGをdata URIで埋め込む
      (バイナリファイルをプッシュできない制約への対処) -->
@@ -29,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.2-beta-26121329">
+<link rel="stylesheet" href="style.css?v=0.2-beta-26121332">
 </head>
 <body>
 <header class="topbar">
@@ -232,7 +235,7 @@
             </div>
           </div>
         </div>
-        <p class="note"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>下部タブバーは常に左端固定です。PCでもウィンドウ幅が820px未満になると、タブは左側ではなく下部タブバーに切り替わります。</p>
+        <p class="note"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>スマホ・iPadでは、タブは画面下に少し浮かせたほぼ全幅のタブバーに均等に並びます。PCではウィンドウ幅が820px以上で左側のタブ列になり、820px未満では同じ下部タブバーに切り替わります。</p>
       </section>
 
       <section class="panel">
@@ -249,7 +252,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.2 (β) (build:26121329)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.2 (β) (build:26121332)</footer>
       <div class="changelog-row"><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -257,7 +260,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.2-beta-26121329"></script>
+<script src="app.js?v=0.2-beta-26121332"></script>
 <script>
   // PWA: service worker登録 (https / localhost のみ。file:// では何もしない)
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
