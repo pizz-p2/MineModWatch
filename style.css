@@ -496,18 +496,21 @@ select, input[type="text"] {
 .overlay {
   position: fixed; inset: 0; z-index: 80;
   background: rgba(0,0,0,0.62);
-  display: flex; align-items: flex-end; justify-content: center;
+  /* 全オーバーレイ共通で中央寄せ（下余白を多めにして少し上寄り） */
+  display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
+           calc(16px + 4vh + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   animation: fadeIn 0.16s ease both;
 }
-@media (min-width: 700px) { .overlay { align-items: center; } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 .overlay-panel {
-  background: var(--panel); width: 100%; max-width: 480px; max-height: 86vh; overflow: auto;
+  background: var(--panel); width: 100%; max-width: 480px; max-height: 100%; overflow: auto;
+  overscroll-behavior: contain;
   border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
-  padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-  animation: sheetIn 0.2s ease both;
+  padding: 18px;
+  animation: overlayIn 0.18s ease both;
 }
-@keyframes sheetIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes overlayIn { from { opacity: 0; transform: scale(0.97) translateY(6px); } to { opacity: 1; transform: none; } }
 .overlay-panel h3 { margin: 0 0 12px; font-size: 17px; font-family: "DotGothic16", monospace; }
 .overlay-panel input[type="text"], .overlay-panel select { width: 100%; margin-bottom: 12px; }
 .overlay-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }

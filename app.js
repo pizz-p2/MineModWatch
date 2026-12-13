@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 const LS_KEY = 'minemodhub.v2';
 const OLD_LS_MODS = 'minemodhub.mods';
 const OLD_LS_SET = 'minemodhub.settings';
-const VERSION_LABEL = 'v0.1 (β) (build:261212-2)';
+const VERSION_LABEL = 'v0.1 (β) (build:2612132)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -577,7 +577,8 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:261212-2)', items: [
+  { version: 'v0.1 (β) (build:2612132)', items: [
+    'オーバーレイを画面中央（少し上寄り）表示に変更',
     '設定に「変更履歴」を追加',
     'ダークモードの見た目をスペース版（Minecraft Launcher風のマットなチャコール）に寄せ、余白・文字まわりを調整',
     'オーバーレイをEscや背景タップで閉じられるよう修正、フォーカス表示や読み上げ用のラベルなど細かいところを改善',

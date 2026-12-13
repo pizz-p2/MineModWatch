@@ -1,6 +1,6 @@
 # MineModWatch
 
-**v0.1 (β) (build:261212-2)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
+**v0.1 (β) (build:2612132)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
 
 Minecraft の MOD が、選択した Minecraft バージョン＋ローダーに対応しているかどうかを [Modrinth API](https://api.modrinth.com/v2) でチェックします。
 
