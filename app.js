@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121335)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121336)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121336)', items: [
+    '設定の表示設定にあったタブバーの説明文を削除しました',
+  ] },
   { version: 'v0.2 (β) (build:26121335)', items: [
     'アップデートしたとき、起動直後にアップデート内容（前回見たバージョンからの変更履歴）を表示するようになりました。「OK」で閉じると次回からは表示されません',
   ] },
