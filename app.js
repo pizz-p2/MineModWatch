@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.1 (β) (build:2612139)';
+const VERSION_LABEL = 'v0.1 (β) (build:26121310)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -579,7 +579,8 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
-  { version: 'v0.1 (β) (build:2612139)', items: [
+  { version: 'v0.1 (β) (build:26121310)', items: [
+    'ドット絵アイコンを全体的に描き直し（つるはし・歯車・リンクなど、形が分かりやすくなりました）',
     'modsフォルダ読み込みボタンはPCでのみ表示するよう変更（スマホ・iPadでは.jarファイル選択のみ）',
     '「開発者情報」に開発者の名前・紹介文とSNS（X・YouTube・TikTok・Instagram）へのリンクを追加',
     '設定の下のほうに「開発者情報」（開発者・GitHubプロフィール・リポジトリへのリンク）を追加',
