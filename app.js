@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121334)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121335)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -694,6 +694,9 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121335)', items: [
+    'アップデートしたとき、起動直後にアップデート内容（前回見たバージョンからの変更履歴）を表示するようになりました。「OK」で閉じると次回からは表示されません',
+  ] },
   { version: 'v0.2 (β) (build:26121334)', items: [
     '初めて開いたときに、アプリの紹介（スプラッシュ画面）を表示するようになりました。「はじめる」で閉じると次回からは表示されません（設定の「紹介をもう一度見る」からいつでも見直せます）',
   ] },
@@ -756,14 +759,17 @@ const CHANGELOG = [
     'オーバーレイをEscや背景タップで閉じられるよう修正、フォーカス表示や読み上げ用のラベルなど細かいところを改善',
   ] },
 ];
-function openChangelog() {
-  const ov = openOverlay(`
-    <h3>${icon('book')}変更履歴</h3>
-    <div class="changelog-list">${CHANGELOG.map((entry) => `
+function changelogEntriesHtml(entries) {
+  return entries.map((entry) => `
       <section class="changelog-entry">
         <h4>${esc(entry.version)}</h4>
         <ul>${entry.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
-      </section>`).join('')}
+      </section>`).join('');
+}
+function openChangelog() {
+  const ov = openOverlay(`
+    <h3>${icon('book')}変更履歴</h3>
+    <div class="changelog-list">${changelogEntriesHtml(CHANGELOG)}
     </div>
     <div class="overlay-btns"><button type="button" class="btn" id="ovCancel">${icon('check')}閉じる</button></div>`);
   ov.querySelector('#ovCancel').addEventListener('click', closeOverlay);
@@ -805,8 +811,65 @@ function openIntro() {
   startBtn.addEventListener('click', () => { markIntroSeen(); closeOverlay(); });
   startBtn.focus({ preventScroll: true });
 }
-function maybeShowIntro() {
-  if (!introSeen()) openIntro();
+/* ================= アップデート内容 =================
+   最後に見たbuildを本体データとは別のキーに持ち、起動時に現在のbuildと
+   違えば、その間の変更履歴 (CHANGELOG) を起動直後に表示する。
+   CHANGELOGは新しい順なので、複数build飛ばしても新しい順のまま出せる。 */
+const LAST_SEEN_BUILD_KEY = 'minemodwatch.v1.lastSeenBuild';
+function buildOfVersionLabel(label) {
+  const m = /build:(\d+)/.exec(label || '');
+  return m ? Number(m[1]) : null;
+}
+const CURRENT_BUILD = buildOfVersionLabel(VERSION_LABEL);
+function lastSeenBuild() {
+  try {
+    const v = Number(localStorage.getItem(LAST_SEEN_BUILD_KEY));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  } catch { return null; }
+}
+function markBuildSeen() {
+  try { localStorage.setItem(LAST_SEEN_BUILD_KEY, String(CURRENT_BUILD)); } catch { /* 保存できない環境では毎回出る */ }
+}
+function updateEntriesSince(lastBuild) {
+  return CHANGELOG.filter((entry) => {
+    const b = buildOfVersionLabel(entry.version);
+    return b !== null && b > lastBuild;
+  });
+}
+function openUpdateNotes(entries) {
+  const ov = openOverlay(`
+    <h3>${icon('sparkles')}アップデート内容</h3>
+    <div class="changelog-list">${changelogEntriesHtml(entries)}
+    </div>
+    <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
+    markBuildSeen);
+  const okBtn = ov.querySelector('#ovOk');
+  okBtn.addEventListener('click', () => { markBuildSeen(); closeOverlay(); });
+  okBtn.focus({ preventScroll: true });
+}
+function maybeShowUpdateNotes() {
+  const last = lastSeenBuild();
+  if (last === CURRENT_BUILD) return;
+  if (last === null) {
+    // この機能より前からのユーザー (紹介は見済み)。全履歴は出さず最新build分だけ表示
+    const entries = CHANGELOG.filter((entry) => buildOfVersionLabel(entry.version) === CURRENT_BUILD);
+    if (entries.length) openUpdateNotes(entries);
+    else markBuildSeen();
+    return;
+  }
+  if (last > CURRENT_BUILD) { markBuildSeen(); return; } // ダウングレード時は表示せず現在に合わせる
+  const entries = updateEntriesSince(last);
+  if (entries.length) openUpdateNotes(entries);
+  else markBuildSeen();
+}
+function maybeShowIntroOrUpdate() {
+  if (!introSeen()) {
+    // 初回は紹介を優先し、アップデート内容は出さない (現在buildを見た扱いにする)
+    markBuildSeen();
+    openIntro();
+    return;
+  }
+  maybeShowUpdateNotes();
 }
 
 /* ================= タブ =================
@@ -2708,7 +2771,7 @@ const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
 if (introBtn) introBtn.addEventListener('click', openIntro);
-maybeShowIntro();
+maybeShowIntroOrUpdate();
 
 /* ================= 初期化 ================= */
 async function populateVersions() {
