@@ -2,12 +2,15 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v0.2-beta-26121338';
+const CACHE_NAME = 'minemodwatch-v0.2-beta-26121340';
+// フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
+const FONT_CACHE = 'minemodwatch-fonts-v1';
+const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=0.2-beta-26121338',
-  './app.js?v=0.2-beta-26121338',
+  './style.css?v=0.2-beta-26121340',
+  './app.js?v=0.2-beta-26121340',
   './manifest.webmanifest',
   './favicon.svg',
   './icons/icon.svg',
@@ -16,9 +19,10 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
+    Promise.all([
+      caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+      precacheFonts(),
+    ]).then(() => self.skipWaiting())
   );
 });
 
@@ -26,7 +30,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key !== CACHE_NAME && key !== FONT_CACHE).map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
@@ -37,11 +41,44 @@ self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });
 
+
+// Google Fonts のCSSとフォントファイル (woff2) を先読みしてキャッシュする。
+// 失敗してもインストール自体は止めない (初回オンライン表示時にランタイムキャッシュされる)
+async function precacheFonts() {
+  try {
+    const cache = await caches.open(FONT_CACHE);
+    const response = await fetch(FONT_CSS_URL);
+    if (!response.ok) return;
+    const css = await response.clone().text();
+    await cache.put(FONT_CSS_URL, response);
+    const urls = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]);
+    await Promise.all(urls.map(async (u) => {
+      if (!(await cache.match(u))) await cache.add(u).catch(() => {});
+    }));
+  } catch (e) { /* オフライン等では無視 */ }
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  // 外部 (Modrinth API / CDN / フォント等) はキャッシュせずネットワーク優先
+  // フォント: CSSは stale-while-revalidate、フォントファイルはキャッシュ優先。
+  // これでオフラインでも見出しフォント (DotGothic16) が変わらない
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        const network = fetch(request).then((response) => {
+          if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
+          return response;
+        }).catch(() => cached);
+        if (url.hostname === 'fonts.gstatic.com') return cached || network;
+        return cached || network;
+      })
+    );
+    return;
+  }
+  // 外部 (Modrinth API等) はキャッシュせずネットワーク優先
   if (url.origin !== self.location.origin) return;
 
   const isHtml = request.mode === 'navigate'

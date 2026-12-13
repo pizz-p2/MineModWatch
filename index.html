@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.2-beta-26121338">
+<link rel="stylesheet" href="style.css?v=0.2-beta-26121340">
 </head>
 <body>
 <header class="topbar">
@@ -58,6 +58,7 @@
       <button type="button" class="tab-btn" data-tab="list"><span class="ic" aria-hidden="true">⚔️</span><span>MOD一覧</span></button>
       <button type="button" class="tab-btn" data-tab="settings"><span class="ic" aria-hidden="true">⚙️</span><span>設定</span></button>
     </nav>
+    <div class="offline-indicator" id="offlineIndicator" role="status" aria-live="polite" hidden>● オフライン</div>
   </div>
 
   <button type="button" id="floatCheckBtn" class="btn btn-green float-check" hidden><span class="ic" aria-hidden="true">🔄</span><span class="float-check-label">チェック</span></button>
@@ -251,7 +252,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.2 (β) (build:26121338)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.2 (β) (build:26121340)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -259,7 +260,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.2-beta-26121338"></script>
+<script src="app.js?v=0.2-beta-26121340"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
