@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.2 (β) (build:26121327)';
+const VERSION_LABEL = 'v0.2 (β) (build:26121329)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -85,7 +85,7 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'🗑️','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
+const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
 function icon(name, cls) { return `<span class="ic ${cls || ''}" aria-hidden="true">${ICON_EMOJI[name] || '❓'}</span>`; }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
@@ -423,7 +423,7 @@ async function checkAll() {
   checkingAll = true;
   els.floatCheck.disabled = true;
   els.floatCheck.classList.add('checking');
-  els.floatCheck.querySelector('span').textContent = 'チェック中…';
+  els.floatCheck.querySelector('.float-check-label').textContent = 'チェック中…';
   state.results = { target: targetKey(), checkedAt: null, bySlug: {} };
   renderList();
   await Promise.all([...slugSet].map(async (slug) => {
@@ -433,7 +433,7 @@ async function checkAll() {
   checkingAll = false;
   els.floatCheck.disabled = false;
   els.floatCheck.classList.remove('checking');
-  els.floatCheck.querySelector('span').textContent = 'チェック';
+  els.floatCheck.querySelector('.float-check-label').textContent = 'チェック';
   state.segment = 'unsupported';
   state.results.checkedAt = Date.now(); // 次回開いたときに「前回チェック」として表示する
   save();
@@ -612,6 +612,17 @@ function openMenu(anchorEl, items) {
 
 /* ================= 変更履歴 ================= */
 const CHANGELOG = [
+  { version: 'v0.2 (β) (build:26121329)', items: [
+    '削除ボタンが見にくかったので、ゴミ箱を❌に変えて明るい背景＋濃い枠にしました（ライト/ダーク両方で目立ちます）',
+    'おすすめサブタブ列がフローティング「チェック」ボタンの後ろに隠れていたのを修正（列を前面に出し、開いている間はチェックボタンを隠して3項目すべて見えるように）',
+  ] },
+  { version: 'v0.2 (β) (build:26121328)', items: [
+    'iPhoneでステータスバー付近に靄みたいなグラデーションがかかる問題を修正（ヘッダーを単色にして上部に固定し、テーマカラーもヘッダーと同色に統一）',
+    'おすすめタブの▲がタブバーの上端に浮いて見えたのを、タブの内側右上に収まる位置に修正',
+    '選択中タブのピルの余白が上下で不均一だったのを均一にし、タブバー下の二重の縁も解消',
+    'フローティング「チェック」ボタンが「チェック チェック」と二重表示になる問題を修正',
+    'スマホ・iPadで一括ダウンロードボタンが表示されていたのを修正（パソコンでのみ表示し、それ以外では案内文を表示）',
+  ] },
   { version: 'v0.2 (β) (build:26121327)', items: [
     '背景の格子模様（透明表示みたいなチェッカー柄）をやめて、ほぼ単色＋弱い縦グラデーションにしました',
     '派生プリセットのアイコンを葉っぱから分岐を表す🔀に変更しました（前提MOD・継承表示なども同じアイコンです）',
@@ -772,6 +783,7 @@ const subShown = () => els.subColumn.classList.contains('show')
 function syncSubUi() {
   const open = subShown();
   recTabBtn.classList.toggle('sub-open', open);
+  document.body.classList.toggle('sub-open', open); // 開いている間はチェックボタンを隠す (CSS側)
   recTabBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
   els.subColumn.setAttribute('aria-hidden', open ? 'false' : 'true');
   subBtns.forEach((b) => { b.tabIndex = open ? 0 : -1; });
@@ -1405,7 +1417,7 @@ function modCard(e, eff, idx) {
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
       <div class="card-actions">
         ${fresh ? `<button class="btn btn-small" data-install="${esc(slug)}">${icon('check')}導入した</button>` : ''}
-        ${inherited ? '' : `<button class="icon-btn" data-remove="${esc(slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
+        ${inherited ? '' : `<button class="icon-btn icon-btn-danger" data-remove="${esc(slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
       </div>
     </div>
     ${statusBadge(slug, eff)}
@@ -1548,7 +1560,8 @@ function renderList() {
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
   els.floatCheck.disabled = checkingAll;
-  els.bundleBtn.disabled = false;
+  els.bundleBtn.hidden = !IS_PC;
+  els.bundleBtn.disabled = !IS_PC;
   // 派生先の構成で未対応がある場合の警告リンク
   const warns = derivWarnings(preset);
   els.derivWarn.innerHTML = warns.map((d) =>
@@ -1565,7 +1578,9 @@ function renderList() {
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブから追加してください。'
     : (state.segment === 'supported' ? '対応済みのMODはありません。' : '未対応のMODはありません。'));
-  els.bundleNote.textContent = '';
+  els.bundleBtn.hidden = !IS_PC;
+  els.bundleBtn.disabled = !IS_PC;
+  els.bundleNote.textContent = IS_PC ? '' : '一括ダウンロードはパソコンでのみ行えます。';
 }
 /* 全MOD対応のとき、対応済みタブを開くと四角い紙吹雪が散る (スペース版と同じ演出) */
 function squareConfetti() {
@@ -1654,6 +1669,7 @@ els.floatCheck.addEventListener('click', checkAll);
 
 /* 一括ダウンロード (クライアント側ZIP) */
 els.bundleBtn.addEventListener('click', async () => {
+  if (!IS_PC) { els.bundleNote.textContent = '一括ダウンロードはパソコンでのみ行えます。'; return; }
   const preset = activePreset();
   if (!preset) { await selectPresetFlow(); return; }
   if (resultsStale()) {
@@ -2014,7 +2030,7 @@ function renderSettings() {
       ${inherited ? `<span class="tag">${icon('branch','ic ic-sm')}${esc(e.owner.name)} から継承</span>` : ''}
       ${fresh ? '<span class="tag fresh">' + icon('tag','ic ic-sm') + '未導入</span>' : ''}
       ${fresh ? `<button class="btn btn-small" data-minstall="${esc(e.slug)}">${icon('check')}導入した</button>` : ''}
-      ${inherited ? '' : `<button class="icon-btn" data-mremove="${esc(e.slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
+      ${inherited ? '' : `<button class="icon-btn icon-btn-danger" data-mremove="${esc(e.slug)}" title="削除" aria-label="削除">${icon('trash')}</button>`}
     </div>`;
   }).join('') || '<p class="note">' + icon('compass','ic ic-sm') + 'MODがありません。</p>';
 
@@ -2500,7 +2516,7 @@ function applyTheme() {
   document.documentElement.classList.toggle('light', themeIsLight());
   /* ステータスバー付近の色をヘッダー上端と揃えて単色にし、靄っぽくならないようにする */
   const themeMeta = document.getElementById('themeColorMeta');
-  if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#5d9c34' : '#1f1f1f');
+  if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#7a5230' : '#1f1f1f');
   const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.light;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);

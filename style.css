@@ -116,7 +116,7 @@ main { padding: 16px 14px 20px; }
    ほぼ画面いっぱいの幅、各タブが均等に広がってバーいっぱいに)。
    PCでもウィンドウ幅820px未満ではこの表示になる */
 .tabbar-shell {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 42; /* フローティングチェック (41) より上: サブタブ列が後ろに隠れないように */
   height: calc(70px + env(safe-area-inset-bottom, 0px));
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
@@ -158,8 +158,10 @@ main { padding: 16px 14px 20px; }
 
 /* スライドする石ピル */
 .tab-pill {
-  position: absolute; left: 5px; top: 8px;
-  width: calc(25% - 10px); height: 46px; z-index: 2;
+  /* バー内側 (高さ58px) に対して上下左右とも6pxの均一な余白。
+     中心は各タブボタンの中心と一致する */
+  position: absolute; left: 6px; top: 6px;
+  width: calc(25% - 12px); height: 46px; z-index: 2;
   pointer-events: none;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
 }
@@ -187,8 +189,9 @@ main { padding: 16px 14px 20px; }
 .tab-label-rec { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 819px) { .tab-label-rec { font-size: 10px; letter-spacing: -0.5px; } }
 .tab-caret {
-  display: block; position: absolute; top: 1px; right: 5px;
-  font-size: 8px; line-height: 1; color: var(--muted);
+  /* おすすめタブの内側右上に収める (バー上端に浮いて見えない位置) */
+  display: block; position: absolute; top: 7px; right: 9px;
+  font-size: 9px; line-height: 1; color: var(--muted);
   transition: transform 0.2s ease, color 0.2s ease;
 }
 /* スマホ: サブタブが開いている間は▲が▼に反転して状態が分かる */
@@ -298,7 +301,7 @@ html.is-ipad main { overflow-y: visible; min-height: 0; }
 html.is-ipad .tabs .tab-btn[data-tab="settings"]::before { display: none; }
 html.is-ipad .tab-pill { opacity: 1; }
 html.is-ipad .tabbar-shell {
-  position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 40;
+  position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 42; /* iPadもチェックボタンより上 */
   height: calc(70px + env(safe-area-inset-bottom, 0px));
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
@@ -313,16 +316,16 @@ html.is-ipad .tabbar-shell[data-tab] .tabs {
   touch-action: none;
 }
 html.is-ipad .tab-pill {
-  left: 5px; top: 8px;
-  width: calc(25% - 10px); height: 46px;
+  left: 6px; top: 6px;
+  width: calc(25% - 12px); height: 46px;
 }
 html.is-ipad .tab-btn {
   flex: 1; height: auto; flex-direction: column; justify-content: center;
   gap: 2px; padding: 0; font-size: 11px;
 }
 html.is-ipad .tab-caret {
-  display: block; position: absolute; top: 1px; right: 5px; margin-left: 0;
-  font-size: 8px; transform: none;
+  display: block; position: absolute; top: 7px; right: 9px; margin-left: 0;
+  font-size: 9px; transform: none;
 }
 html.is-ipad .tab-btn.sub-open .tab-caret { transform: rotate(180deg); color: var(--text); }
 html.is-ipad .sub-panel, html.is-ipad .sub-column {
@@ -689,11 +692,11 @@ html.light {
 html.light body {
   background: linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%) fixed;
 }
-/* ヘッダーは草ブロックの側面 (上が草、下が土) */
+/* ヘッダーは土色の単色 (上端に色帯やグラデーションを置くと、ステータスバー付近で
+   靄みたいににじむため)。草の緑は下辺のアクセントに回す */
 html.light .topbar {
   background: #7a5230;
-  border-top: 8px solid #5d9c34;
-  border-bottom: 3px solid #54381f;
+  border-bottom: 3px solid #5d9c34;
 }
 html.light .brand h1 { color: #fff; text-shadow: 2px 2px 0 rgba(0,0,0,0.45); }
 html.light .preset-switch-name,
@@ -882,9 +885,10 @@ html.light body {
 }
 ::selection { background: var(--green); color: #fff; }
 
-/* ヘッダー: 弱い縦の明暗＋下の影、タイトルにドロップシャドウ */
+/* ヘッダー: 単色のまま (上端のグラデーションはステータスバー付近の靄の元)。
+   下の影とタイトルのドロップシャドウだけ残す */
 .topbar {
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(0,0,0,0.10));
+  background-image: none;
   box-shadow: 0 3px 10px rgba(0,0,0,0.35);
 }
 .brand h1 { text-shadow: 2px 2px 0 rgba(0,0,0,0.55); }
@@ -965,12 +969,12 @@ html.light select, html.light input[type="text"] {
   box-shadow: inset 2px 2px 0 rgba(0,0,0,0.22), inset -1px -1px 0 rgba(255,255,255,0.6);
 }
 
-/* タブバー: 石パネルのベベル＋影。ピルは凹んだ石ボタン */
+/* タブバー: 上辺のハイライト＋外側の影だけ (内側下辺の影を重ねると
+   バー下に二重の縁が出るため付けない)。ピルは凹んだ石ボタン */
 .tabs, .sub-panel {
   box-shadow:
-    inset 2px 2px 0 rgba(255,255,255,0.08),
-    inset -2px -2px 0 rgba(0,0,0,0.35),
-    0 6px 18px rgba(0,0,0,0.50);
+    inset 0 2px 0 rgba(255,255,255,0.08),
+    0 4px 14px rgba(0,0,0,0.45);
 }
 .pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
   background-image: linear-gradient(180deg, rgba(0,0,0,0.10), rgba(255,255,255,0.04));
@@ -1082,10 +1086,13 @@ html.light ::-webkit-scrollbar-thumb { background: #8b8b8b; border-color: #fffff
      ホーム／アプリ切り替えジェスチャーの判定域にかぶらないようにする。
      シェル自体は pointer-events: none なので下端タッチも奪わない */
 html { background-color: #1f1f1f; } /* ダーク: ヘッダーと同色の単色 */
-html.light { background-color: #5d9c34; } /* ライト: 草ブロックの緑 (ヘッダー上端と同色) */
+html.light { background-color: #7a5230; } /* ライト: ヘッダー (土色) と同色の単色 */
 body { background-color: var(--bg); }
 html.light body { background-color: #8fc7e8; } /* グラデーション上端の空色と同色 */
 .topbar {
+  /* 単色ヘッダーを上部に固定し、スクロール中もステータスバーの下は
+     常にヘッダーの単色が来るようにする (背景グラデーションのにじみ防止) */
+  position: sticky; top: 0; z-index: 35;
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
   padding-left: calc(16px + env(safe-area-inset-left, 0px));
   padding-right: calc(16px + env(safe-area-inset-right, 0px));
@@ -1114,3 +1121,23 @@ html.is-ipad .tabbar-shell {
 html.is-ipad .float-check { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 html.is-ipad body { padding-bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
 html.is-ipad #view-list { padding-bottom: 96px; }
+
+/* 削除ボタン: ❌がはっきり見えるよう明るい背景＋濃い枠に (ライト/ダーク共通。
+   ライトモードの木材色ボタンより後に置いて上書きする) */
+.icon-btn.icon-btn-danger, html.light .icon-btn.icon-btn-danger {
+  background: #f4f4f4; color: #b3261e;
+  border-color: #ffffff #2b2b2b #2b2b2b #ffffff;
+  text-shadow: none;
+}
+.icon-btn-danger .ic { font-size: 18px; }
+.icon-btn.icon-btn-danger:hover, html.light .icon-btn.icon-btn-danger:hover { background: #ffe3de; }
+.icon-btn.icon-btn-danger:active { border-color: #2b2b2b #ffffff #ffffff #2b2b2b; }
+
+/* サブタブ列が開いている間は、重なるフローティングチェックを隠して
+   3項目すべてが被らず見えるようにする (スマホ/iPadのみ。列の位置自体は
+   ドラッグ時にピルが滑る位置と合わせるため動かさない) */
+@media (max-width: 819px) {
+  body.sub-open .float-check { opacity: 0; pointer-events: none; }
+}
+html.is-ipad body.sub-open .float-check { opacity: 0; pointer-events: none; }
+.float-check { transition: background 0.12s ease, filter 0.06s ease, opacity 0.18s ease; }
