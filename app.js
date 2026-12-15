@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.3 (β) (build:26121344)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612151)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -60,7 +60,7 @@ const els = {
   floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
-  segOkCount: $('segOkCount'), segNgCount: $('segNgCount'),
+  segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'),
   bundleBtn: $('bundleBtn'), bundleNote: $('bundleNote'), bundlePanel: $('bundlePanel'),
   addForm: $('addForm'), addInput: $('addInput'), searchResults: $('searchResults'), message: $('message'),
   manageList: $('manageList'), manageCollapse: $('manageCollapse'), manageToggle: $('manageToggle'),
@@ -148,7 +148,7 @@ function normalizeState(v) {
     bySlug,
   };
   if (!['home', 'rec', 'list', 'settings'].includes(s.tab)) s.tab = 'home';
-  if (!['supported', 'unsupported'].includes(s.segment)) s.segment = 'unsupported';
+  if (!['supported', 'beta', 'unsupported'].includes(s.segment)) s.segment = 'unsupported';
   if (!['today', 'later', 'past'].includes(s.recView)) s.recView = 'today';
   delete s.tabCenter; // 旧バージョンの不要な設定を掃除
   // 旧形式の 'light' / 'dark' はそのまま対応する選択肢へ移行される
@@ -402,12 +402,47 @@ function depStatus(slug, eff) {
   }
   return { missing, blocked };
 }
+/* 対応状況の分類: supported (正式版で対応) / beta (ベータ版・アルファ版のみ対応) /
+   unsupported (未対応・前提未対応で使えない) / unchecked (未チェック)。
+   ベータ版対応は使えるので未対応とは分けて数え、派生先警告や一括ダウンロードでは
+   対応済みと同じ扱いにする。 */
+function isBetaResult(r) {
+  return !!(r && r.supported && (r.versionType === 'beta' || r.versionType === 'alpha'));
+}
+function versionTypeLabel(versionType) {
+  return { release: '正式版', beta: 'ベータ版', alpha: 'アルファ版' }[versionType] || versionType || '';
+}
+/* バッジ表示用: 正式版は「対応済み」、ベータ/アルファのみは「対応（ベータ版）」等 */
+function supportStatusLabel(r) {
+  if (!r || !r.supported) return '未対応';
+  if (r.versionType === 'beta') return '対応（ベータ版）';
+  if (r.versionType === 'alpha') return '対応（アルファ版）';
+  return '対応済み';
+}
 function classify(slug, eff) {
   const r = resultFor(slug);
   if (!r) return 'unchecked';
   if (r.error) return 'unsupported';
   if (!r.supported) return 'unsupported';
-  return depStatus(slug, eff).blocked.length ? 'unsupported' : 'supported';
+  if (depStatus(slug, eff).blocked.length) return 'unsupported';
+  return isBetaResult(r) ? 'beta' : 'supported';
+}
+/* サマリー用の内訳: 対応済み / 対応（ベータ版） / 未対応 (未チェック含む) */
+function supportCounts(eff) {
+  const counts = { supported: 0, beta: 0, unsupported: 0 };
+  for (const e of eff) {
+    const c = classify(e.slug, eff);
+    if (c === 'supported') counts.supported++;
+    else if (c === 'beta') counts.beta++;
+    else counts.unsupported++;
+  }
+  counts.usable = counts.supported + counts.beta; // 分数・ゲージはベータ含む「使える」数
+  return counts;
+}
+function summaryBreakdownText(counts, pct) {
+  return counts.beta
+    ? `対応済み ${counts.supported} 件・対応（ベータ版） ${counts.beta} 件（計 ${pct}%）`
+    : `対応済み ${pct}%`;
 }
 
 let checkingAll = false;
@@ -692,111 +727,55 @@ function openMenu(anchorEl, items) {
 }
 
 
-/* ================= 変更履歴 ================= */
+/* ================= 変更履歴 =================
+   バージョンごとにまとめ、利用者目線のアップデート内容だけを載せる
+   (buildごとの見出しや内部的な変更は載せない)。
+   各項目の build は画面には出さず、起動直後のアップデート内容で
+   「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
-  { version: 'v0.3 (β) (build:26121344)', items: [
-    'v0.3 (β) になりました',
-    'オフラインのとき「● オフライン」と背景パネル付きで表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示）',
-    'オフラインのときに見出しのフォントが変わってしまう問題を修正しました（フォントをキャッシュしてオフラインでも同じ表示になります）',
-    '1日3MODのおすすめに、どのプリセットの対象（Minecraftバージョン＋ローダー）にも対応していないMODを出さないようになりました（どれかのプリセットに対応しているMODだけで最大3件を表示します）',
-    '起動直後のアップデート内容を、buildごとではなくバージョンごとにまとめて表示するようになりました',
-    'MITライセンスを追加しました',
+  { version: 'v0.4 (β)', items: [
+    { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
   ] },
-  { version: 'v0.2 (β) (build:26121343)', items: [
-    'MITライセンスを追加しました',
+  { version: 'v0.3 (β)', items: [
+    { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
+    { build: 26121340, text: 'オフラインでも見出しのフォントが変わらなくなりました' },
+    { build: 26121341, text: '1日3MODのおすすめに、どのプリセットにも対応していないMODが出なくなりました（どれかのプリセットに対応しているMODだけで最大3件を表示します）' },
+    { build: 26121345, text: '変更履歴と起動直後のアップデート内容を、バージョンごとにまとめて表示するようになりました' },
+    { build: 26121343, text: 'MITライセンスを追加しました' },
   ] },
-  { version: 'v0.2 (β) (build:26121342)', items: [
-    'オフライン表示の文字の後ろに背景パネルを付けて、読みやすくしました',
+  { version: 'v0.2 (β)', items: [
+    { build: 26121334, text: '初めて開いたときにアプリの紹介を表示するようになりました（設定の「紹介をもう一度見る」からいつでも見直せます）' },
+    { build: 26121335, text: 'アップデートしたとき、起動直後にアップデート内容を表示するようになりました' },
+    { build: 26121337, text: 'ホーム画面に追加し直さなくてもアプリを更新できるようになりました（新しいバージョンがあるとお知らせするので、「最新版に更新」を押すだけです）' },
+    { build: 26121332, text: 'iPhone・iPadでホーム画面から開いたとき、ステータスバー付近に靄がかからなくなりました' },
+    { build: 26121327, text: 'iPhone・iPadで下部タブバーがホーム／アプリ切り替えジェスチャーにかぶらないようになりました' },
+    { build: 26121333, text: 'PWAアイコンとファビコンを⛏️つるはし絵文字風のデザインにしました' },
+    { build: 26121333, text: 'メニューを開いたままスクロールするとメニューが閉じるようになり、閉じたあとも開き直せるようになりました' },
+    { build: 26121329, text: 'おすすめサブタブが「チェック」ボタンの後ろに隠れなくなりました' },
+    { build: 26121329, text: '削除ボタンを❌にして見やすくしました' },
+    { build: 26121328, text: 'スマホ・iPadでは一括ダウンロードの代わりに、パソコンでのみ使える旨の案内を表示するようになりました' },
+    { build: 26121327, text: '背景の格子模様をやめて見やすくしました' },
+    { build: 26121327, text: '派生プリセットのアイコンを🔀にして分かりやすくしました' },
   ] },
-  { version: 'v0.2 (β) (build:26121341)', items: [
-    '1日3MODのおすすめ（今日・過去・ホーム）に、どのプリセットの対象（Minecraftバージョン＋ローダー）にも対応していないMODを出さないようになりました。候補を日付とプリセット対象で決まる順に確認し、どれかのプリセットに対応しているMODだけで最大3件を表示します（プリセットが無いときは現在の対象で判定。対応している候補が3件未満なら、その件数だけ表示します）',
-    '起動直後のアップデート内容を、buildごとではなくバージョンごとにまとめて表示するようになりました（同じバージョンの複数build分は1つの見出しの下に並びます）',
-  ] },
-  { version: 'v0.2 (β) (build:26121340)', items: [
-    'オフラインのときに見出しのフォントが変わってしまう問題を修正しました（フォントをキャッシュしてオフラインでも同じ表示になります）',
-  ] },
-  { version: 'v0.2 (β) (build:26121339)', items: [
-    'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）',
-  ] },
-  { version: 'v0.2 (β) (build:26121338)', items: [
-    'アプリ更新バナーの文言を分かりやすくしました（「アプリの新しいバージョンがあります」「最新版に更新」）',
-  ] },
-  { version: 'v0.2 (β) (build:26121337)', items: [
-    'ホーム画面に追加し直したりキャッシュを消したりしなくても更新できるようになりました。新しいバージョンがあると起動時やアプリに戻ったときに確認して「新しいバージョンがあります」と表示するので、「更新」を押すだけで最新版に切り替わります',
-  ] },
-  { version: 'v0.2 (β) (build:26121336)', items: [
-    '設定の表示設定にあったタブバーの説明文を削除しました',
-  ] },
-  { version: 'v0.2 (β) (build:26121335)', items: [
-    'アップデートしたとき、起動直後にアップデート内容（前回見たバージョンからの変更履歴）を表示するようになりました。「OK」で閉じると次回からは表示されません',
-  ] },
-  { version: 'v0.2 (β) (build:26121334)', items: [
-    '初めて開いたときに、アプリの紹介（スプラッシュ画面）を表示するようになりました。「はじめる」で閉じると次回からは表示されません（設定の「紹介をもう一度見る」からいつでも見直せます）',
-  ] },
-  { version: 'v0.2 (β) (build:26121333)', items: [
-    'スクロールでメニューが閉じたあと、「…」をもう一回押してもメニューが出てこない問題を修正',
-    'メニューを閉じるときにフェードアウトするよう変更（スクロールで閉じるときも含め、急に消えなくなりました）',
-    'PWAアイコンとファビコンを⛏️つるはし絵文字風のデザインに変更（ホーム画面アイコンも同じ絵柄です）',
-  ] },
-  { version: 'v0.2 (β) (build:26121332)', items: [
-    'iPhoneでステータスバー付近に靄がかかる問題への対策を変更。調査の結果、edge-to-edge表示ではiOS側の上端ぼかしを消せないことが分かったため、ステータスバーを不透明な標準表示（黒文字）に切り替えました。表示領域はステータスバーの下から始まります',
-    '背景グラデーションが画面上端まで届かないよう、ヘッダーの下から始まるようにし、上端の背景色はヘッダーと同色の単色に統一しました（ライト/ダーク両方）',
-  ] },
-  { version: 'v0.2 (β) (build:26121331)', items: [
-    '設定の表示設定にあった古いタブバーの説明文を、現在のフローティング下部タブバー（スマホ・iPad・狭いPC）と左側タブ列（広いPC）の仕様に合わせて修正',
-  ] },
-  { version: 'v0.2 (β) (build:26121330)', items: [
-    'プリセットの「…」メニューを開いたままスクロールすると、メニューだけ画面に残って行から離れてしまう問題を修正（スクロール・画面回転・リサイズでメニューを閉じるようにしました。プリセット切り替えやテーマ選択のメニューも同じです）',
-  ] },
-  { version: 'v0.2 (β) (build:26121329)', items: [
-    '削除ボタンが見にくかったので、ゴミ箱を❌に変えて明るい背景＋濃い枠にしました（ライト/ダーク両方で目立ちます）',
-    'おすすめサブタブ列がフローティング「チェック」ボタンの後ろに隠れていたのを修正（列を前面に出し、開いている間はチェックボタンを隠して3項目すべて見えるように）',
-  ] },
-  { version: 'v0.2 (β) (build:26121328)', items: [
-    'iPhoneでステータスバー付近に靄みたいなグラデーションがかかる問題を修正（ヘッダーを単色にして上部に固定し、テーマカラーもヘッダーと同色に統一）',
-    'おすすめタブの▲がタブバーの上端に浮いて見えたのを、タブの内側右上に収まる位置に修正',
-    '選択中タブのピルの余白が上下で不均一だったのを均一にし、タブバー下の二重の縁も解消',
-    'フローティング「チェック」ボタンが「チェック チェック」と二重表示になる問題を修正',
-    'スマホ・iPadで一括ダウンロードボタンが表示されていたのを修正（パソコンでのみ表示し、それ以外では案内文を表示）',
-  ] },
-  { version: 'v0.2 (β) (build:26121327)', items: [
-    '背景の格子模様（透明表示みたいなチェッカー柄）をやめて、ほぼ単色＋弱い縦グラデーションにしました',
-    '派生プリセットのアイコンを葉っぱから分岐を表す🔀に変更しました（前提MOD・継承表示なども同じアイコンです）',
-    'iPhone / iPadのPWA（ホーム画面に追加）対応を強化しました。下部タブバーをホーム／アプリ切り替えジェスチャーにかぶらない位置に上げ、上部はステータスバーにかぶらないよう余白を調整。新しいiOSでステータスバー付近に靄がかからないよう、背景とテーマカラーを単色で統一しています',
-    'ホーム画面に追加したときのアイコンがiOSでも表示されるよう、PNGアイコンを埋め込みました',
-  ] },
-  { version: 'v0.1 (β) (build:26121324)', items: [
-    'Minecraftバージョンとローダーをプリセットごとに指定できるよう変更。プリセットを切り替えると対象も切り替わり、個別MOD検索でも対象を選んでその場で再判定できます',
-    'UIの装飾をスペース版に寄せました（パネルやボタンのベベル・影、背景のピクセル質感、XPバーの艶、カードのホバーなど）。全MOD対応で対応済みタブを開くと四角い紙吹雪が散ります',
-    'MOD一覧の各MODカードに、Modrinthの配布ページを開く「Modrinth」リンクを追加',
-    'メインタブのおすすめ表示が、選択中のサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）に合わせて変わるよう変更',
-    'おすすめサブタブの幅をおすすめタブの幅に合わせました',
-    'スマホでもおすすめタブに▲を表示（サブタブ展開中は▼に反転）',
-    'アイコンをドット絵から絵文字に戻しました',
-    'MOD一覧の対応数の横にあったチェックボタンを削除（チェックはフローティングボタンとホームから）',
-    'フローティング「チェック」ボタンを押したときに一瞬右へずれる問題を修正',
-    '下部タブバーの各タブを横に広くし、バーいっぱいに均等に広がるよう変更',
-    'MOD一覧でタブバーの少し上に、中央ぞろえの横長フローティング「チェック」ボタンを追加',
-    'MOD一覧でタブ横に出ていたチェックボタンを削除（チェックはホームのボタンから）',
-    '下部タブバーを左右と下に少し隙間を空けたフローティング表示にし、タブを中央ぞろえに変更',
-    'つるはしアイコンを描き直し（弧を描く刃と斜めの柄で、マイクラのダイヤのつるはしらしく）',
-    'ドット絵アイコンを全体的に描き直し（つるはし・歯車・リンクなど、形が分かりやすくなりました）',
-    'modsフォルダ読み込みボタンはPCでのみ表示するよう変更（スマホ・iPadでは.jarファイル選択のみ）',
-    '「開発者情報」に開発者の名前・紹介文とSNS（X・YouTube・TikTok・Instagram）へのリンクを追加',
-    '設定の下のほうに「開発者情報」（開発者・GitHubプロフィール・リポジトリへのリンク）を追加',
-    'プリセットのエクスポート／インポート（JSON）を追加。設定のプリセット管理から全件・各プリセットのメニューから1件を書き出せて、ファイルから読み込むと上書きせずに追加されます（派生関係も復元）',
-    '保存データをリセットし、初期状態ではプリセットが無い状態から始まるよう変更（旧サイトの保存データは引き継ぎません）',
-    'オーバーレイを画面中央（少し上寄り）表示に変更',
-    '設定に「変更履歴」を追加',
-    'ダークモードの見た目をスペース版（Minecraft Launcher風のマットなチャコール）に寄せ、余白・文字まわりを調整',
-    'オーバーレイをEscや背景タップで閉じられるよう修正、フォーカス表示や読み上げ用のラベルなど細かいところを改善',
+  { version: 'v0.1 (β)', items: [
+    { build: 26121324, text: 'Minecraftバージョンとローダーをプリセットごとに指定できるようになりました（個別MOD検索でも対象を選んでその場で確認できます）' },
+    { build: 26121324, text: 'プリセットのエクスポート／インポート（JSON）ができるようになりました（派生関係も復元されます）' },
+    { build: 26121324, text: 'MOD一覧の各MODからModrinthの配布ページを開けるようになりました' },
+    { build: 26121324, text: 'MOD一覧で「チェック」ボタンをタブバーの上に浮かせて、いつでも押せるようにしました' },
+    { build: 26121324, text: 'スマホ・iPadの下部タブバーを、少し浮かせたほぼ全幅の表示にして各タブを均等に広げました' },
+    { build: 26121324, text: 'おすすめタブの表示が、選択中のサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）に合わせて変わるようになりました' },
+    { build: 26121324, text: 'アイコンを絵文字に統一しました' },
+    { build: 26121324, text: 'modsフォルダの読み込みボタンはPCでのみ表示するようになりました（スマホ・iPadでは.jarファイル選択が使えます）' },
+    { build: 26121324, text: '設定に「開発者情報」と「変更履歴」を追加しました' },
+    { build: 26121324, text: '見た目をMinecraft風に整え、全MOD対応で対応済みタブを開くと紙吹雪が散るようになりました' },
+    { build: 26121324, text: 'オーバーレイを画面中央に表示し、背景タップやEscでも閉じられるようになりました' },
   ] },
 ];
 function changelogEntriesHtml(entries) {
   return entries.map((entry) => `
       <section class="changelog-entry">
         <h4>${esc(entry.version)}</h4>
-        <ul>${entry.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
+        <ul>${entry.items.map((item) => `<li>${esc(item.text)}</li>`).join('')}</ul>
       </section>`).join('');
 }
 function openChangelog() {
@@ -829,10 +808,10 @@ function openIntro() {
     </div>
     <ul class="intro-features">
       <li>${icon('chest')}<span><strong>プリセット管理・派生</strong> — MODの組み合わせをプリセットとして保存。派生プリセットで構成違いも管理できます</span></li>
-      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／未対応を一括確認</span></li>
+      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／対応（ベータ版）／未対応を一括確認</span></li>
       <li>${icon('search')}<span><strong>個別検索</strong> — プリセットが無くても、MOD名やModrinth URLから対応状況をその場で調べられます</span></li>
       <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODのうち、どれかのプリセットに対応しているものを毎日最大3件紹介。あとで見る・過去のおすすめも</span></li>
-      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済みMODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
+      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済み・対応（ベータ版）MODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
     </ul>
     <p class="intro-dev">開発者: ぴっつ (pizz-p2)</p>
     <div class="overlay-btns intro-btns"><button type="button" class="btn btn-green intro-start" id="introStart">${icon('pickaxe')}はじめる</button></div>`,
@@ -846,8 +825,8 @@ function openIntro() {
 }
 /* ================= アップデート内容 =================
    最後に見たbuildを本体データとは別のキーに持ち、起動時に現在のbuildと
-   違えば、その間の変更履歴 (CHANGELOG) を起動直後に表示する。
-   CHANGELOGは新しい順なので、複数build飛ばしても新しい順のまま出せる。 */
+   違えば、その間に追加された変更履歴の項目を起動直後に表示する。
+   CHANGELOGはバージョンごとにまとまっているので、そのまま新しい順に出せる。 */
 const LAST_SEEN_BUILD_KEY = 'minemodwatch.v1.lastSeenBuild';
 function buildOfVersionLabel(label) {
   const m = /build:(\d+)/.exec(label || '');
@@ -864,34 +843,14 @@ function markBuildSeen() {
   try { localStorage.setItem(LAST_SEEN_BUILD_KEY, String(CURRENT_BUILD)); } catch { /* 保存できない環境では毎回出る */ }
 }
 function updateEntriesSince(lastBuild) {
-  return CHANGELOG.filter((entry) => {
-    const b = buildOfVersionLabel(entry.version);
-    return b !== null && b > lastBuild;
-  });
-}
-/* 起動直後のアップデート内容だけはbuildで分けず、バージョンごとにまとめる。
-   例: 「v0.2 (β) (build:26121341)」と「v0.2 (β) (build:26121340)」は
-   「v0.2 (β)」の見出し1つの下に項目を並べる (新しい順は維持)。
-   設定の変更履歴オーバーレイは従来どおりbuildごとの表示。 */
-function groupUpdateEntriesByVersion(entries) {
-  const groups = [];
-  const byVersion = new Map();
-  for (const entry of entries) {
-    const version = entry.version.replace(/\s*\(build:\d+\)\s*$/, '');
-    let group = byVersion.get(version);
-    if (!group) {
-      group = { version, items: [] };
-      byVersion.set(version, group);
-      groups.push(group);
-    }
-    group.items.push(...entry.items);
-  }
-  return groups;
+  return CHANGELOG
+    .map((entry) => ({ version: entry.version, items: entry.items.filter((item) => item.build > lastBuild) }))
+    .filter((entry) => entry.items.length);
 }
 function openUpdateNotes(entries) {
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アップデート内容</h3>
-    <div class="changelog-list">${changelogEntriesHtml(groupUpdateEntriesByVersion(entries))}
+    <div class="changelog-list">${changelogEntriesHtml(entries)}
     </div>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
@@ -904,7 +863,7 @@ function maybeShowUpdateNotes() {
   if (last === CURRENT_BUILD) return;
   if (last === null) {
     // この機能より前からのユーザー (紹介は見済み)。全履歴は出さず最新build分だけ表示
-    const entries = CHANGELOG.filter((entry) => buildOfVersionLabel(entry.version) === CURRENT_BUILD);
+    const entries = updateEntriesSince(CURRENT_BUILD - 1);
     if (entries.length) openUpdateNotes(entries);
     else markBuildSeen();
     return;
@@ -1433,9 +1392,12 @@ function modSearchBadge(item, stale) {
   if (stale) return '<span class="badge unknown">' + icon('clock') + '対象が変わりました</span>';
   if (!state.version) return '<span class="badge unknown">' + icon('clock') + 'バージョン未選択</span>';
   if (item.error || !item.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
-  return item.result.supported
-    ? '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`
-    : '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  if (!item.result.supported) {
+    return '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  }
+  return isBetaResult(item.result)
+    ? '<span class="badge beta">' + icon('potion') + `${esc(state.version)} / ${esc(state.loader)} ${supportStatusLabel(item.result)}</span>`
+    : '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`;
 }
 let gameVersions = []; // Modrinthのリリース一覧 (個別検索のセレクタ用)
 function targetSelectsHtml(idPrefix) {
@@ -1486,7 +1448,7 @@ function modSearchPanelHtml() {
     const project = item.project;
     const r = item.result;
     const detail = !stale && r && r.supported
-      ? `<div class="detail">最新対応バージョン: ${esc(r.versionNumber)}（${esc(r.versionType)}）</div>`
+      ? `<div class="detail">最新対応バージョン: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}）</div>`
       : (!stale && r && !r.supported ? '<div class="detail">この対象に対応するバージョンはありません。</div>' : '');
     const deps = !stale && r && Array.isArray(r.deps) && r.deps.length
       ? `<div class="deps">${icon('branch')}前提: ${r.deps.map((d) => esc(d.name)).join('、')}</div>` : '';
@@ -1559,10 +1521,10 @@ function renderHome() {
   const eff = effectiveMods(preset);
   const chain = presetChain(preset);
   const total = eff.length;
-  const okCount = eff.filter((e) => classify(e.slug, eff) === 'supported').length;
+  const counts = supportCounts(eff);
   const checked = hasResults() && eff.some((e) => resultFor(e.slug));
   const stale = checked && resultsStale();
-  const pct = total ? Math.round((okCount / total) * 100) : 0;
+  const pct = total ? Math.round((counts.usable / total) * 100) : 0;
   const note = !checked
     ? 'まだ一度もチェックしていません。「チェックする」を押すと、各MODの対応状況がここに表示されます。'
     : stale
@@ -1579,9 +1541,9 @@ function renderHome() {
           <span class="home-hero-meta">${chain.length > 1 ? esc(chain[1].name) + ' の派生 ・ ' : ''}全 ${total} MOD ・ 対象: Minecraft ${esc(state.version || '…')} / ${esc(state.loader)}</span>
         </div>
       </div>
-      <div class="summary-count">${icon('diamond', 'ic ic-big')}<span>${checked ? `${okCount} / ${total}` : `– / ${total}`}</span></div>
+      <div class="summary-count">${icon('diamond', 'ic ic-big')}<span>${checked ? `${counts.usable} / ${total}` : `– / ${total}`}</span></div>
       <div class="xpbar"><div class="xpbar-fill" style="transform:scaleX(${checked ? pct / 100 : 0})"></div><div class="xpbar-ticks">${Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('')}</div></div>
-      <div class="summary-pcts"><span>${checked ? `対応済み ${pct}%` : ''}</span><span>${checked ? `未対応 ${total - okCount} 件` : 'まだチェックしていません'}</span></div>
+      <div class="summary-pcts"><span>${checked ? summaryBreakdownText(counts, pct) : ''}</span><span>${checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません'}</span></div>
       <p class="note${stale ? ' check-stale' : ''}">${esc(note)}</p>
       <div class="home-hero-btns">
         <button class="btn btn-green" data-home-check="1">${icon('refresh')}チェックする</button>
@@ -1641,6 +1603,7 @@ function statusBadge(slug, eff) {
   if (!r) return '<span class="badge unknown">' + icon('clock') + '未チェック</span>';
   if (r.error) return '<span class="badge unknown">' + icon('warn') + '取得エラー</span>';
   if (cls === 'supported') return '<span class="badge ok">' + icon('shield') + '対応済み</span>';
+  if (cls === 'beta') return '<span class="badge beta">' + icon('potion') + supportStatusLabel(r) + '</span>';
   if (r.supported && depStatus(slug, eff).blocked.length) return '<span class="badge ng">' + icon('warn') + '前提未対応で使えません</span>';
   return '<span class="badge ng">' + icon('cross') + '未対応</span>';
 }
@@ -1662,7 +1625,7 @@ function modCard(e, eff, idx) {
   const inherited = e.owner.id !== activePreset().id;
   const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
   const detail = r && r.supported
-    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(r.versionType)}）</div>` : '';
+    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}）</div>` : '';
   return `<article class="card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
@@ -1760,6 +1723,7 @@ function renderList() {
       ? 'プリセットが選択されていません。上のプリセット欄から選択してください。'
       : 'プリセットがまだありません。上のプリセット欄から追加してください。';
     els.segOkCount.textContent = '';
+    els.segBetaCount.textContent = '';
     els.segNgCount.textContent = '';
     document.querySelectorAll('.seg-btn').forEach((b) => {
       b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
@@ -1786,27 +1750,29 @@ function renderList() {
   if (!els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing')) renderPresetMenu();
   // サマリー
   const total = eff.length;
-  const okCount = eff.filter((e) => classify(e.slug, eff) === 'supported').length;
+  const counts = supportCounts(eff);
   // 前回チェック結果があれば、未チェックの今もそれを表示する
   const checked = hasResults() && eff.some((e) => resultFor(e.slug));
   const stale = checked && resultsStale();
-  els.sumCount.textContent = checked ? `${okCount} / ${total}` : `– / ${total}`;
+  els.sumCount.textContent = checked ? `${counts.usable} / ${total}` : `– / ${total}`;
   els.sumTarget.textContent = `対象: Minecraft ${state.version || '…'} / ${state.loader} ・ プリセット: ${preset.name}`;
-  const pct = total ? Math.round((okCount / total) * 100) : 0;
+  const pct = total ? Math.round((counts.usable / total) * 100) : 0;
   els.xpFill.style.transform = `scaleX(${checked ? pct / 100 : 0})`;
   els.xpTicks.innerHTML = Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('');
-  els.sumPctOk.textContent = checked ? `対応済み ${pct}%` : '';
-  els.sumPctNg.textContent = checked ? `未対応 ${total - okCount} 件` : 'まだチェックしていません';
+  els.sumPctOk.textContent = checked ? summaryBreakdownText(counts, pct) : '';
+  els.sumPctNg.textContent = checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません';
   els.checkNote.classList.toggle('check-stale', stale);
   els.checkNote.textContent = !checked
     ? 'まだ一度もチェックしていません。「チェック」ボタンを押すと、各MODの対応状況がここに表示されます。'
     : stale
       ? `前回チェック（${checkedAtLabel()}・対象: ${resultsTargetLabel()}）の結果を表示しています。現在の対象（Minecraft ${state.version || '…'} / ${state.loader}）とは違うので、「チェック」で最新に更新してください。`
       : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。「チェック」で最新に更新できます。`;
-  els.segOkCount.textContent = checked ? `(${okCount})` : '';
-  els.segNgCount.textContent = checked ? `(${total - okCount})` : '';
+  els.segOkCount.textContent = checked ? `(${counts.supported})` : '';
+  els.segBetaCount.textContent = checked ? `(${counts.beta})` : '';
+  els.segNgCount.textContent = checked ? `(${counts.unsupported})` : '';
   document.querySelectorAll('.seg-btn').forEach((b) => {
     b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
+    b.setAttribute('aria-pressed', String(state.segment === b.dataset.seg));
     b.disabled = false;
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
@@ -1822,13 +1788,15 @@ function renderList() {
   // 未チェックの間はセグメントに関わらず全MODを表示する (空表示防止)
   const shown = !checked ? eff : eff.filter((e) => {
     const c = classify(e.slug, eff);
-    return state.segment === 'supported' ? c === 'supported' : c !== 'supported';
+    // 未チェック分は未対応側に出す (追加直後のMODがどこにも出ないのを防ぐ)
+    return state.segment === 'unsupported' ? (c === 'unsupported' || c === 'unchecked') : c === state.segment;
   });
   els.grid.innerHTML = shown.map((e, i) => modCard(e, eff, i)).join('');
   els.listEmpty.hidden = shown.length > 0;
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブから追加してください。'
-    : (state.segment === 'supported' ? '対応済みのMODはありません。' : '未対応のMODはありません。'));
+    : (state.segment === 'supported' ? '対応済みのMODはありません。'
+      : state.segment === 'beta' ? '対応（ベータ版）のMODはありません。' : '未対応のMODはありません。'));
   els.bundleBtn.hidden = !IS_PC;
   els.bundleBtn.disabled = !IS_PC;
   els.bundleNote.textContent = IS_PC ? '' : '一括ダウンロードはパソコンでのみ行えます。';
@@ -1858,11 +1826,12 @@ function squareConfetti() {
 }
 document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
   state.segment = b.dataset.seg; save(); renderList();
-  if (b.dataset.seg === 'supported') {
+  if (b.dataset.seg === 'supported' || b.dataset.seg === 'beta') {
     const preset = activePreset();
     if (preset) {
       const eff = effectiveMods(preset);
-      if (eff.length > 0 && hasResults() && eff.every((e) => classify(e.slug, eff) === 'supported')) {
+      // ベータ版対応も含めて全部使える状態なら紙吹雪
+      if (eff.length > 0 && hasResults() && eff.every((e) => ['supported', 'beta'].includes(classify(e.slug, eff)))) {
         squareConfetti();
       }
     }
@@ -1928,8 +1897,9 @@ els.bundleBtn.addEventListener('click', async () => {
     return;
   }
   const eff = effectiveMods(preset);
-  const targets = eff.filter((e) => classify(e.slug, eff) === 'supported' && resultFor(e.slug) && resultFor(e.slug).file);
-  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済みMODがありません（先にチェックしてください）。'; return; }
+  // ベータ版対応も使えるので一括ダウンロードに含める
+  const targets = eff.filter((e) => ['supported', 'beta'].includes(classify(e.slug, eff)) && resultFor(e.slug) && resultFor(e.slug).file);
+  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済み・対応（ベータ版）MODがありません（先にチェックしてください）。'; return; }
   els.bundleBtn.disabled = true;
   const entries = [];
   const failed = [];
@@ -1940,7 +1910,7 @@ els.bundleBtn.addEventListener('click', async () => {
     try {
       const res = await fetch(f.url);
       if (!res.ok) throw new Error(String(res.status));
-      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()) });
+      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()), beta: isBetaResult(resultFor(e.slug)) });
     } catch { failed.push(e.slug); }
   }
   const readme = [
@@ -1950,7 +1920,7 @@ els.bundleBtn.addEventListener('click', async () => {
     `作成日時: ${new Date().toLocaleString('ja-JP')}`,
     '',
     '含まれるMOD:',
-    ...entries.map((x) => '- ' + x.name),
+    ...entries.map((x) => '- ' + x.name + (x.beta ? '（ベータ版）' : '')),
     ...(failed.length ? ['', '取得に失敗したMOD:', ...failed.map((s) => '- ' + s)] : []),
   ].join('\n');
   entries.push({ name: 'README.txt', data: enc.encode(readme) });
@@ -2120,9 +2090,12 @@ async function ensureRecData(slug) {
 function recBadge(data) {
   if (!data || data.loading) return '<span class="badge unknown">' + icon('clock') + '確認中</span>';
   if (!data.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
-  return data.result.supported
-    ? '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`
-    : '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  if (!data.result.supported) {
+    return '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  }
+  return isBetaResult(data.result)
+    ? '<span class="badge beta">' + icon('potion') + `${esc(state.version)} / ${esc(state.loader)} ${supportStatusLabel(data.result)}</span>`
+    : '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`;
 }
 function recCard(cand, data, idx) {
   const p = data && data.project;
