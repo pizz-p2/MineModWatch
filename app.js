@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.3 (β) (build:26121345)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612151)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -60,7 +60,7 @@ const els = {
   floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
-  segOkCount: $('segOkCount'), segNgCount: $('segNgCount'),
+  segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'),
   bundleBtn: $('bundleBtn'), bundleNote: $('bundleNote'), bundlePanel: $('bundlePanel'),
   addForm: $('addForm'), addInput: $('addInput'), searchResults: $('searchResults'), message: $('message'),
   manageList: $('manageList'), manageCollapse: $('manageCollapse'), manageToggle: $('manageToggle'),
@@ -148,7 +148,7 @@ function normalizeState(v) {
     bySlug,
   };
   if (!['home', 'rec', 'list', 'settings'].includes(s.tab)) s.tab = 'home';
-  if (!['supported', 'unsupported'].includes(s.segment)) s.segment = 'unsupported';
+  if (!['supported', 'beta', 'unsupported'].includes(s.segment)) s.segment = 'unsupported';
   if (!['today', 'later', 'past'].includes(s.recView)) s.recView = 'today';
   delete s.tabCenter; // 旧バージョンの不要な設定を掃除
   // 旧形式の 'light' / 'dark' はそのまま対応する選択肢へ移行される
@@ -402,12 +402,47 @@ function depStatus(slug, eff) {
   }
   return { missing, blocked };
 }
+/* 対応状況の分類: supported (正式版で対応) / beta (ベータ版・アルファ版のみ対応) /
+   unsupported (未対応・前提未対応で使えない) / unchecked (未チェック)。
+   ベータ版対応は使えるので未対応とは分けて数え、派生先警告や一括ダウンロードでは
+   対応済みと同じ扱いにする。 */
+function isBetaResult(r) {
+  return !!(r && r.supported && (r.versionType === 'beta' || r.versionType === 'alpha'));
+}
+function versionTypeLabel(versionType) {
+  return { release: '正式版', beta: 'ベータ版', alpha: 'アルファ版' }[versionType] || versionType || '';
+}
+/* バッジ表示用: 正式版は「対応済み」、ベータ/アルファのみは「対応（ベータ版）」等 */
+function supportStatusLabel(r) {
+  if (!r || !r.supported) return '未対応';
+  if (r.versionType === 'beta') return '対応（ベータ版）';
+  if (r.versionType === 'alpha') return '対応（アルファ版）';
+  return '対応済み';
+}
 function classify(slug, eff) {
   const r = resultFor(slug);
   if (!r) return 'unchecked';
   if (r.error) return 'unsupported';
   if (!r.supported) return 'unsupported';
-  return depStatus(slug, eff).blocked.length ? 'unsupported' : 'supported';
+  if (depStatus(slug, eff).blocked.length) return 'unsupported';
+  return isBetaResult(r) ? 'beta' : 'supported';
+}
+/* サマリー用の内訳: 対応済み / 対応（ベータ版） / 未対応 (未チェック含む) */
+function supportCounts(eff) {
+  const counts = { supported: 0, beta: 0, unsupported: 0 };
+  for (const e of eff) {
+    const c = classify(e.slug, eff);
+    if (c === 'supported') counts.supported++;
+    else if (c === 'beta') counts.beta++;
+    else counts.unsupported++;
+  }
+  counts.usable = counts.supported + counts.beta; // 分数・ゲージはベータ含む「使える」数
+  return counts;
+}
+function summaryBreakdownText(counts, pct) {
+  return counts.beta
+    ? `対応済み ${counts.supported} 件・対応（ベータ版） ${counts.beta} 件（計 ${pct}%）`
+    : `対応済み ${pct}%`;
 }
 
 let checkingAll = false;
@@ -698,6 +733,9 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v0.4 (β)', items: [
+    { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
+  ] },
   { version: 'v0.3 (β)', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
     { build: 26121340, text: 'オフラインでも見出しのフォントが変わらなくなりました' },
@@ -770,10 +808,10 @@ function openIntro() {
     </div>
     <ul class="intro-features">
       <li>${icon('chest')}<span><strong>プリセット管理・派生</strong> — MODの組み合わせをプリセットとして保存。派生プリセットで構成違いも管理できます</span></li>
-      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／未対応を一括確認</span></li>
+      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／対応（ベータ版）／未対応を一括確認</span></li>
       <li>${icon('search')}<span><strong>個別検索</strong> — プリセットが無くても、MOD名やModrinth URLから対応状況をその場で調べられます</span></li>
       <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODのうち、どれかのプリセットに対応しているものを毎日最大3件紹介。あとで見る・過去のおすすめも</span></li>
-      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済みMODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
+      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済み・対応（ベータ版）MODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
     </ul>
     <p class="intro-dev">開発者: ぴっつ (pizz-p2)</p>
     <div class="overlay-btns intro-btns"><button type="button" class="btn btn-green intro-start" id="introStart">${icon('pickaxe')}はじめる</button></div>`,
@@ -1354,9 +1392,12 @@ function modSearchBadge(item, stale) {
   if (stale) return '<span class="badge unknown">' + icon('clock') + '対象が変わりました</span>';
   if (!state.version) return '<span class="badge unknown">' + icon('clock') + 'バージョン未選択</span>';
   if (item.error || !item.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
-  return item.result.supported
-    ? '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`
-    : '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  if (!item.result.supported) {
+    return '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  }
+  return isBetaResult(item.result)
+    ? '<span class="badge beta">' + icon('potion') + `${esc(state.version)} / ${esc(state.loader)} ${supportStatusLabel(item.result)}</span>`
+    : '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`;
 }
 let gameVersions = []; // Modrinthのリリース一覧 (個別検索のセレクタ用)
 function targetSelectsHtml(idPrefix) {
@@ -1407,7 +1448,7 @@ function modSearchPanelHtml() {
     const project = item.project;
     const r = item.result;
     const detail = !stale && r && r.supported
-      ? `<div class="detail">最新対応バージョン: ${esc(r.versionNumber)}（${esc(r.versionType)}）</div>`
+      ? `<div class="detail">最新対応バージョン: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}）</div>`
       : (!stale && r && !r.supported ? '<div class="detail">この対象に対応するバージョンはありません。</div>' : '');
     const deps = !stale && r && Array.isArray(r.deps) && r.deps.length
       ? `<div class="deps">${icon('branch')}前提: ${r.deps.map((d) => esc(d.name)).join('、')}</div>` : '';
@@ -1480,10 +1521,10 @@ function renderHome() {
   const eff = effectiveMods(preset);
   const chain = presetChain(preset);
   const total = eff.length;
-  const okCount = eff.filter((e) => classify(e.slug, eff) === 'supported').length;
+  const counts = supportCounts(eff);
   const checked = hasResults() && eff.some((e) => resultFor(e.slug));
   const stale = checked && resultsStale();
-  const pct = total ? Math.round((okCount / total) * 100) : 0;
+  const pct = total ? Math.round((counts.usable / total) * 100) : 0;
   const note = !checked
     ? 'まだ一度もチェックしていません。「チェックする」を押すと、各MODの対応状況がここに表示されます。'
     : stale
@@ -1500,9 +1541,9 @@ function renderHome() {
           <span class="home-hero-meta">${chain.length > 1 ? esc(chain[1].name) + ' の派生 ・ ' : ''}全 ${total} MOD ・ 対象: Minecraft ${esc(state.version || '…')} / ${esc(state.loader)}</span>
         </div>
       </div>
-      <div class="summary-count">${icon('diamond', 'ic ic-big')}<span>${checked ? `${okCount} / ${total}` : `– / ${total}`}</span></div>
+      <div class="summary-count">${icon('diamond', 'ic ic-big')}<span>${checked ? `${counts.usable} / ${total}` : `– / ${total}`}</span></div>
       <div class="xpbar"><div class="xpbar-fill" style="transform:scaleX(${checked ? pct / 100 : 0})"></div><div class="xpbar-ticks">${Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('')}</div></div>
-      <div class="summary-pcts"><span>${checked ? `対応済み ${pct}%` : ''}</span><span>${checked ? `未対応 ${total - okCount} 件` : 'まだチェックしていません'}</span></div>
+      <div class="summary-pcts"><span>${checked ? summaryBreakdownText(counts, pct) : ''}</span><span>${checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません'}</span></div>
       <p class="note${stale ? ' check-stale' : ''}">${esc(note)}</p>
       <div class="home-hero-btns">
         <button class="btn btn-green" data-home-check="1">${icon('refresh')}チェックする</button>
@@ -1562,6 +1603,7 @@ function statusBadge(slug, eff) {
   if (!r) return '<span class="badge unknown">' + icon('clock') + '未チェック</span>';
   if (r.error) return '<span class="badge unknown">' + icon('warn') + '取得エラー</span>';
   if (cls === 'supported') return '<span class="badge ok">' + icon('shield') + '対応済み</span>';
+  if (cls === 'beta') return '<span class="badge beta">' + icon('potion') + supportStatusLabel(r) + '</span>';
   if (r.supported && depStatus(slug, eff).blocked.length) return '<span class="badge ng">' + icon('warn') + '前提未対応で使えません</span>';
   return '<span class="badge ng">' + icon('cross') + '未対応</span>';
 }
@@ -1583,7 +1625,7 @@ function modCard(e, eff, idx) {
   const inherited = e.owner.id !== activePreset().id;
   const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
   const detail = r && r.supported
-    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(r.versionType)}）</div>` : '';
+    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}）</div>` : '';
   return `<article class="card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
@@ -1681,6 +1723,7 @@ function renderList() {
       ? 'プリセットが選択されていません。上のプリセット欄から選択してください。'
       : 'プリセットがまだありません。上のプリセット欄から追加してください。';
     els.segOkCount.textContent = '';
+    els.segBetaCount.textContent = '';
     els.segNgCount.textContent = '';
     document.querySelectorAll('.seg-btn').forEach((b) => {
       b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
@@ -1707,27 +1750,29 @@ function renderList() {
   if (!els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing')) renderPresetMenu();
   // サマリー
   const total = eff.length;
-  const okCount = eff.filter((e) => classify(e.slug, eff) === 'supported').length;
+  const counts = supportCounts(eff);
   // 前回チェック結果があれば、未チェックの今もそれを表示する
   const checked = hasResults() && eff.some((e) => resultFor(e.slug));
   const stale = checked && resultsStale();
-  els.sumCount.textContent = checked ? `${okCount} / ${total}` : `– / ${total}`;
+  els.sumCount.textContent = checked ? `${counts.usable} / ${total}` : `– / ${total}`;
   els.sumTarget.textContent = `対象: Minecraft ${state.version || '…'} / ${state.loader} ・ プリセット: ${preset.name}`;
-  const pct = total ? Math.round((okCount / total) * 100) : 0;
+  const pct = total ? Math.round((counts.usable / total) * 100) : 0;
   els.xpFill.style.transform = `scaleX(${checked ? pct / 100 : 0})`;
   els.xpTicks.innerHTML = Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('');
-  els.sumPctOk.textContent = checked ? `対応済み ${pct}%` : '';
-  els.sumPctNg.textContent = checked ? `未対応 ${total - okCount} 件` : 'まだチェックしていません';
+  els.sumPctOk.textContent = checked ? summaryBreakdownText(counts, pct) : '';
+  els.sumPctNg.textContent = checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません';
   els.checkNote.classList.toggle('check-stale', stale);
   els.checkNote.textContent = !checked
     ? 'まだ一度もチェックしていません。「チェック」ボタンを押すと、各MODの対応状況がここに表示されます。'
     : stale
       ? `前回チェック（${checkedAtLabel()}・対象: ${resultsTargetLabel()}）の結果を表示しています。現在の対象（Minecraft ${state.version || '…'} / ${state.loader}）とは違うので、「チェック」で最新に更新してください。`
       : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。「チェック」で最新に更新できます。`;
-  els.segOkCount.textContent = checked ? `(${okCount})` : '';
-  els.segNgCount.textContent = checked ? `(${total - okCount})` : '';
+  els.segOkCount.textContent = checked ? `(${counts.supported})` : '';
+  els.segBetaCount.textContent = checked ? `(${counts.beta})` : '';
+  els.segNgCount.textContent = checked ? `(${counts.unsupported})` : '';
   document.querySelectorAll('.seg-btn').forEach((b) => {
     b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
+    b.setAttribute('aria-pressed', String(state.segment === b.dataset.seg));
     b.disabled = false;
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
@@ -1743,13 +1788,15 @@ function renderList() {
   // 未チェックの間はセグメントに関わらず全MODを表示する (空表示防止)
   const shown = !checked ? eff : eff.filter((e) => {
     const c = classify(e.slug, eff);
-    return state.segment === 'supported' ? c === 'supported' : c !== 'supported';
+    // 未チェック分は未対応側に出す (追加直後のMODがどこにも出ないのを防ぐ)
+    return state.segment === 'unsupported' ? (c === 'unsupported' || c === 'unchecked') : c === state.segment;
   });
   els.grid.innerHTML = shown.map((e, i) => modCard(e, eff, i)).join('');
   els.listEmpty.hidden = shown.length > 0;
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブから追加してください。'
-    : (state.segment === 'supported' ? '対応済みのMODはありません。' : '未対応のMODはありません。'));
+    : (state.segment === 'supported' ? '対応済みのMODはありません。'
+      : state.segment === 'beta' ? '対応（ベータ版）のMODはありません。' : '未対応のMODはありません。'));
   els.bundleBtn.hidden = !IS_PC;
   els.bundleBtn.disabled = !IS_PC;
   els.bundleNote.textContent = IS_PC ? '' : '一括ダウンロードはパソコンでのみ行えます。';
@@ -1779,11 +1826,12 @@ function squareConfetti() {
 }
 document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
   state.segment = b.dataset.seg; save(); renderList();
-  if (b.dataset.seg === 'supported') {
+  if (b.dataset.seg === 'supported' || b.dataset.seg === 'beta') {
     const preset = activePreset();
     if (preset) {
       const eff = effectiveMods(preset);
-      if (eff.length > 0 && hasResults() && eff.every((e) => classify(e.slug, eff) === 'supported')) {
+      // ベータ版対応も含めて全部使える状態なら紙吹雪
+      if (eff.length > 0 && hasResults() && eff.every((e) => ['supported', 'beta'].includes(classify(e.slug, eff)))) {
         squareConfetti();
       }
     }
@@ -1849,8 +1897,9 @@ els.bundleBtn.addEventListener('click', async () => {
     return;
   }
   const eff = effectiveMods(preset);
-  const targets = eff.filter((e) => classify(e.slug, eff) === 'supported' && resultFor(e.slug) && resultFor(e.slug).file);
-  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済みMODがありません（先にチェックしてください）。'; return; }
+  // ベータ版対応も使えるので一括ダウンロードに含める
+  const targets = eff.filter((e) => ['supported', 'beta'].includes(classify(e.slug, eff)) && resultFor(e.slug) && resultFor(e.slug).file);
+  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済み・対応（ベータ版）MODがありません（先にチェックしてください）。'; return; }
   els.bundleBtn.disabled = true;
   const entries = [];
   const failed = [];
@@ -1861,7 +1910,7 @@ els.bundleBtn.addEventListener('click', async () => {
     try {
       const res = await fetch(f.url);
       if (!res.ok) throw new Error(String(res.status));
-      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()) });
+      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()), beta: isBetaResult(resultFor(e.slug)) });
     } catch { failed.push(e.slug); }
   }
   const readme = [
@@ -1871,7 +1920,7 @@ els.bundleBtn.addEventListener('click', async () => {
     `作成日時: ${new Date().toLocaleString('ja-JP')}`,
     '',
     '含まれるMOD:',
-    ...entries.map((x) => '- ' + x.name),
+    ...entries.map((x) => '- ' + x.name + (x.beta ? '（ベータ版）' : '')),
     ...(failed.length ? ['', '取得に失敗したMOD:', ...failed.map((s) => '- ' + s)] : []),
   ].join('\n');
   entries.push({ name: 'README.txt', data: enc.encode(readme) });
@@ -2041,9 +2090,12 @@ async function ensureRecData(slug) {
 function recBadge(data) {
   if (!data || data.loading) return '<span class="badge unknown">' + icon('clock') + '確認中</span>';
   if (!data.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
-  return data.result.supported
-    ? '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`
-    : '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  if (!data.result.supported) {
+    return '<span class="badge ng">' + icon('cross') + `${esc(state.version)} / ${esc(state.loader)} 未対応</span>`;
+  }
+  return isBetaResult(data.result)
+    ? '<span class="badge beta">' + icon('potion') + `${esc(state.version)} / ${esc(state.loader)} ${supportStatusLabel(data.result)}</span>`
+    : '<span class="badge ok">' + icon('shield') + `${esc(state.version)} / ${esc(state.loader)} 対応済み</span>`;
 }
 function recCard(cand, data, idx) {
   const p = data && data.project;
