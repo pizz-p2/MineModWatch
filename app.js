@@ -5,13 +5,25 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.4 (β) (build:2612175)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612177)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
-   iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
-const IS_IPAD = /iPad/.test(navigator.userAgent)
+   iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
+   iPhone Duoを開いた状態 (内側画面669×951pt) もiPadと同じ扱いにする。
+   通常のiPhoneは短辺440pt以下、Duoを閉じた外側画面は466ptなので、
+   短辺600pt以上で開いたDuoだけを拾える。開閉で画面が変わるため
+   リサイズのたびに判定し直す */
+const IS_IPAD_UA = /iPad/.test(navigator.userAgent)
   || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-if (IS_IPAD) document.documentElement.classList.add('is-ipad');
+let IS_IPAD = false;
+function updateIpadClass() {
+  const duoOpen = /iPhone/.test(navigator.userAgent)
+    && Math.min(window.screen.width, window.screen.height) >= 600;
+  IS_IPAD = IS_IPAD_UA || duoOpen;
+  document.documentElement.classList.toggle('is-ipad', IS_IPAD);
+}
+updateIpadClass();
+window.addEventListener('resize', updateIpadClass);
 
 /* PC判定 (一括ダウンロードのPCのみ判定と同じ考え方: OS/UA＋タッチポイント数)。
    スマホ・タブレットは除外し、iPadはマウス接続時も除外する。
@@ -846,6 +858,8 @@ const CHANGELOG = [
     { build: 2612173, text: 'スマホ・iPadの下部タブバーを、左右に隙間のあるフローティング表示にしました' },
     { build: 2612174, text: 'ライト／ダークの初期値を「デバイスに合わせる」にしました（すでに選んでいる設定はそのまま残ります）' },
     { build: 2612175, text: 'スマホ・iPadの下部タブバーを、幅316pxで中央に浮かぶ表示にしました' },
+    { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
+    { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
   ] },
   { version: 'v0.3 (β)', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
@@ -3170,9 +3184,6 @@ function themeIsLight() {
 }
 function applyTheme() {
   document.documentElement.classList.toggle('light', themeIsLight());
-  /* ステータスバー付近の色をヘッダー上端と揃えて単色にし、靄っぽくならないようにする */
-  const themeMeta = document.getElementById('themeColorMeta');
-  if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#7a5230' : '#1f1f1f');
   const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.system;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);
