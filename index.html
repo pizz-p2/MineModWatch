@@ -13,7 +13,7 @@
 <meta name="twitter:card" content="summary">
 <!-- PWA: ホーム画面に追加してアプリのように使える (相対パスなのでサブパス配信でも動く) -->
 <link rel="manifest" href="manifest.webmanifest">
-<!-- theme-colorは実際の表示テーマに合わせてJS(applyTheme)が更新する。初期値はデフォルトのライト -->
+<!-- theme-colorは実際の表示テーマに合わせてJS(applyTheme)が更新する。JSが表示テーマに合わせて更新する -->
 <meta name="theme-color" id="themeColorMeta" content="#7a5230">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.4-beta-2612173">
+<link rel="stylesheet" href="style.css?v=0.4-beta-2612175">
 </head>
 <body>
 <header class="topbar">
@@ -237,12 +237,12 @@
           <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>ダークモード</span>
           <div class="theme-dropdown" id="themeDropdown">
             <button type="button" id="themeBtn" class="theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="themeLabel themeBtnText">
-              <span class="theme-btn-icon" id="themeBtnIcon"><span class="ic" aria-hidden="true">☀️</span></span>
-              <span id="themeBtnText">ライト</span>
+              <span class="theme-btn-icon" id="themeBtnIcon"><span class="ic" aria-hidden="true">📱</span></span>
+              <span id="themeBtnText">デバイスに合わせる</span>
               <span class="theme-caret" aria-hidden="true">▼</span>
             </button>
             <div id="themeMenu" class="theme-menu" role="listbox" aria-labelledby="themeLabel" hidden>
-              <button type="button" class="theme-menu-item" role="option" aria-selected="true" data-theme-choice="light">
+              <button type="button" class="theme-menu-item" role="option" aria-selected="false" data-theme-choice="light">
                 <span class="theme-menu-icon"><span class="ic" aria-hidden="true">☀️</span></span>
                 <span class="theme-menu-name">ライト</span>
                 <span class="theme-menu-check"><span class="ic" aria-hidden="true">✅</span></span>
@@ -252,7 +252,7 @@
                 <span class="theme-menu-name">ダーク</span>
                 <span class="theme-menu-check"><span class="ic" aria-hidden="true">✅</span></span>
               </button>
-              <button type="button" class="theme-menu-item" role="option" aria-selected="false" data-theme-choice="system">
+              <button type="button" class="theme-menu-item" role="option" aria-selected="true" data-theme-choice="system">
                 <span class="theme-menu-icon"><span class="ic" aria-hidden="true">📱</span></span>
                 <span class="theme-menu-name">デバイスに合わせる</span>
                 <span class="theme-menu-check"><span class="ic" aria-hidden="true">✅</span></span>
@@ -276,7 +276,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.4 (β) (build:2612173)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.4 (β) (build:2612175)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -284,7 +284,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.4-beta-2612173"></script>
+<script src="app.js?v=0.4-beta-2612175"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

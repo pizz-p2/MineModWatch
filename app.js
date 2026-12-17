@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.4 (β) (build:2612173)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612175)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -107,7 +107,7 @@ function defaultState() {
     later: [],
     results: { target: '', checkedAt: null, bySlug: {} }, // 前回チェック結果 (localStorageに保存して次回も表示)
     tab: 'home', segment: 'unsupported', recView: 'today',
-    theme: 'light', // 'light' (既定) | 'dark' | 'system' (デバイスに合わせる)
+    theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -156,7 +156,7 @@ function normalizeState(v) {
   if (!['today', 'later', 'past'].includes(s.recView)) s.recView = 'today';
   delete s.tabCenter; // 旧バージョンの不要な設定を掃除
   // 旧形式の 'light' / 'dark' はそのまま対応する選択肢へ移行される
-  if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'light';
+  if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'system';
   const notify = (s.notify && typeof s.notify === 'object' && !Array.isArray(s.notify)) ? s.notify : {};
   const muted = {};
   if (notify.muted && typeof notify.muted === 'object' && !Array.isArray(notify.muted)) {
@@ -844,6 +844,8 @@ const CHANGELOG = [
     { build: 2612171, text: 'キーボードショートカットを追加しました（1〜4でタブ切り替え、/ で検索、Cでチェック、? で一覧表示）' },
     { build: 2612172, text: '設定に「通知設定」を追加しました。MOD更新の通知（対応したとき／新しいバージョンが出たとき）を、全体・種類・MODごとにON／OFFできます' },
     { build: 2612173, text: 'スマホ・iPadの下部タブバーを、左右に隙間のあるフローティング表示にしました' },
+    { build: 2612174, text: 'ライト／ダークの初期値を「デバイスに合わせる」にしました（すでに選んでいる設定はそのまま残ります）' },
+    { build: 2612175, text: 'スマホ・iPadの下部タブバーを、幅316pxで中央に浮かぶ表示にしました' },
   ] },
   { version: 'v0.3 (β)', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
@@ -3152,7 +3154,7 @@ els.importFolder.addEventListener('change', () => { handleImportFiles(els.import
 
 /* ================= 表示設定: ダークモード =================
    設定タブのドロップダウンで ライト / ダーク / デバイスに合わせる を選択。
-   既定はライト。選択はlocalStorageに保存され、旧形式の 'light' / 'dark' もそのまま引き継ぐ。
+   既定はデバイスに合わせる。選択はlocalStorageに保存され、旧形式の 'light' / 'dark' もそのまま引き継ぐ。
    「デバイスに合わせる」は prefers-color-scheme に追従し、OS設定の変更にも即時反応する。 */
 const THEME_CHOICES = {
   light: { label: 'ライト', icon: 'sun' },
@@ -3171,7 +3173,7 @@ function applyTheme() {
   /* ステータスバー付近の色をヘッダー上端と揃えて単色にし、靄っぽくならないようにする */
   const themeMeta = document.getElementById('themeColorMeta');
   if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#7a5230' : '#1f1f1f');
-  const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.light;
+  const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.system;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);
   if (els.themeMenu) {
