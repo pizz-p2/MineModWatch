@@ -32,7 +32,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.4-beta-2612151">
+<link rel="stylesheet" href="style.css?v=0.4-beta-2612172">
 </head>
 <body>
 <header class="topbar">
@@ -173,7 +173,7 @@
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
           <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" hidden aria-label="プリセットのJSONファイルを選ぶ"></label>
         </div>
-        <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
+        <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「共有リンクをコピー」では、リンクを開くだけで取り込める共有リンクを作れます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
         <p id="presetIoMessage" class="message" aria-live="polite"></p>
       </section>
 
@@ -206,6 +206,29 @@
           <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
         </div>
         <div id="importReview"></div>
+      </section>
+
+      <section class="panel">
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>通知設定</h2>
+        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。</p>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
+          <input type="checkbox" id="notifyEnabled" class="notify-toggle" checked aria-label="MOD更新の通知">
+        </label>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／対応（ベータ版））</span>
+          <input type="checkbox" id="notifySupported" class="notify-toggle" checked aria-label="対応したときに通知する">
+        </label>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🔄</span>新しいバージョンが出たとき</span>
+          <input type="checkbox" id="notifyUpdated" class="notify-toggle" checked aria-label="新しいバージョンが出たときに通知する">
+        </label>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット）</h3>
+        <div class="preset-io-btns">
+          <button type="button" id="notifyAllOn" class="btn btn-small"><span class="ic" aria-hidden="true">✅</span>全部ON</button>
+          <button type="button" id="notifyAllOff" class="btn btn-small"><span class="ic" aria-hidden="true">❌</span>全部OFF</button>
+        </div>
+        <div id="notifyModList" class="manage-list"></div>
       </section>
 
       <section class="panel">
@@ -253,7 +276,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.4 (β) (build:2612151)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.4 (β) (build:2612172)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -261,7 +284,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.4-beta-2612151"></script>
+<script src="app.js?v=0.4-beta-2612172"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
