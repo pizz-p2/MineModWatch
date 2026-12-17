@@ -5,13 +5,25 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.4 (β) (build:2612151)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612177)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
-   iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
-const IS_IPAD = /iPad/.test(navigator.userAgent)
+   iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
+   iPhone Duoを開いた状態 (内側画面669×951pt) もiPadと同じ扱いにする。
+   通常のiPhoneは短辺440pt以下、Duoを閉じた外側画面は466ptなので、
+   短辺600pt以上で開いたDuoだけを拾える。開閉で画面が変わるため
+   リサイズのたびに判定し直す */
+const IS_IPAD_UA = /iPad/.test(navigator.userAgent)
   || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-if (IS_IPAD) document.documentElement.classList.add('is-ipad');
+let IS_IPAD = false;
+function updateIpadClass() {
+  const duoOpen = /iPhone/.test(navigator.userAgent)
+    && Math.min(window.screen.width, window.screen.height) >= 600;
+  IS_IPAD = IS_IPAD_UA || duoOpen;
+  document.documentElement.classList.toggle('is-ipad', IS_IPAD);
+}
+updateIpadClass();
+window.addEventListener('resize', updateIpadClass);
 
 /* PC判定 (一括ダウンロードのPCのみ判定と同じ考え方: OS/UA＋タッチポイント数)。
    スマホ・タブレットは除外し、iPadはマウス接続時も除外する。
@@ -70,6 +82,8 @@ const els = {
   importFiles: $('importFiles'), importFolder: $('importFolder'), importReview: $('importReview'),
   importSection: $('importSection'), importNote: $('importNote'),
   themeDropdown: $('themeDropdown'), themeBtn: $('themeBtn'), themeBtnText: $('themeBtnText'),
+  notifyEnabled: $('notifyEnabled'), notifySupported: $('notifySupported'), notifyUpdated: $('notifyUpdated'),
+  notifyModList: $('notifyModList'), notifyAllOn: $('notifyAllOn'), notifyAllOff: $('notifyAllOff'),
   themeBtnIcon: $('themeBtnIcon'), themeMenu: $('themeMenu'),
   recGrid: $('recGrid'), recDateTitle: $('recDateTitle'),
   laterGrid: $('laterGrid'), laterEmpty: $('laterEmpty'),
@@ -85,7 +99,7 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
+const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','bell':'🔔','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
 function icon(name, cls) { return `<span class="ic ${cls || ''}" aria-hidden="true">${ICON_EMOJI[name] || '❓'}</span>`; }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
@@ -105,7 +119,9 @@ function defaultState() {
     later: [],
     results: { target: '', checkedAt: null, bySlug: {} }, // 前回チェック結果 (localStorageに保存して次回も表示)
     tab: 'home', segment: 'unsupported', recView: 'today',
-    theme: 'light', // 'light' (既定) | 'dark' | 'system' (デバイスに合わせる)
+    theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
+    // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
+    notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
 }
 /* 旧バージョンの保存データや欠けたフィールドでも初期化が落ちないよう正規化する */
@@ -152,7 +168,18 @@ function normalizeState(v) {
   if (!['today', 'later', 'past'].includes(s.recView)) s.recView = 'today';
   delete s.tabCenter; // 旧バージョンの不要な設定を掃除
   // 旧形式の 'light' / 'dark' はそのまま対応する選択肢へ移行される
-  if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'light';
+  if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'system';
+  const notify = (s.notify && typeof s.notify === 'object' && !Array.isArray(s.notify)) ? s.notify : {};
+  const muted = {};
+  if (notify.muted && typeof notify.muted === 'object' && !Array.isArray(notify.muted)) {
+    for (const [slug, off] of Object.entries(notify.muted)) if (off) muted[slug] = true;
+  }
+  s.notify = {
+    enabled: notify.enabled !== false,
+    supported: notify.supported !== false,
+    updated: notify.updated !== false,
+    muted,
+  };
   return s;
 }
 function loadState() {
@@ -335,9 +362,28 @@ function resultsTargetLabel() {
 }
 function checkedAtLabel() {
   if (!state.results.checkedAt) return '日時不明';
-  return new Date(state.results.checkedAt).toLocaleString('ja-JP', {
+  const abs = new Date(state.results.checkedAt).toLocaleString('ja-JP', {
     year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
   });
+  return `${abs}（${relativeTimeLabel(state.results.checkedAt)}）`;
+}
+/* チェック結果の鮮度: 相対表示と「古い」判定 (24時間超で再チェックを促す) */
+const CHECK_OLD_MS = 24 * 60 * 60 * 1000;
+function relativeTimeLabel(ts, now = Date.now()) {
+  const diff = Math.max(0, now - ts);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return 'たった今';
+  if (min < 60) return `${min}分前`;
+  const hours = Math.floor(min / 60);
+  if (hours < 24) return `${hours}時間前`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}日前`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}か月前`;
+  return `${Math.floor(months / 12)}年前`;
+}
+function checkResultsOld(now = Date.now()) {
+  return !!(state.results.checkedAt && now - state.results.checkedAt > CHECK_OLD_MS);
 }
 
 const depLoaderCache = {}; // project_id|loader -> bool (そのローダー向けビルドがあるか)
@@ -445,6 +491,40 @@ function summaryBreakdownText(counts, pct) {
     : `対応済み ${pct}%`;
 }
 
+/* 前回未対応 → 今回対応 (ベータ含む) に変わったMODを拾う。
+   未チェック (追加直後など) は対象外。 */
+function newlySupportedSlugs(prevClass, nextClass) {
+  return Object.keys(nextClass).filter((slug) =>
+    prevClass[slug] === 'unsupported'
+    && (nextClass[slug] === 'supported' || nextClass[slug] === 'beta'));
+}
+/* 前回も対応していたMODで、最新対応バージョンが変わったものを拾う (MODの更新) */
+function updatedVersionSlugs(prevClass, prevVersion, nextClass) {
+  return Object.keys(nextClass).filter((slug) => {
+    if (!['supported', 'beta'].includes(prevClass[slug])) return false;
+    if (!['supported', 'beta'].includes(nextClass[slug])) return false;
+    const r = resultFor(slug);
+    return !!(prevVersion[slug] && r && r.versionNumber && r.versionNumber !== prevVersion[slug]);
+  });
+}
+/* 通知設定: 全体OFF・種類OFF・MOD個別OFF (muted) のどれかなら通知しない */
+function modNotifyEnabled(slug) {
+  return !!(state.notify.enabled && !state.notify.muted[slug]);
+}
+function showModUpdateToast(lines) {
+  if (!lines.length) return;
+  document.querySelectorAll('.supported-toast').forEach((el) => el.remove());
+  const toast = document.createElement('div');
+  toast.className = 'supported-toast';
+  toast.setAttribute('role', 'status');
+  toast.innerHTML = `<span class="supported-toast-text">${lines.join('<br>')}</span>`
+    + '<button type="button" class="supported-toast-close" aria-label="閉じる">✕</button>';
+  document.body.appendChild(toast);
+  const close = () => toast.remove();
+  toast.querySelector('.supported-toast-close').addEventListener('click', close);
+  setTimeout(close, 10000);
+}
+
 let checkingAll = false;
 async function checkAll() {
   const preset = activePreset();
@@ -454,6 +534,17 @@ async function checkAll() {
   const slugSet = new Set(effectiveMods(preset).map((e) => e.slug));
   for (const d of descendantsOf(preset.id)) {
     for (const e of effectiveMods(d)) slugSet.add(e.slug);
+  }
+  // 対応したMODの通知用に、前回結果 (同じ対象のときだけ) の分類を控えておく
+  const effBefore = effectiveMods(preset);
+  const prevClass = {};
+  const prevVersion = {};
+  if (hasResults() && state.results.target === targetKey()) {
+    for (const e of effBefore) {
+      prevClass[e.slug] = classify(e.slug, effBefore);
+      const r = resultFor(e.slug);
+      prevVersion[e.slug] = r ? r.versionNumber : null;
+    }
   }
   checkingAll = true;
   els.floatCheck.disabled = true;
@@ -474,6 +565,29 @@ async function checkAll() {
   save();
   renderList();
   renderHome();
+  // MOD更新の通知 (設定の全体・種類・MOD個別のON/OFFに従う)
+  if (Object.keys(prevClass).length && state.notify.enabled) {
+    const effAfter = effectiveMods(preset);
+    const nextClass = {};
+    for (const e of effAfter) nextClass[e.slug] = classify(e.slug, effAfter);
+    const lines = [];
+    if (state.notify.supported) {
+      const names = newlySupportedSlugs(prevClass, nextClass)
+        .filter(modNotifyEnabled)
+        .map((slug) => {
+          const name = projects[slug] ? projects[slug].title : slug;
+          return esc(name + (isBetaResult(resultFor(slug)) ? '（ベータ版）' : ''));
+        });
+      if (names.length) lines.push(`🎉 ${names.join('、')} が対応しました！`);
+    }
+    if (state.notify.updated) {
+      for (const slug of updatedVersionSlugs(prevClass, prevVersion, nextClass).filter(modNotifyEnabled)) {
+        const name = projects[slug] ? projects[slug].title : slug;
+        lines.push(`🔄 ${esc(name)} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
+      }
+    }
+    showModUpdateToast(lines);
+  }
 }
 
 /* ================= ZIP (store方式, CRC32) ================= */
@@ -735,6 +849,17 @@ function openMenu(anchorEl, items) {
 const CHANGELOG = [
   { version: 'v0.4 (β)', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
+    { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
+    { build: 2612171, text: '設定のMOD追加で、名前を入力するだけで検索候補（アイコン・ダウンロード数つき）が出るようになりました。候補を押すだけで追加できます' },
+    { build: 2612171, text: 'プリセットを共有リンクで渡せるようになりました（各プリセットの「…」メニューから「共有リンクをコピー」。リンクを開くと取り込み確認が表示されます）' },
+    { build: 2612171, text: 'チェックしたときに、前回未対応だったMODが対応していたら「○○が対応しました」とお知らせするようになりました' },
+    { build: 2612171, text: 'キーボードショートカットを追加しました（1〜4でタブ切り替え、/ で検索、Cでチェック、? で一覧表示）' },
+    { build: 2612172, text: '設定に「通知設定」を追加しました。MOD更新の通知（対応したとき／新しいバージョンが出たとき）を、全体・種類・MODごとにON／OFFできます' },
+    { build: 2612173, text: 'スマホ・iPadの下部タブバーを、左右に隙間のあるフローティング表示にしました' },
+    { build: 2612174, text: 'ライト／ダークの初期値を「デバイスに合わせる」にしました（すでに選んでいる設定はそのまま残ります）' },
+    { build: 2612175, text: 'スマホ・iPadの下部タブバーを、幅316pxで中央に浮かぶ表示にしました' },
+    { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
+    { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
   ] },
   { version: 'v0.3 (β)', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
@@ -1525,11 +1650,13 @@ function renderHome() {
   const checked = hasResults() && eff.some((e) => resultFor(e.slug));
   const stale = checked && resultsStale();
   const pct = total ? Math.round((counts.usable / total) * 100) : 0;
+  const old = checked && checkResultsOld();
   const note = !checked
     ? 'まだ一度もチェックしていません。「チェックする」を押すと、各MODの対応状況がここに表示されます。'
     : stale
       ? `前回チェック（${checkedAtLabel()}・対象: ${resultsTargetLabel()}）の結果です。現在の対象とは違うので、「チェックする」で最新に更新してください。`
-      : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。`;
+      : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。`
+        + (old ? '結果が古くなっているので、再チェックをおすすめします。' : '');
   const warns = derivWarnings(preset);
   els.homeContent.innerHTML = `
     <section class="panel home-hero">
@@ -1544,7 +1671,7 @@ function renderHome() {
       <div class="summary-count">${icon('diamond', 'ic ic-big')}<span>${checked ? `${counts.usable} / ${total}` : `– / ${total}`}</span></div>
       <div class="xpbar"><div class="xpbar-fill" style="transform:scaleX(${checked ? pct / 100 : 0})"></div><div class="xpbar-ticks">${Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('')}</div></div>
       <div class="summary-pcts"><span>${checked ? summaryBreakdownText(counts, pct) : ''}</span><span>${checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません'}</span></div>
-      <p class="note${stale ? ' check-stale' : ''}">${esc(note)}</p>
+      <p class="note${stale || old ? ' check-stale' : ''}">${esc(note)}</p>
       <div class="home-hero-btns">
         <button class="btn btn-green" data-home-check="1">${icon('refresh')}チェックする</button>
         <button class="btn" data-home-go="list">${icon('sword')}MOD一覧を見る</button>
@@ -1761,12 +1888,14 @@ function renderList() {
   els.xpTicks.innerHTML = Array.from({ length: Math.max(total, 1) }, () => '<i></i>').join('');
   els.sumPctOk.textContent = checked ? summaryBreakdownText(counts, pct) : '';
   els.sumPctNg.textContent = checked ? `未対応 ${counts.unsupported} 件` : 'まだチェックしていません';
-  els.checkNote.classList.toggle('check-stale', stale);
+  const old = checked && checkResultsOld();
+  els.checkNote.classList.toggle('check-stale', stale || old);
   els.checkNote.textContent = !checked
     ? 'まだ一度もチェックしていません。「チェック」ボタンを押すと、各MODの対応状況がここに表示されます。'
     : stale
       ? `前回チェック（${checkedAtLabel()}・対象: ${resultsTargetLabel()}）の結果を表示しています。現在の対象（Minecraft ${state.version || '…'} / ${state.loader}）とは違うので、「チェック」で最新に更新してください。`
-      : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。「チェック」で最新に更新できます。`;
+      : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。`
+        + (old ? '結果が古くなっているので、再チェックをおすすめします。' : '「チェック」で最新に更新できます。');
   els.segOkCount.textContent = checked ? `(${counts.supported})` : '';
   els.segBetaCount.textContent = checked ? `(${counts.beta})` : '';
   els.segNgCount.textContent = checked ? `(${counts.unsupported})` : '';
@@ -2295,6 +2424,58 @@ async function addToPresetFlow(slug, fromRec) {
 }
 
 /* ================= 設定: MOD追加・管理 ================= */
+/* 名前入力中のリアルタイム候補: 入力のたびに少し待ってModrinthを検索し、
+   アイコン・名前・ダウンロード数つきの候補を出す。押すだけで追加できる。
+   スラッグ／URLの直接入力＋「追加」ボタンも従来どおり使える。 */
+function formatDownloads(n) {
+  const v = Number(n) || 0;
+  if (v >= 100000000) return (v / 100000000).toFixed(1).replace(/\.0$/, '') + '億';
+  if (v >= 10000) return (v / 10000).toFixed(1).replace(/\.0$/, '') + '万';
+  return v.toLocaleString('ja-JP');
+}
+function renderAddCandidates(hits) {
+  const preset = activePreset();
+  const added = new Set(preset ? effectiveMods(preset).map((e) => e.slug) : []);
+  els.searchResults.innerHTML = hits.map((h) => {
+    const exists = added.has(h.slug);
+    return `<button type="button" class="btn search-hit" data-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
+      ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : '<span class="search-hit-icon" aria-hidden="true">📦</span>'}
+      <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ⬇️ ${formatDownloads(h.downloads)}</span></span>
+      <span class="search-hit-action">${exists ? '追加済み' : '➕ 追加'}</span>
+    </button>`;
+  }).join('');
+  els.searchResults.querySelectorAll('[data-add]').forEach((b) => {
+    b.addEventListener('click', async () => {
+      let target = activePreset();
+      if (!target) target = await selectPresetFlow();
+      if (!target) { setMessage('プリセットを選択または追加してください。'); return; }
+      const res = await addModToPreset(target, b.dataset.add, {});
+      if (res === 'added') { els.addInput.value = ''; els.searchResults.innerHTML = ''; save(); refreshPresetViews(); }
+      else if (res === 'exists') setMessage('すでに追加されています');
+    });
+  });
+}
+let addSuggestTimer = null;
+let addSuggestSeq = 0;
+els.addInput.addEventListener('input', () => {
+  const q = els.addInput.value.trim();
+  clearTimeout(addSuggestTimer);
+  const seq = ++addSuggestSeq;
+  // 短すぎる入力やURL貼り付けのときは候補を出さない (URLは「追加」で直接処理)
+  if (q.length < 2 || /modrinth\.com\//i.test(q) || !activePreset()) {
+    els.searchResults.innerHTML = '';
+    return;
+  }
+  addSuggestTimer = setTimeout(async () => {
+    try {
+      const facets = encodeURIComponent('[["project_type:mod"]]');
+      const data = await api(`/search?query=${encodeURIComponent(q)}&facets=${facets}&limit=8`);
+      if (seq !== addSuggestSeq) return; // 古い検索結果で上書きしない
+      if (els.addInput.value.trim() !== q) return;
+      renderAddCandidates(data.hits || []);
+    } catch { /* 候補が出なくても「追加」ボタンでの検索は使える */ }
+  }, 300);
+});
 async function onAdd(e) {
   e.preventDefault();
   const q = els.addInput.value.trim();
@@ -2306,7 +2487,8 @@ async function onAdd(e) {
     preset = await selectPresetFlow();
     if (!preset) { setMessage('プリセットを選択または追加してください。'); return; }
   }
-  const lower = q.toLowerCase();
+  const parsedUrl = parseModrinthSlug(q);
+  const lower = parsedUrl && parsedUrl.slug ? parsedUrl.slug : q.toLowerCase();
   let isSlug = false;
   try { await fetchProject(lower); isSlug = true; } catch { /* 検索へ */ }
   if (isSlug) {
@@ -2320,19 +2502,7 @@ async function onAdd(e) {
     const facets = encodeURIComponent('[["project_type:mod"]]');
     const data = await api(`/search?query=${encodeURIComponent(q)}&facets=${facets}&limit=8`);
     if (!data.hits.length) { setMessage('検索結果がありませんでした'); return; }
-    els.searchResults.innerHTML = data.hits.map((h) =>
-      `<button type="button" class="btn search-hit" data-add="${esc(h.slug)}">${icon('search')} ${esc(h.title)}（${esc(h.slug)}）</button>`
-    ).join('');
-    els.searchResults.querySelectorAll('[data-add]').forEach((b) => {
-      b.addEventListener('click', async () => {
-        let target = activePreset();
-        if (!target) target = await selectPresetFlow();
-        if (!target) { setMessage('プリセットを選択または追加してください。'); return; }
-        const res = await addModToPreset(target, b.dataset.add, {});
-        if (res === 'added') { els.addInput.value = ''; els.searchResults.innerHTML = ''; save(); refreshPresetViews(); }
-        else if (res === 'exists') setMessage('すでに追加されています');
-      });
-    });
+    renderAddCandidates(data.hits);
   } catch (err) {
     setMessage('検索に失敗しました: ' + err.message);
   }
@@ -2351,7 +2521,61 @@ els.manageToggle.addEventListener('click', () => {
   applyManageCollapse();
 });
 
+/* ================= 設定: 通知設定 =================
+   MOD更新の通知を 全体 / 種類 (対応したとき・新バージョン) / MOD個別 でON・OFFする。
+   個別設定はslug単位で保存するので、同じMODは他のプリセットでも共通。既定は全部ON。 */
+function renderNotifySettings() {
+  if (!els.notifyModList) return;
+  const n = state.notify;
+  els.notifyEnabled.checked = n.enabled;
+  els.notifySupported.checked = n.supported;
+  els.notifyUpdated.checked = n.updated;
+  els.notifySupported.disabled = !n.enabled;
+  els.notifyUpdated.disabled = !n.enabled;
+  const preset = activePreset();
+  const eff = preset ? effectiveMods(preset) : [];
+  els.notifyAllOn.disabled = !preset || !n.enabled || !eff.length;
+  els.notifyAllOff.disabled = !preset || !n.enabled || !eff.length;
+  if (!preset) {
+    els.notifyModList.innerHTML = '<p class="note">プリセットを選択すると、そのプリセットのMODごとに通知をON／OFFできます。</p>';
+    return;
+  }
+  els.notifyModList.innerHTML = eff.map((e) => {
+    const proj = projects[e.slug];
+    const name = proj ? proj.title : e.slug;
+    const img = proj && proj.icon_url ? `<img src="${esc(proj.icon_url)}" alt="">` : '<img alt="">';
+    const on = !n.muted[e.slug];
+    return `<label class="manage-row notify-row">${img}
+      <span class="grow"><span class="rname">${esc(name)}</span><span class="rmeta">${esc(e.slug)}</span></span>
+      <span class="notify-state">${on ? '通知する' : '通知しない'}</span>
+      <input type="checkbox" class="notify-toggle" data-notify-slug="${esc(e.slug)}" ${on ? 'checked' : ''} ${n.enabled ? '' : 'disabled'} aria-label="${esc(name)}の更新を通知する">
+    </label>`;
+  }).join('') || '<p class="note">このプリセットにはMODがありません。</p>';
+}
+for (const [el, key] of [[els.notifyEnabled, 'enabled'], [els.notifySupported, 'supported'], [els.notifyUpdated, 'updated']]) {
+  if (el) el.addEventListener('change', () => { state.notify[key] = el.checked; save(); renderNotifySettings(); });
+}
+if (els.notifyModList) els.notifyModList.addEventListener('change', (e) => {
+  const box = e.target.closest('[data-notify-slug]');
+  if (!box) return;
+  if (box.checked) delete state.notify.muted[box.dataset.notifySlug];
+  else state.notify.muted[box.dataset.notifySlug] = true;
+  save(); renderNotifySettings();
+});
+for (const [el, on] of [[els.notifyAllOn, true], [els.notifyAllOff, false]]) {
+  if (el) el.addEventListener('click', () => {
+    const preset = activePreset();
+    if (!preset) return;
+    for (const e of effectiveMods(preset)) {
+      if (on) delete state.notify.muted[e.slug];
+      else state.notify.muted[e.slug] = true;
+    }
+    save(); renderNotifySettings();
+  });
+}
+
 function renderSettings() {
+  renderNotifySettings();
   const preset = activePreset();
   if (els.presetExportAllBtn) els.presetExportAllBtn.disabled = !hasPresets();
   const addSubmit = els.addForm.querySelector('button[type="submit"]');
@@ -2546,6 +2770,7 @@ els.presetList.addEventListener('click', (e) => {
   ];
   if (p.parentId) items.push({ label: '派生を解除', icon: 'layers', onClick: () => materializeFlow(p) });
   items.push({ label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) });
+  items.push({ label: '共有リンクをコピー', icon: 'link', onClick: () => sharePresetFlow(p) });
   items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { setActivePreset(p.id); save(); refreshPresetViews(); } });
   items.push({ label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) });
   openMenu(btn, items);
@@ -2612,6 +2837,80 @@ function exportAllPresetsFlow() {
   setPresetIoMessage(`全 ${state.presets.length} プリセットをエクスポートしました。`);
 }
 if (els.presetExportAllBtn) els.presetExportAllBtn.addEventListener('click', exportAllPresetsFlow);
+
+/* --- 共有リンク: プリセット (派生元チェーン含む) をURLハッシュに埋め込む ---
+   中身はJSONエクスポートと同じ形式をUTF-8 → base64url にしたもの。
+   開いた側ではJSONインポートと同じ確認オーバーレイを出してから取り込む。 */
+function encodeShareData(data) {
+  const bytes = new TextEncoder().encode(JSON.stringify(data));
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeShareData(text) {
+  const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+function presetShareUrl(p) {
+  const chain = presetChain(p).slice().reverse(); // 祖先が先 (エクスポートと同じ)
+  const data = buildPresetExport(chain);
+  return `${location.origin}${location.pathname}#preset=${encodeShareData(data)}`;
+}
+async function copyTextToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch { /* 旧方式へフォールバック */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+async function sharePresetFlow(p) {
+  const url = presetShareUrl(p);
+  if (await copyTextToClipboard(url)) {
+    setPresetIoMessage(`「${p.name}」の共有リンクをコピーしました。リンクを開くと取り込み確認が表示されます。`);
+  } else {
+    // コピーできない環境ではリンク自体を見せて手動コピーしてもらう
+    await confirmOverlay({
+      title: '共有リンク',
+      body: `コピーできませんでした。次のリンクを手動でコピーしてください。<br><span class="share-url">${esc(url)}</span>`,
+      okLabel: '閉じる',
+    });
+  }
+}
+/* 共有リンクで開かれた場合の取り込み。ハッシュは処理後に消して、
+   再読み込みで何度も確認が出ないようにする。 */
+async function handleShareLink() {
+  const m = /^#preset=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+  // 初回紹介／アップデート内容が出ている間は、閉じるまで待ってから確認を出す
+  while (els.overlayRoot.firstElementChild) {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  try {
+    if (m[1].length > 200000) throw new Error('共有リンクが長すぎます。');
+    const entries = parsePresetImportData(decodeShareData(m[1]));
+    const planned = planPresetImport(entries);
+    if (await importPreviewOverlay(planned)) applyPresetImport(planned);
+  } catch (err) {
+    const message = err && err.message ? err.message : '共有リンクを読み取れませんでした。';
+    await confirmOverlay({ title: '共有リンクを取り込めません', body: esc(message), okLabel: '閉じる' });
+  }
+}
 
 /* --- インポート: 解析と検証 --- */
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -2869,7 +3168,7 @@ els.importFolder.addEventListener('change', () => { handleImportFiles(els.import
 
 /* ================= 表示設定: ダークモード =================
    設定タブのドロップダウンで ライト / ダーク / デバイスに合わせる を選択。
-   既定はライト。選択はlocalStorageに保存され、旧形式の 'light' / 'dark' もそのまま引き継ぐ。
+   既定はデバイスに合わせる。選択はlocalStorageに保存され、旧形式の 'light' / 'dark' もそのまま引き継ぐ。
    「デバイスに合わせる」は prefers-color-scheme に追従し、OS設定の変更にも即時反応する。 */
 const THEME_CHOICES = {
   light: { label: 'ライト', icon: 'sun' },
@@ -2885,10 +3184,7 @@ function themeIsLight() {
 }
 function applyTheme() {
   document.documentElement.classList.toggle('light', themeIsLight());
-  /* ステータスバー付近の色をヘッダー上端と揃えて単色にし、靄っぽくならないようにする */
-  const themeMeta = document.getElementById('themeColorMeta');
-  if (themeMeta) themeMeta.setAttribute('content', themeIsLight() ? '#7a5230' : '#1f1f1f');
-  const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.light;
+  const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.system;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);
   if (els.themeMenu) {
@@ -2942,6 +3238,45 @@ const introBtn = $('introBtn');
 if (introBtn) introBtn.addEventListener('click', openIntro);
 maybeShowIntroOrUpdate();
 
+
+/* ================= キーボードショートカット (PC向け) =================
+   1〜4: タブ切り替え / /: 検索にフォーカス / C: チェック / ?: 一覧表示。
+   入力欄にフォーカス中やオーバーレイ表示中、修飾キー併用時は無効。 */
+function openShortcutsOverlay() {
+  const rows = [
+    ['1', 'ホーム'], ['2', 'おすすめ'], ['3', 'MOD一覧'], ['4', '設定'],
+    ['/', 'MOD検索にフォーカス'], ['C', 'チェックを実行'], ['?', 'この一覧を表示'],
+  ];
+  const ov = openOverlay(`
+    <h3>${icon('search')}キーボードショートカット</h3>
+    <div class="shortcut-list">${rows.map(([key, label]) =>
+      `<div class="shortcut-row"><kbd>${esc(key)}</kbd><span>${esc(label)}</span></div>`).join('')}
+    </div>
+    <p class="note">入力欄に文字を打っている間は無効になります。</p>
+    <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}閉じる</button></div>`);
+  ov.querySelector('#ovOk').addEventListener('click', closeOverlay);
+  ov.querySelector('#ovOk').focus({ preventScroll: true });
+}
+document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
+  if (els.overlayRoot.firstElementChild) return; // オーバーレイ中はEsc等の既存操作に任せる
+  if (!['1', '2', '3', '4', '/', 'c', 'C', '?'].includes(e.key)) return;
+  closeAllPopMenus();
+  if (e.key >= '1' && e.key <= '4') {
+    setTab(TABS[Number(e.key) - 1]);
+  } else if (e.key === '/') {
+    e.preventDefault();
+    setTab('home');
+    const input = $('modSearchInput');
+    if (input) { input.focus(); input.select(); }
+  } else if (e.key === 'c' || e.key === 'C') {
+    if (activePreset() && !checkingAll) checkAll();
+  } else if (e.key === '?') {
+    openShortcutsOverlay();
+  }
+});
 
 /* ================= PWA更新 (ホーム画面に追加し直さなくても更新できるように) =================
    起動時とフォアグラウンド復帰時に新しいservice workerを確認し、
@@ -3075,6 +3410,7 @@ async function init() {
     try { fn(); } catch (err) { console.error(err); }
   }
   if (state.tab === 'rec') { try { await renderRec(); } catch (err) { console.error(err); } }
+  handleShareLink(); // 共有リンク (#preset=...) で開かれた場合の取り込み確認
 }
 init().catch((err) => {
   console.error(err);

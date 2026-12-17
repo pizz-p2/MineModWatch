@@ -118,8 +118,9 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 .layout { max-width: 1120px; margin: 0 auto; }
 main { padding: 16px 14px 20px; }
 
-/* 下部タブバー (高さ62px固定・左右と下に8pxの隙間を空けたフローティングバーで、
-   ほぼ画面いっぱいの幅、各タブが均等に広がってバーいっぱいに)。
+/* 下部タブバー (高さ62px・幅316px固定で中央揃え、下に14pxの隙間を空けた
+   フローティングバーで、各タブが均等に広がってバーいっぱいに。
+   画面が狭い場合は左右16pxの隙間を残す幅まで縮む)。
    PCでもウィンドウ幅820px未満ではこの表示になる */
 .tabbar-shell {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 42; /* フローティングチェック (41) より上: サブタブ列が後ろに隠れないように */
@@ -128,7 +129,7 @@ main { padding: 16px 14px 20px; }
   pointer-events: none;
 }
 .tabs {
-  position: relative; height: 62px; width: calc(100% - 16px); margin: 0 auto;
+  position: relative; height: 62px; width: min(316px, calc(100% - 32px)); margin: 0 auto;
   background: var(--panel-dark);
   border: 2px solid var(--border-mid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -313,7 +314,7 @@ html.is-ipad .tabbar-shell {
   pointer-events: none;
 }
 html.is-ipad .tabbar-shell[data-tab] .tabs {
-  width: calc(100% - 16px); height: 62px; min-height: 0; margin: 0 auto;
+  width: min(316px, calc(100% - 32px)); height: 62px; min-height: 0; margin: 0 auto;
   flex-direction: row; justify-content: center; gap: 0; padding: 0;
   border: 2px solid var(--border-mid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -1294,3 +1295,75 @@ html.is-ipad .offline-indicator {
   box-shadow: inset 2px 2px 0 rgba(255,255,255,0.07), inset -2px -2px 0 rgba(0,0,0,0.28), 0 3px 10px rgba(0,0,0,0.40);
   padding: 1px 10px; font-size: 11px; line-height: 14px;
 }
+
+/* MOD追加のリアルタイム候補 (アイコン・名前・DL数) */
+.search-hit { text-align: left; width: 100%; }
+.search-hit-icon {
+  width: 32px; height: 32px; flex: none; object-fit: cover;
+  image-rendering: pixelated; background: var(--slot);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.search-hit-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.search-hit-name { font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-hit-meta { color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-hit-action { flex: none; font-size: 12px; font-weight: bold; color: #8fd45e; }
+.search-hit[disabled] .search-hit-action { color: var(--muted); }
+html.light .search-hit-action { color: #2f6b1e; }
+html.light .search-hit[disabled] .search-hit-action { color: var(--muted); }
+
+/* 対応したMODの通知トースト (更新バナーと同じ位置・見た目系統) */
+.supported-toast {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: 24px; z-index: 96;
+  width: min(520px, calc(100vw - 24px));
+  display: flex; align-items: center; gap: 10px;
+  background: var(--green-dark); color: #fff;
+  border: 2px solid; border-color: var(--green-hi) var(--green-dark) var(--green-dark) var(--green-hi);
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,0.10), inset -2px -2px 0 rgba(0,0,0,0.28), 0 6px 18px rgba(0,0,0,0.50);
+  padding: 10px 12px; font-weight: bold;
+  animation: updateBannerIn 0.25s ease;
+}
+.supported-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.supported-toast-close {
+  flex: none; appearance: none; -webkit-appearance: none;
+  background: none; border: none; color: #fff;
+  font-family: inherit; font-size: 16px; line-height: 1;
+  padding: 6px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+@media (max-width: 819px) {
+  .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+}
+html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
+
+/* キーボードショートカット一覧 */
+.shortcut-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.shortcut-row {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--panel-dark); border: 2px solid var(--border-mid); padding: 7px 10px;
+  font-size: 14px;
+}
+.shortcut-row kbd {
+  flex: none; min-width: 30px; text-align: center;
+  background: var(--slot); color: var(--text);
+  border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+  padding: 3px 8px; font-family: inherit; font-weight: bold;
+}
+.share-url { overflow-wrap: anywhere; font-size: 12px; color: var(--muted); }
+
+/* 通知設定 (全体・種類・MOD個別のON/OFF) */
+.notify-setting-row, .notify-row { cursor: pointer; }
+.notify-row .rname, .notify-row .rmeta { display: block; }
+.notify-state { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.notify-toggle {
+  appearance: none; -webkit-appearance: none;
+  flex: none; width: 26px; height: 26px; margin: 0; cursor: pointer;
+  background: var(--slot);
+  border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+  display: inline-flex; align-items: center; justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.notify-toggle::after { content: ''; font-size: 16px; line-height: 1; color: #fff; }
+.notify-toggle:checked { background: var(--green-dark); }
+.notify-toggle:checked::after { content: '✓'; }
+.notify-toggle:disabled { opacity: 0.45; cursor: default; }
+.notify-toggle:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
