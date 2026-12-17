@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.4 (β) (build:2612172)';
+const VERSION_LABEL = 'v0.4 (β) (build:2612173)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある */
@@ -843,6 +843,7 @@ const CHANGELOG = [
     { build: 2612171, text: 'チェックしたときに、前回未対応だったMODが対応していたら「○○が対応しました」とお知らせするようになりました' },
     { build: 2612171, text: 'キーボードショートカットを追加しました（1〜4でタブ切り替え、/ で検索、Cでチェック、? で一覧表示）' },
     { build: 2612172, text: '設定に「通知設定」を追加しました。MOD更新の通知（対応したとき／新しいバージョンが出たとき）を、全体・種類・MODごとにON／OFFできます' },
+    { build: 2612173, text: 'スマホ・iPadの下部タブバーを、左右に隙間のあるフローティング表示にしました' },
   ] },
   { version: 'v0.3 (β)', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },

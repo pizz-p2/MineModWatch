@@ -118,8 +118,8 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
 .layout { max-width: 1120px; margin: 0 auto; }
 main { padding: 16px 14px 20px; }
 
-/* 下部タブバー (高さ62px固定・左右と下に8pxの隙間を空けたフローティングバーで、
-   ほぼ画面いっぱいの幅、各タブが均等に広がってバーいっぱいに)。
+/* 下部タブバー (高さ62px固定・左右に16px、下に14pxの隙間を空けた
+   フローティングバーで、各タブが均等に広がってバーいっぱいに)。
    PCでもウィンドウ幅820px未満ではこの表示になる */
 .tabbar-shell {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 42; /* フローティングチェック (41) より上: サブタブ列が後ろに隠れないように */
@@ -128,7 +128,7 @@ main { padding: 16px 14px 20px; }
   pointer-events: none;
 }
 .tabs {
-  position: relative; height: 62px; width: calc(100% - 16px); margin: 0 auto;
+  position: relative; height: 62px; width: calc(100% - 32px); margin: 0 auto;
   background: var(--panel-dark);
   border: 2px solid var(--border-mid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -313,7 +313,7 @@ html.is-ipad .tabbar-shell {
   pointer-events: none;
 }
 html.is-ipad .tabbar-shell[data-tab] .tabs {
-  width: calc(100% - 16px); height: 62px; min-height: 0; margin: 0 auto;
+  width: calc(100% - 32px); height: 62px; min-height: 0; margin: 0 auto;
   flex-direction: row; justify-content: center; gap: 0; padding: 0;
   border: 2px solid var(--border-mid);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);

@@ -1,12 +1,12 @@
 # MineModWatch
 
-**v0.4 (β) (build:2612172)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
+**v0.4 (β) (build:2612173)** — Muse Space版「MineModWatch」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
 
 Minecraft の MOD が、選択した Minecraft バージョン＋ローダーに対応しているかどうかを [Modrinth API](https://api.modrinth.com/v2) でチェックします。
 
 - 公開ページ: https://pizz-p2.github.io/MineModWatch/
 - リポジトリ: https://github.com/pizz-p2/MineModWatch
-- スマホ・タブレット・PCのブラウザで使えるレスポンシブ対応です。スマホ・iPadでは画面下に少し浮かせたほぼ全幅のフローティング下部タブバー（各タブが均等に広がります）、PCではウィンドウ幅820px以上で左側のタブ列、820px未満では同じ下部タブバーに切り替わります。
+- スマホ・タブレット・PCのブラウザで使えるレスポンシブ対応です。スマホ・iPadでは画面下に左右の隙間を空けて浮かせたフローティング下部タブバー（各タブが均等に広がります）、PCではウィンドウ幅820px以上で左側のタブ列、820px未満では同じ下部タブバーに切り替わります。
 
 ## 機能
 
