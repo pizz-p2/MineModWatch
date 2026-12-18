@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.5 (β) (build:2612178)';
+const VERSION_LABEL = 'v0.5 (β) (build:2612181)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -491,6 +491,34 @@ function summaryBreakdownText(counts, pct) {
     : `対応済み ${pct}%`;
 }
 
+/* プリセットの環境になっている前提MOD (Fabric APIやMaLiLibなど、プリセット内MODが
+   必須とする依存MOD) を、チェック結果の依存関係から辿って集める。
+   プリセットに入っているMOD自体は除く (そちらは通常のMODとして通知される)。
+   前提MODの前提MODも辿る。循環と暴走を避けるため上限50件。 */
+function prerequisiteMods(eff) {
+  const seen = new Set(eff.map((e) => e.slug));
+  const out = [];
+  const queue = eff.map((e) => e.slug);
+  while (queue.length && out.length < 50) {
+    const r = resultFor(queue.shift());
+    if (!r || !Array.isArray(r.deps)) continue;
+    for (const d of r.deps) {
+      if (!d.slug || seen.has(d.slug)) continue;
+      seen.add(d.slug);
+      out.push({ slug: d.slug, name: d.name || d.slug });
+      queue.push(d.slug);
+      if (out.length >= 50) break;
+    }
+  }
+  return out;
+}
+/* 前提MOD自体の対応分類 (その前提MODの前提が未対応かどうかは別途そのMODで通知する) */
+function resultClass(r) {
+  if (!r) return 'unchecked';
+  if (r.error || !r.supported) return 'unsupported';
+  return isBetaResult(r) ? 'beta' : 'supported';
+}
+
 /* 前回未対応 → 今回対応 (ベータ含む) に変わったMODを拾う。
    未チェック (追加直後など) は対象外。 */
 function newlySupportedSlugs(prevClass, nextClass) {
@@ -539,11 +567,20 @@ async function checkAll() {
   const effBefore = effectiveMods(preset);
   const prevClass = {};
   const prevVersion = {};
+  const prevPrereqSlugs = new Set();
   if (hasResults() && state.results.target === targetKey()) {
     for (const e of effBefore) {
       prevClass[e.slug] = classify(e.slug, effBefore);
       const r = resultFor(e.slug);
       prevVersion[e.slug] = r ? r.versionNumber : null;
+    }
+    // 前提MODも前回結果があれば通知の比較対象にする (無ければ今回は基準作りで通知しない)
+    for (const pre of prerequisiteMods(effBefore)) {
+      const r = resultFor(pre.slug);
+      if (!r) continue;
+      prevPrereqSlugs.add(pre.slug);
+      prevClass[pre.slug] = resultClass(r);
+      prevVersion[pre.slug] = r.versionNumber;
     }
   }
   checkingAll = true;
@@ -556,6 +593,20 @@ async function checkAll() {
     try { state.results.bySlug[slug] = await checkOne(slug); }
     catch { state.results.bySlug[slug] = { supported: false, versionNumber: null, versionType: null, deps: [], file: null, error: true }; }
   }));
+  // 前提MOD (Fabric APIなど) も一緒にチェックして、更新・対応を通知できるようにする。
+  // 前提MODの前提MODが見つかればそれも辿る (prerequisiteMods側で上限50件)
+  for (;;) {
+    const missing = prerequisiteMods(effBefore).filter((pre) => !state.results.bySlug[pre.slug]);
+    if (!missing.length) break;
+    await Promise.all(missing.map(async (pre) => {
+      try { state.results.bySlug[pre.slug] = await checkOne(pre.slug); }
+      catch { state.results.bySlug[pre.slug] = { supported: false, versionNumber: null, versionType: null, deps: [], file: null, error: true }; }
+    }));
+  }
+  // 通知・設定一覧で名前とアイコンを出すため、前提MODのプロジェクト情報も取っておく
+  await Promise.all(prerequisiteMods(effBefore).map(async (pre) => {
+    try { await fetchProject(pre.slug); } catch { /* ignore */ }
+  }));
   checkingAll = false;
   els.floatCheck.disabled = false;
   els.floatCheck.classList.remove('checking');
@@ -565,25 +616,29 @@ async function checkAll() {
   save();
   renderList();
   renderHome();
-  // MOD更新の通知 (設定の全体・種類・MOD個別のON/OFFに従う)
+  renderSettings(); // 前提MODが通知設定の個別一覧にも出るようにする
+  // MOD更新の通知 (設定の全体・種類・MOD個別のON/OFFに従う。前提MODも対象)
   if (Object.keys(prevClass).length && state.notify.enabled) {
     const effAfter = effectiveMods(preset);
     const nextClass = {};
     for (const e of effAfter) nextClass[e.slug] = classify(e.slug, effAfter);
+    for (const pre of prerequisiteMods(effAfter)) {
+      if (prevPrereqSlugs.has(pre.slug)) nextClass[pre.slug] = resultClass(resultFor(pre.slug));
+    }
+    const labelOf = (slug) => {
+      const name = projects[slug] ? projects[slug].title : slug;
+      return name + (prevPrereqSlugs.has(slug) ? '（前提MOD）' : '');
+    };
     const lines = [];
     if (state.notify.supported) {
       const names = newlySupportedSlugs(prevClass, nextClass)
         .filter(modNotifyEnabled)
-        .map((slug) => {
-          const name = projects[slug] ? projects[slug].title : slug;
-          return esc(name + (isBetaResult(resultFor(slug)) ? '（ベータ版）' : ''));
-        });
+        .map((slug) => esc(labelOf(slug) + (isBetaResult(resultFor(slug)) ? '（ベータ版）' : '')));
       if (names.length) lines.push(`🎉 ${names.join('、')} が対応しました！`);
     }
     if (state.notify.updated) {
       for (const slug of updatedVersionSlugs(prevClass, prevVersion, nextClass).filter(modNotifyEnabled)) {
-        const name = projects[slug] ? projects[slug].title : slug;
-        lines.push(`🔄 ${esc(name)} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
+        lines.push(`🔄 ${esc(labelOf(slug))} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
       }
     }
     showModUpdateToast(lines);
@@ -859,6 +914,7 @@ const CHANGELOG = [
     { build: 2612175, text: 'スマホ・iPadの下部タブバーを、幅316pxで中央に浮かぶ表示にしました' },
     { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
     { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
+    { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
   ] },
   { version: 'v0.4 (β)', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
@@ -2536,21 +2592,28 @@ function renderNotifySettings() {
   els.notifyUpdated.disabled = !n.enabled;
   const preset = activePreset();
   const eff = preset ? effectiveMods(preset) : [];
-  els.notifyAllOn.disabled = !preset || !n.enabled || !eff.length;
-  els.notifyAllOff.disabled = !preset || !n.enabled || !eff.length;
+  // 前提MOD (チェック結果の依存関係から判明した分) も個別設定の対象にする
+  const prereqs = preset ? prerequisiteMods(eff) : [];
+  const rows = [
+    ...eff.map((e) => ({ slug: e.slug, name: null, prereq: false })),
+    ...prereqs.map((pre) => ({ slug: pre.slug, name: pre.name, prereq: true })),
+  ];
+  els.notifyAllOn.disabled = !preset || !n.enabled || !rows.length;
+  els.notifyAllOff.disabled = !preset || !n.enabled || !rows.length;
   if (!preset) {
     els.notifyModList.innerHTML = '<p class="note">プリセットを選択すると、そのプリセットのMODごとに通知をON／OFFできます。</p>';
     return;
   }
-  els.notifyModList.innerHTML = eff.map((e) => {
-    const proj = projects[e.slug];
-    const name = proj ? proj.title : e.slug;
+  els.notifyModList.innerHTML = rows.map((row) => {
+    const proj = projects[row.slug];
+    const name = proj ? proj.title : (row.name || row.slug);
     const img = proj && proj.icon_url ? `<img src="${esc(proj.icon_url)}" alt="">` : '<img alt="">';
-    const on = !n.muted[e.slug];
+    const on = !n.muted[row.slug];
     return `<label class="manage-row notify-row">${img}
-      <span class="grow"><span class="rname">${esc(name)}</span><span class="rmeta">${esc(e.slug)}</span></span>
+      <span class="grow"><span class="rname">${esc(name)}</span><span class="rmeta">${esc(row.slug)}</span></span>
+      ${row.prereq ? '<span class="tag">前提MOD</span>' : ''}
       <span class="notify-state">${on ? '通知する' : '通知しない'}</span>
-      <input type="checkbox" class="notify-toggle" data-notify-slug="${esc(e.slug)}" ${on ? 'checked' : ''} ${n.enabled ? '' : 'disabled'} aria-label="${esc(name)}の更新を通知する">
+      <input type="checkbox" class="notify-toggle" data-notify-slug="${esc(row.slug)}" ${on ? 'checked' : ''} ${n.enabled ? '' : 'disabled'} aria-label="${esc(name)}の更新を通知する">
     </label>`;
   }).join('') || '<p class="note">このプリセットにはMODがありません。</p>';
 }
@@ -2568,9 +2631,11 @@ for (const [el, on] of [[els.notifyAllOn, true], [els.notifyAllOff, false]]) {
   if (el) el.addEventListener('click', () => {
     const preset = activePreset();
     if (!preset) return;
-    for (const e of effectiveMods(preset)) {
-      if (on) delete state.notify.muted[e.slug];
-      else state.notify.muted[e.slug] = true;
+    const eff = effectiveMods(preset);
+    const slugs = [...eff.map((e) => e.slug), ...prerequisiteMods(eff).map((pre) => pre.slug)];
+    for (const slug of slugs) {
+      if (on) delete state.notify.muted[slug];
+      else state.notify.muted[slug] = true;
     }
     save(); renderNotifySettings();
   });
@@ -3408,6 +3473,7 @@ async function init() {
   const preset = activePreset();
   const eff = preset ? effectiveMods(preset) : [];
   await Promise.all(eff.map(async (e) => { try { await fetchProject(e.slug); } catch { /* ignore */ } }));
+  await Promise.all(prerequisiteMods(eff).map(async (pre) => { try { await fetchProject(pre.slug); } catch { /* ignore */ } }));
   for (const fn of [renderHome, renderList, renderSettings]) {
     try { fn(); } catch (err) { console.error(err); }
   }
