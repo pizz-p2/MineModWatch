@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.5 (β) (build:2612181)';
+const VERSION_LABEL = 'v0.5 (β) (build:2612182)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -144,6 +144,7 @@ function normalizeState(v) {
   }));
   const ids = new Set(s.presets.map((p) => p.id));
   for (const p of s.presets) if (!ids.has(p.parentId) || p.parentId === p.id) p.parentId = null;
+  syncFamilyTargets(s.presets); // 派生先の対象 (バージョン/ローダー) は派生元チェーンと連動させる
   // 未選択は正規の状態。保存値が無効でも先頭を勝手に選ばず、選択を促す
   if (!ids.has(s.activeId)) s.activeId = null;
   const active = s.presets.find((p) => p.id === s.activeId);
@@ -215,10 +216,55 @@ function setActivePreset(id) {
   state.activeId = id;
   syncTargetFromActive();
 }
-/* 対象セレクタの変更を現在のプリセットにも保存する */
+/* 派生チェーンの対象連動: バージョン/ローダーは派生元 (ルート) と派生先すべてで共通。
+   どこで変えてもチェーン全体に反映され、派生先だけが違う対象になることはない。 */
+function compareGameVersions(a, b) {
+  const pa = String(a || '').split('.').map((x) => parseInt(x, 10) || 0);
+  const pb = String(b || '').split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0);
+  }
+  return 0;
+}
+/* 保存データ読み込み時の連動: チェーン内で一番新しいバージョンに揃える
+   (旧データで派生先だけ進んでいても、派生先を戻すことにならないように) */
+function syncFamilyTargets(presets) {
+  const byId = new Map(presets.map((p) => [p.id, p]));
+  const rootOf = (p) => {
+    let cur = p;
+    const seen = new Set();
+    while (cur.parentId && byId.has(cur.parentId) && !seen.has(cur.id)) {
+      seen.add(cur.id);
+      cur = byId.get(cur.parentId);
+    }
+    return cur;
+  };
+  const families = new Map();
+  for (const p of presets) {
+    const root = rootOf(p);
+    if (!families.has(root.id)) families.set(root.id, []);
+    families.get(root.id).push(p);
+  }
+  for (const members of families.values()) {
+    if (members.length < 2) continue;
+    let best = members.find((m) => rootOf(m) === m) || members[0];
+    for (const m of members) if (compareGameVersions(m.version, best.version) > 0) best = m;
+    for (const m of members) { m.version = best.version; m.loader = best.loader; }
+  }
+}
+function rootPreset(preset) {
+  const chain = presetChain(preset);
+  return chain[chain.length - 1] || preset;
+}
+/* 対象セレクタの変更を現在のプリセットと、その派生チェーン全体に保存する */
 function applyTargetToActive() {
   const p = activePreset();
-  if (p) { p.version = state.version; p.loader = state.loader; }
+  if (!p) return;
+  const root = rootPreset(p);
+  for (const member of [root, ...descendantsOf(root.id)]) {
+    member.version = state.version;
+    member.loader = state.loader;
+  }
 }
 function hasPresets() { return state.presets.length > 0; }
 function presetById(id) { return state.presets.find((p) => p.id === id) || null; }
@@ -915,6 +961,7 @@ const CHANGELOG = [
     { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
     { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
     { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
+    { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
   ] },
   { version: 'v0.4 (β)', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
@@ -2787,6 +2834,13 @@ async function changeBaseFlow(p) {
     return;
   }
   p.parentId = baseId;
+  // 対象は新しい派生元チェーンに連動させる (派生先の子孫も含む)
+  const root = rootPreset(p);
+  for (const member of [p, ...descendantsOf(p.id)]) {
+    member.version = root.version;
+    member.loader = root.loader;
+  }
+  syncTargetFromActive();
   save(); refreshPresetViews();
 }
 async function materializeFlow(p) {
@@ -3074,12 +3128,25 @@ function planPresetImport(entries) {
       item.parentLabel = null;
     }
   }
+  // 派生プリセットの対象は派生元チェーンのルートと連動する (ファイル内の値より優先)
+  const plannedRootTarget = (item, seen) => {
+    if (!item.parent || seen.has(item)) return null;
+    seen.add(item);
+    if (planned.includes(item.parent)) return plannedRootTarget(item.parent, seen) || item.parent.preset;
+    const root = rootPreset(item.parent);
+    return { version: root.version, loader: root.loader };
+  };
   for (const item of planned) {
     item.preset.parentId = item.parent ? item.parent.id || item.parent.preset.id : null;
-    // 対象がファイルに無ければ派生元、それも無ければ現在の対象を引き継ぐ
-    const parentPreset = item.parent ? (planned.includes(item.parent) ? item.parent.preset : item.parent) : null;
-    if (!item.preset.version) item.preset.version = parentPreset ? parentPreset.version : state.version;
-    if (!item.preset.loader) item.preset.loader = parentPreset ? parentPreset.loader : state.loader;
+    const rootTarget = plannedRootTarget(item, new Set());
+    if (rootTarget) {
+      item.preset.version = rootTarget.version;
+      item.preset.loader = rootTarget.loader;
+    } else {
+      // 対象がファイルに無ければ現在の対象を引き継ぐ
+      if (!item.preset.version) item.preset.version = state.version;
+      if (!item.preset.loader) item.preset.loader = state.loader;
+    }
   }
   // 祖先から継承するMODと重複する自前MODは取り除く (既存の不変条件に合わせる)
   const ancestorSlugs = (item, seen) => {
@@ -3105,6 +3172,7 @@ function planPresetImport(entries) {
 }
 function applyPresetImport(planned) {
   for (const item of planned) state.presets.push(item.preset);
+  syncFamilyTargets(state.presets);
   if (!state.activeId && planned.length) setActivePreset(planned[0].preset.id);
   save();
   refreshPresetViews();
