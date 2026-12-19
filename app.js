@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.5 (β) (build:2612191)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612192)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -72,7 +72,7 @@ const els = {
   floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
-  segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'),
+  segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'), segBetaLabel: $('segBetaLabel'),
   bundleBtn: $('bundleBtn'), bundleNote: $('bundleNote'), bundlePanel: $('bundlePanel'),
   addForm: $('addForm'), addInput: $('addInput'), searchResults: $('searchResults'), message: $('message'),
   manageList: $('manageList'), manageCollapse: $('manageCollapse'), manageToggle: $('manageToggle'),
@@ -443,10 +443,32 @@ async function depAppliesToLoader(projectId) {
   return depLoaderCache[key];
 }
 
+/* パッチバージョンの親バージョン (26.4.1 -> 26.4、1.21.4 -> 1.21)。
+   数字3つ以上のバージョンだけが対象で、それ以外は親なし。 */
+function parentGameVersion(version) {
+  const parts = String(version || '').split('.');
+  if (parts.length < 3 || !parts.every((x) => /^\d+$/.test(x))) return null;
+  return parts.slice(0, -1).join('.');
+}
+/* 真ん中タブの表示名: ベータ版のみ対応と親バージョン対応をまとめて「備考あり」 */
+function betaSegmentLabel() {
+  return '備考あり';
+}
+
 async function checkOne(slug) {
   const q = 'loaders=' + encodeURIComponent(JSON.stringify([state.loader]))
     + '&game_versions=' + encodeURIComponent(JSON.stringify([state.version]));
-  const matched = await api(`/project/${encodeURIComponent(slug)}/version?${q}`);
+  let matched = await api(`/project/${encodeURIComponent(slug)}/version?${q}`);
+  // 対象パッチ (26.4.1等) の情報が無くても、親バージョン (26.4) 対応なら
+  // 「親バージョン対応」として真ん中タブに入れる (未対応にはしない)
+  let parentOnly = false;
+  const parentVersion = parentGameVersion(state.version);
+  if (!matched.length && parentVersion) {
+    const pq = 'loaders=' + encodeURIComponent(JSON.stringify([state.loader]))
+      + '&game_versions=' + encodeURIComponent(JSON.stringify([parentVersion]));
+    const parentMatched = await api(`/project/${encodeURIComponent(slug)}/version?${pq}`);
+    if (parentMatched.length) { matched = parentMatched; parentOnly = true; }
+  }
   let versionForDeps = matched[0] || null;
   if (!versionForDeps) {
     const all = await api(`/project/${encodeURIComponent(slug)}/version`);
@@ -470,6 +492,8 @@ async function checkOne(slug) {
   const f = matched[0] ? (matched[0].files.find((x) => x.primary) || matched[0].files[0]) : null;
   return {
     supported: matched.length > 0,
+    parentOnly,
+    parentVersion: parentOnly ? parentVersion : null,
     versionNumber: matched[0] ? matched[0].version_number : null,
     versionType: matched[0] ? matched[0].version_type : null,
     deps,
@@ -494,22 +518,37 @@ function depStatus(slug, eff) {
   }
   return { missing, blocked };
 }
-/* 対応状況の分類: supported (正式版で対応) / beta (ベータ版・アルファ版のみ対応) /
+/* 対応状況の分類: supported (正式版で対応) / beta (ベータ版・アルファ版のみ対応、
+   または親バージョン対応で対象パッチは未確認) /
    unsupported (未対応・前提未対応で使えない) / unchecked (未チェック)。
-   ベータ版対応は使えるので未対応とは分けて数え、派生先警告や一括ダウンロードでは
-   対応済みと同じ扱いにする。 */
+   ベータ版対応・親バージョン対応は使える見込みとして未対応とは分けて数え、
+   派生先警告や一括ダウンロードでは対応済みと同じ扱いにする。 */
+function isParentOnlyResult(r) {
+  return !!(r && r.supported && r.parentOnly);
+}
 function isBetaResult(r) {
-  return !!(r && r.supported && (r.versionType === 'beta' || r.versionType === 'alpha'));
+  return !!(r && r.supported && (r.parentOnly || r.versionType === 'beta' || r.versionType === 'alpha'));
 }
 function versionTypeLabel(versionType) {
   return { release: '正式版', beta: 'ベータ版', alpha: 'アルファ版' }[versionType] || versionType || '';
 }
-/* バッジ表示用: 正式版は「対応済み」、ベータ/アルファのみは「対応（ベータ版）」等 */
+/* バッジ表示用: 正式版は「対応済み」、ベータ/アルファのみは「対応（ベータ版）」、
+   親バージョン対応のみは「対応（親バージョン）」等 */
 function supportStatusLabel(r) {
   if (!r || !r.supported) return '未対応';
+  if (r.parentOnly) {
+    if (r.versionType === 'beta') return '対応（親バージョン・ベータ版）';
+    if (r.versionType === 'alpha') return '対応（親バージョン・アルファ版）';
+    return '対応（親バージョン）';
+  }
   if (r.versionType === 'beta') return '対応（ベータ版）';
   if (r.versionType === 'alpha') return '対応（アルファ版）';
   return '対応済み';
+}
+/* 対応通知の接尾辞: 親バージョン対応とベータ版対応を区別する */
+function supportNotifySuffix(r) {
+  if (isParentOnlyResult(r)) return '（親バージョン対応）';
+  return isBetaResult(r) ? '（ベータ版）' : '';
 }
 function classify(slug, eff) {
   const r = resultFor(slug);
@@ -533,7 +572,7 @@ function supportCounts(eff) {
 }
 function summaryBreakdownText(counts, pct) {
   return counts.beta
-    ? `対応済み ${counts.supported} 件・対応（ベータ版） ${counts.beta} 件（計 ${pct}%）`
+    ? `対応済み ${counts.supported} 件・${betaSegmentLabel()} ${counts.beta} 件（計 ${pct}%）`
     : `対応済み ${pct}%`;
 }
 
@@ -679,7 +718,7 @@ async function checkAll() {
     if (state.notify.supported) {
       const names = newlySupportedSlugs(prevClass, nextClass)
         .filter(modNotifyEnabled)
-        .map((slug) => esc(labelOf(slug) + (isBetaResult(resultFor(slug)) ? '（ベータ版）' : '')));
+        .map((slug) => esc(labelOf(slug) + supportNotifySuffix(resultFor(slug))));
       if (names.length) lines.push(`🎉 ${names.join('、')} が対応しました！`);
     }
     if (state.notify.updated) {
@@ -948,6 +987,12 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v0.6 (β)', items: [
+    { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
+    { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
+    { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
+    { build: 2612192, text: '26.4.1のようなパッチバージョンを対象にしたとき、親バージョン（26.4）には対応しているけれどパッチ対応の情報がないMODを、未対応ではなく真ん中のタブに入れるようになりました。あわせて真ん中タブの名前を「対応（ベータ版）」から「備考あり」に変えました（ベータ版のみ対応と親バージョン対応がここに入ります）。MODのバッジには「対応（親バージョン）」など理由が表示されます' },
+  ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
     { build: 2612171, text: '設定のMOD追加で、名前を入力するだけで検索候補（アイコン・ダウンロード数つき）が出るようになりました。候補を押すだけで追加できます' },
@@ -960,9 +1005,6 @@ const CHANGELOG = [
     { build: 2612175, text: 'スマホ・iPadの下部タブバーを、幅316pxで中央に浮かぶ表示にしました' },
     { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
     { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
-    { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
-    { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
-    { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
   ] },
   { version: 'v0.4 (β)', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
@@ -1039,10 +1081,10 @@ function openIntro() {
     </div>
     <ul class="intro-features">
       <li>${icon('chest')}<span><strong>プリセット管理・派生</strong> — MODの組み合わせをプリセットとして保存。派生プリセットで構成違いも管理できます</span></li>
-      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／対応（ベータ版）／未対応を一括確認</span></li>
+      <li>${icon('check')}<span><strong>対応チェック</strong> — プリセットごとにバージョンとローダーを指定して、対応済み／備考あり／未対応を一括確認</span></li>
       <li>${icon('search')}<span><strong>個別検索</strong> — プリセットが無くても、MOD名やModrinth URLから対応状況をその場で調べられます</span></li>
       <li>${icon('star')}<span><strong>おすすめ</strong> — バニラを壊さないツール系MODのうち、どれかのプリセットに対応しているものを毎日最大3件紹介。あとで見る・過去のおすすめも</span></li>
-      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済み・対応（ベータ版）MODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
+      <li>${icon('download')}<span><strong>一括ダウンロード</strong> — 対応済み・備考ありMODをまとめてZIPでダウンロード（パソコンのみ）</span></li>
     </ul>
     <p class="intro-dev">開発者: ぴっつ (pizz-p2)</p>
     <div class="overlay-btns intro-btns"><button type="button" class="btn btn-green intro-start" id="introStart">${icon('pickaxe')}はじめる</button></div>`,
@@ -1858,7 +1900,7 @@ function modCard(e, eff, idx) {
   const inherited = e.owner.id !== activePreset().id;
   const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
   const detail = r && r.supported
-    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}）</div>` : '';
+    ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}${r.parentOnly ? `・${esc(r.parentVersion)}向け、${esc(state.version)}は未確認` : ''}）</div>` : '';
   return `<article class="card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
@@ -1958,6 +2000,7 @@ function renderList() {
     els.segOkCount.textContent = '';
     els.segBetaCount.textContent = '';
     els.segNgCount.textContent = '';
+    if (els.segBetaLabel) els.segBetaLabel.textContent = betaSegmentLabel();
     document.querySelectorAll('.seg-btn').forEach((b) => {
       b.className = 'seg-btn' + (state.segment === b.dataset.seg ? ' sel-' + b.dataset.seg : '');
     b.setAttribute('aria-pressed', String(state.segment === b.dataset.seg));
@@ -2003,6 +2046,7 @@ function renderList() {
       : `前回チェック: ${checkedAtLabel()}（対象: ${resultsTargetLabel()}）の結果を表示しています。`
         + (old ? '結果が古くなっているので、再チェックをおすすめします。' : '「チェック」で最新に更新できます。');
   els.segOkCount.textContent = checked ? `(${counts.supported})` : '';
+  if (els.segBetaLabel) els.segBetaLabel.textContent = betaSegmentLabel();
   els.segBetaCount.textContent = checked ? `(${counts.beta})` : '';
   els.segNgCount.textContent = checked ? `(${counts.unsupported})` : '';
   document.querySelectorAll('.seg-btn').forEach((b) => {
@@ -2031,7 +2075,7 @@ function renderList() {
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブから追加してください。'
     : (state.segment === 'supported' ? '対応済みのMODはありません。'
-      : state.segment === 'beta' ? '対応（ベータ版）のMODはありません。' : '未対応のMODはありません。'));
+      : state.segment === 'beta' ? `${betaSegmentLabel()}のMODはありません。` : '未対応のMODはありません。'));
   els.bundleBtn.hidden = !IS_PC;
   els.bundleBtn.disabled = !IS_PC;
   els.bundleNote.textContent = IS_PC ? '' : '一括ダウンロードはパソコンでのみ行えます。';
@@ -2134,7 +2178,7 @@ els.bundleBtn.addEventListener('click', async () => {
   const eff = effectiveMods(preset);
   // ベータ版対応も使えるので一括ダウンロードに含める
   const targets = eff.filter((e) => ['supported', 'beta'].includes(classify(e.slug, eff)) && resultFor(e.slug) && resultFor(e.slug).file);
-  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済み・対応（ベータ版）MODがありません（先にチェックしてください）。'; return; }
+  if (!targets.length) { els.bundleNote.textContent = 'ダウンロードできる対応済み・備考ありMODがありません（先にチェックしてください）。'; return; }
   els.bundleBtn.disabled = true;
   const entries = [];
   const failed = [];
@@ -2145,7 +2189,9 @@ els.bundleBtn.addEventListener('click', async () => {
     try {
       const res = await fetch(f.url);
       if (!res.ok) throw new Error(String(res.status));
-      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()), beta: isBetaResult(resultFor(e.slug)) });
+      const r = resultFor(e.slug);
+      entries.push({ name: f.filename, data: new Uint8Array(await res.arrayBuffer()),
+        note: r.parentOnly ? `（親バージョン ${r.parentVersion} 向け）` : (isBetaResult(r) ? '（ベータ版）' : '') });
     } catch { failed.push(e.slug); }
   }
   const readme = [
@@ -2155,7 +2201,7 @@ els.bundleBtn.addEventListener('click', async () => {
     `作成日時: ${new Date().toLocaleString('ja-JP')}`,
     '',
     '含まれるMOD:',
-    ...entries.map((x) => '- ' + x.name + (x.beta ? '（ベータ版）' : '')),
+    ...entries.map((x) => '- ' + x.name + (x.note || '')),
     ...(failed.length ? ['', '取得に失敗したMOD:', ...failed.map((s) => '- ' + s)] : []),
   ].join('\n');
   entries.push({ name: 'README.txt', data: enc.encode(readme) });
@@ -2230,7 +2276,13 @@ function checkRecSupport(slug, target) {
       const q = 'loaders=' + encodeURIComponent(JSON.stringify([target.loader]))
         + '&game_versions=' + encodeURIComponent(JSON.stringify([target.version]));
       const matched = await api(`/project/${encodeURIComponent(slug)}/version?${q}`);
-      return matched.length > 0;
+      if (matched.length) return true;
+      const parentVersion = parentGameVersion(target.version);
+      if (!parentVersion) return false;
+      const pq = 'loaders=' + encodeURIComponent(JSON.stringify([target.loader]))
+        + '&game_versions=' + encodeURIComponent(JSON.stringify([parentVersion]));
+      const parentMatched = await api(`/project/${encodeURIComponent(slug)}/version?${pq}`);
+      return parentMatched.length > 0;
     })().catch((err) => {
       delete recSupportCache[key]; // 通信エラーは次回開いたときに再確認できるよう残さない
       throw err;
