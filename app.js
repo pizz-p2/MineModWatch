@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612200)';
+const VERSION_LABEL = 'v0.6 (β) (build:26121910)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1048,7 +1048,7 @@ const CHANGELOG = [
     { build: 2612197, text: 'タブをドラッグしている間、ピルがLiquid Glassのように浮き上がるエフェクトを復活させました' },
     { build: 2612198, text: 'Liquid Glass風ピルは設定の表示設定でオン／オフできるようになりました' },
     { build: 2612199, text: '設定項目の名前を「タブ切り替えのガラス風エフェクト」に変えました' },
-    { build: 2612200, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
+    { build: 26121910, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
