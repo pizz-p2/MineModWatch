@@ -1182,20 +1182,20 @@ main {
 }
 @media (max-width: 819px) {
   .tabbar-shell {
-    height: calc(76px + env(safe-area-inset-bottom, 0px));
-    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   }
-  .float-check { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  body { padding-bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
-  #view-list { padding-bottom: 96px; }
+  .float-check { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(var(--tab-h) + 22px + env(safe-area-inset-bottom, 0px)); }
+  #view-list { padding-bottom: 88px; }
 }
 html.is-ipad .tabbar-shell {
-  height: calc(76px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  height: calc(68px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
 }
-html.is-ipad .float-check { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-html.is-ipad body { padding-bottom: calc(var(--tab-h) + 30px + env(safe-area-inset-bottom, 0px)); }
-html.is-ipad #view-list { padding-bottom: 96px; }
+html.is-ipad .float-check { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+html.is-ipad body { padding-bottom: calc(var(--tab-h) + 22px + env(safe-area-inset-bottom, 0px)); }
+html.is-ipad #view-list { padding-bottom: 88px; }
 
 /* 削除ボタン: ❌がはっきり見えるよう明るい背景＋濃い枠に (ライト/ダーク共通。
    ライトモードの木材色ボタンより後に置いて上書きする) */
@@ -1251,7 +1251,7 @@ html.is-ipad .update-banner { bottom: calc(var(--tab-h) + 30px + env(safe-area-i
    タッチは奪わず、レイアウトもずらさない */
 .offline-indicator {
   position: absolute; left: 50%; right: auto;
-  bottom: max(0px, calc((14px + env(safe-area-inset-bottom, 0px)) / 2 - 10px));
+  bottom: max(0px, calc((6px + env(safe-area-inset-bottom, 0px)) / 2 - 10px));
   transform: translateX(-50%);
   text-align: center; white-space: nowrap;
   font-size: 11px; line-height: 14px; font-weight: bold; letter-spacing: 0.08em;
@@ -1287,7 +1287,7 @@ html.is-ipad .update-banner { bottom: calc(var(--tab-h) + 30px + env(safe-area-i
 }
 html.is-ipad .offline-indicator {
   position: absolute; left: 50%; right: auto;
-  bottom: max(0px, calc((14px + env(safe-area-inset-bottom, 0px)) / 2 - 10px));
+  bottom: max(0px, calc((6px + env(safe-area-inset-bottom, 0px)) / 2 - 10px));
   transform: translateX(-50%); z-index: auto;
   background: var(--panel);
   background: color-mix(in srgb, var(--panel) 88%, transparent);
