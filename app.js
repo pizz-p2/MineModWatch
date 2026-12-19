@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.5 (β) (build:2612182)';
+const VERSION_LABEL = 'v0.5 (β) (build:2612191)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -962,6 +962,7 @@ const CHANGELOG = [
     { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
     { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
     { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
+    { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
   ] },
   { version: 'v0.4 (β)', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
