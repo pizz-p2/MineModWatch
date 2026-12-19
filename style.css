@@ -1378,24 +1378,35 @@ html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area
 /* MMC寄せUI: スマホ・iPadはタブバー左寄せ＋右下メインアクション (ホームは残す) */
 .main-action { display: none; }
 @media (max-width: 819px) {
-  .tabs { width: min(272px, calc(100% - 128px)); margin: 0 0 0 16px; }
+  .tabs { width: min(298px, calc(100% - 102px)); margin: 0 0 0 16px; }
   .float-check { display: none !important; }
   .main-action {
     display: flex; position: fixed; right: 16px; z-index: 42;
     bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-    width: 88px; height: 62px; flex-direction: column; gap: 2px;
-    justify-content: center; font-size: 12px; padding: 0;
+    width: 62px; height: 62px; flex-direction: column; gap: 2px;
+    justify-content: center; font-size: 11px; padding: 0;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
   }
   .main-action .ic { font-size: 20px; }
 }
-html.is-ipad .tabbar-shell[data-tab] .tabs { width: min(316px, calc(100% - 128px)); margin: 0 0 0 16px; }
+html.is-ipad .tabbar-shell[data-tab] .tabs { width: min(342px, calc(100% - 102px)); margin: 0 0 0 16px; }
 html.is-ipad .float-check { display: none !important; }
 html.is-ipad .main-action {
   display: flex; position: fixed; right: 16px; z-index: 42;
   bottom: calc(6px + env(safe-area-inset-bottom, 0px));
-  width: 88px; height: 62px; flex-direction: column; gap: 2px;
-  justify-content: center; font-size: 12px; padding: 0;
+  width: 62px; height: 62px; flex-direction: column; gap: 2px;
+  justify-content: center; font-size: 11px; padding: 0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
 html.is-ipad .main-action .ic { font-size: 20px; }
+
+/* Liquid Glass風: ドラッグ中だけピルが浮き上がって半透明ガラスになる */
+html.glass-pill .tab-pill.is-dragging .pill-stone {
+  transform: scale(1.1) translateY(-3px);
+  background: rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(7px) saturate(1.5);
+  backdrop-filter: blur(7px) saturate(1.5);
+  border-color: rgba(255, 255, 255, 0.55) rgba(255, 255, 255, 0.25) rgba(255, 255, 255, 0.15) rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.12);
+}

@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6-beta-2612195">
+<link rel="stylesheet" href="style.css?v=0.6-beta-2612199">
 </head>
 <body>
 <header class="topbar">
@@ -270,6 +270,13 @@
           </div>
         </div>
         <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
+        <div class="setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
+          <div class="icon-style-toggle" role="group" aria-label="タブ切り替えのガラス風エフェクト">
+            <button type="button" class="btn btn-small" data-glass-pill="on" aria-pressed="true">オン</button>
+            <button type="button" class="btn btn-small" data-glass-pill="off" aria-pressed="false">オフ</button>
+          </div>
+        </div>
       </section>
 
       <section class="panel">
@@ -286,7 +293,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612195)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612199)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -294,7 +301,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.6-beta-2612195"></script>
+<script src="app.js?v=0.6-beta-2612199"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

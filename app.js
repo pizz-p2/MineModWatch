@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612195)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612199)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -165,6 +165,7 @@ function defaultState() {
     tab: 'home', segment: 'unsupported', recView: 'today',
     theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
     iconStyle: 'pixel', // 'pixel' (ドット絵) | 'emoji' (絵文字)
+    glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -177,6 +178,7 @@ function normalizeState(v) {
   s.version = typeof s.version === 'string' ? s.version : '';
   if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
   if (s.iconStyle !== 'emoji') s.iconStyle = 'pixel';
+  s.glassPill = s.glassPill !== false;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1040,8 +1042,12 @@ const CHANGELOG = [
     { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
     { build: 2612192, text: '26.4.1のようなパッチバージョンを対象にしたとき、親バージョン（26.4）には対応しているけれどパッチ対応の情報がないMODを、未対応ではなく真ん中のタブに入れるようになりました。あわせて真ん中タブの名前を「対応（ベータ版）」から「備考あり」に変えました（ベータ版のみ対応と親バージョン対応がここに入ります）。MODのバッジには「対応（親バージョン）」など理由が表示されます' },
     { build: 2612193, text: 'アイコンと絵文字を、マイクラ風のドット絵アイコンに変えました（設定の表示設定で絵文字に戻すこともできます。PWAアイコンとファビコンもダイヤのツルハシのドット絵になりました）' },
-    { build: 2612195, text: 'スマホ・iPadのタブバーを左寄せにし、右下にタブごとのメインアクションボタンを追加しました（ホームは残しています）' },
     { build: 2612194, text: '設定の「通知設定」の名前を「アプリ内通知」に変えました' },
+    { build: 2612195, text: 'スマホ・iPadのタブバーを左寄せにし、右下にタブごとのメインアクションボタンを追加しました（ホームは残しています）' },
+    { build: 2612196, text: 'メインアクションボタンを正方形にし、その分タブバーを広げました' },
+    { build: 2612197, text: 'タブをドラッグしている間、ピルがLiquid Glassのように浮き上がるエフェクトを復活させました' },
+    { build: 2612198, text: 'Liquid Glass風ピルは設定の表示設定でオン／オフできるようになりました' },
+    { build: 2612199, text: '設定項目の名前を「タブ切り替えのガラス風エフェクト」に変えました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -3512,6 +3518,23 @@ document.querySelectorAll('[data-icon-style]').forEach((btn) => {
   });
 });
 applyIconStyle();
+/* Liquid Glass風ピルのオンオフ */
+function applyGlassPill() {
+  document.documentElement.classList.toggle('glass-pill', state.glassPill !== false);
+  document.querySelectorAll('[data-glass-pill]').forEach((btn) => {
+    const active = (btn.dataset.glassPill === 'on') === (state.glassPill !== false);
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+document.querySelectorAll('[data-glass-pill]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.glassPill = btn.dataset.glassPill === 'on';
+    save();
+    applyGlassPill();
+  });
+});
+applyGlassPill();
 const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
