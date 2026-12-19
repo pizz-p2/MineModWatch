@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:26121910)';
+const VERSION_LABEL = 'v0.6 (β) (build:26121911)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -165,6 +165,7 @@ function defaultState() {
     tab: 'home', segment: 'unsupported', recView: 'today',
     theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
     iconStyle: 'pixel', // 'pixel' (ドット絵) | 'emoji' (絵文字)
+    dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
@@ -178,6 +179,7 @@ function normalizeState(v) {
   s.version = typeof s.version === 'string' ? s.version : '';
   if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
   if (s.iconStyle !== 'emoji') s.iconStyle = 'pixel';
+  if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill !== false;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
@@ -889,13 +891,13 @@ function nameOverlay({ title, initial, okLabel, extraHtml }) {
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
   });
 }
-function confirmOverlay({ title, body, okLabel, danger }) {
+function confirmOverlay({ title, body, okLabel, cancelLabel, danger }) {
   return new Promise((resolve) => {
     const ov = openOverlay(`
       <h3>${esc(title)}</h3>
       <p class="note" style="font-size:14px;color:var(--text)">${body}</p>
       <div class="overlay-btns">
-        <button class="btn" id="ovCancel">${icon('cross')}やめる</button>
+        <button class="btn" id="ovCancel">${icon('cross')}${esc(cancelLabel || 'やめる')}</button>
         <button class="btn ${danger ? 'btn-danger' : 'btn-green'}" id="ovOk">${icon(danger ? 'trash' : 'check')}${esc(okLabel || 'OK')}</button>
       </div>`, () => resolve(false));
     ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(false); });
@@ -1049,6 +1051,7 @@ const CHANGELOG = [
     { build: 2612198, text: 'Liquid Glass風ピルは設定の表示設定でオン／オフできるようになりました' },
     { build: 2612199, text: '設定項目の名前を「タブ切り替えのガラス風エフェクト」に変えました' },
     { build: 26121910, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
+    { build: 26121911, text: 'プリセットのMinecraftバージョンが最新版の1つ前のとき、起動時に「最新版が公開されました。バージョンを上げますか？」と聞くようになりました（「あとで」を選ぶと同じ版では再表示しません）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -3666,6 +3669,32 @@ window.addEventListener('offline', syncOfflineIndicator);
 syncOfflineIndicator();
 
 /* ================= 初期化 ================= */
+/* プリセットの対象が最新リリースの1つ前なら、最新版への切り替えを提案する。
+   「あとで」を選んだら同じ最新版では再表示しない (次の版が出たらまた提案する)。 */
+async function maybePromptLatestVersion(releases) {
+  const preset = activePreset();
+  if (!preset || !releases || releases.length < 2) return;
+  const [latest, previous] = releases;
+  if (preset.version !== previous) return;
+  if (state.dismissedLatestPrompt === latest) return;
+  if (els.overlayRoot.firstElementChild) return; // 紹介・アップデート内容など表示中は次回に回す
+  if (location.hash.includes('preset=')) return; // 共有リンクの取り込み確認を優先
+  const ok = await confirmOverlay({
+    title: '最新版が公開されました',
+    body: `Minecraft ${esc(latest)} が公開されています。プリセット「${esc(preset.name)}」は ${esc(previous)} です。バージョンを ${esc(latest)} に上げますか？`,
+    okLabel: 'バージョンを上げる',
+    cancelLabel: 'あとで',
+  });
+  if (ok) {
+    state.dismissedLatestPrompt = '';
+    state.version = latest;
+    if (els.version) els.version.value = latest;
+    onTargetChanged(); // 派生チェーン全体に反映される
+  } else {
+    state.dismissedLatestPrompt = latest;
+    save();
+  }
+}
 async function populateVersions() {
   try {
     const data = await api('/tag/game_version');
@@ -3678,6 +3707,7 @@ async function populateVersions() {
     els.version.value = state.version;
     save();
     renderHome();
+    maybePromptLatestVersion(releases);
   } catch (e) {
     // 取得失敗でも保存済みバージョンで表示・チェックできるようにする
     els.version.innerHTML = state.version
