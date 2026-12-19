@@ -1374,3 +1374,28 @@ html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area
 
 .icon-style-toggle { display: flex; gap: 8px; }
 .icon-style-toggle .btn.active { background: #5d9c34; color: #fff; }
+
+/* MMC寄せUI: スマホ・iPadはタブバー左寄せ＋右下メインアクション (ホームは残す) */
+.main-action { display: none; }
+@media (max-width: 819px) {
+  .tabs { width: min(272px, calc(100% - 128px)); margin: 0 0 0 16px; }
+  .float-check { display: none !important; }
+  .main-action {
+    display: flex; position: fixed; right: 16px; z-index: 42;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    width: 88px; height: 62px; flex-direction: column; gap: 2px;
+    justify-content: center; font-size: 12px; padding: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  .main-action .ic { font-size: 20px; }
+}
+html.is-ipad .tabbar-shell[data-tab] .tabs { width: min(316px, calc(100% - 128px)); margin: 0 0 0 16px; }
+html.is-ipad .float-check { display: none !important; }
+html.is-ipad .main-action {
+  display: flex; position: fixed; right: 16px; z-index: 42;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  width: 88px; height: 62px; flex-direction: column; gap: 2px;
+  justify-content: center; font-size: 12px; padding: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+html.is-ipad .main-action .ic { font-size: 20px; }

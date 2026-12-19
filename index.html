@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6-beta-2612193">
+<link rel="stylesheet" href="style.css?v=0.6-beta-2612195">
 </head>
 <body>
 <header class="topbar">
@@ -62,6 +62,7 @@
     <div class="offline-indicator" id="offlineIndicator" role="status" aria-live="polite" hidden>● オフライン</div>
   </div>
 
+  <button type="button" id="mainActionBtn" class="btn btn-green main-action"><span class="ic" aria-hidden="true">🔄</span><span class="main-action-label">チェック</span></button>
   <button type="button" id="floatCheckBtn" class="btn btn-green float-check" hidden><span class="ic" aria-hidden="true">🔄</span><span class="float-check-label">チェック</span></button>
 
   <main>
@@ -210,7 +211,7 @@
       </section>
 
       <section class="panel">
-        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>通知設定</h2>
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
         <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。</p>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
@@ -285,7 +286,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612193)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612195)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -293,7 +294,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.6-beta-2612193"></script>
+<script src="app.js?v=0.6-beta-2612195"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

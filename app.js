@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612193)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612195)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -69,7 +69,7 @@ const els = {
   subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'),
   derivWarn: $('derivWarn'),
   version: $('gameVersion'), loader: $('loader'), loaderLink: $('loaderLink'),
-  floatCheck: $('floatCheckBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
+  floatCheck: $('floatCheckBtn'), mainAction: $('mainActionBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
   segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'), segBetaLabel: $('segBetaLabel'),
@@ -1040,6 +1040,8 @@ const CHANGELOG = [
     { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
     { build: 2612192, text: '26.4.1のようなパッチバージョンを対象にしたとき、親バージョン（26.4）には対応しているけれどパッチ対応の情報がないMODを、未対応ではなく真ん中のタブに入れるようになりました。あわせて真ん中タブの名前を「対応（ベータ版）」から「備考あり」に変えました（ベータ版のみ対応と親バージョン対応がここに入ります）。MODのバッジには「対応（親バージョン）」など理由が表示されます' },
     { build: 2612193, text: 'アイコンと絵文字を、マイクラ風のドット絵アイコンに変えました（設定の表示設定で絵文字に戻すこともできます。PWAアイコンとファビコンもダイヤのツルハシのドット絵になりました）' },
+    { build: 2612195, text: 'スマホ・iPadのタブバーを左寄せにし、右下にタブごとのメインアクションボタンを追加しました（ホームは残しています）' },
+    { build: 2612194, text: '設定の「通知設定」の名前を「アプリ内通知」に変えました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -1241,6 +1243,7 @@ function setTab(tab) {
   save();
   els.tabbarShell.dataset.tab = tab;
   els.floatCheck.hidden = tab !== 'list'; // フローティングチェックはMOD一覧でのみ表示
+  syncMainAction(tab);
   tabBtns.forEach((b) => {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
@@ -2213,6 +2216,23 @@ els.grid.addEventListener('click', async (e) => {
   }
 });
 els.floatCheck.addEventListener('click', checkAll);
+/* スマホ・iPad右下のメインアクション (MMCと同じ配置。ホームは残す) */
+const MAIN_ACTIONS = {
+  home: { icon: 'refresh', label: 'チェック' },
+  rec: { icon: 'eyes', label: '表示切替' },
+  list: { icon: 'refresh', label: '更新' },
+  settings: { icon: 'plus', label: 'MOD追加' },
+};
+function syncMainAction(tab) {
+  const a = MAIN_ACTIONS[tab] || MAIN_ACTIONS.home;
+  els.mainAction.innerHTML = icon(a.icon) + `<span class="main-action-label">${a.label}</span>`;
+  els.mainAction.classList.toggle('btn-green', tab === 'home' || tab === 'list');
+}
+els.mainAction.addEventListener('click', () => {
+  if (state.tab === 'rec') toggleSubColumn();
+  else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); els.addInput.focus({ preventScroll: true }); }
+  else checkAll();
+});
 
 /* 一括ダウンロード (クライアント側ZIP) */
 els.bundleBtn.addEventListener('click', async () => {
