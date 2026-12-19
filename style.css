@@ -38,8 +38,12 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   letter-spacing: 0.04em;
 }
 
-/* 絵文字アイコン */
+/* ドット絵アイコン */
 .ic { font-size: 16px; line-height: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
+.ic svg { width: 1em; height: 1em; display: block; image-rendering: pixelated; }
+.brand-icon svg { width: 30px; height: 30px; display: block; image-rendering: pixelated; }
+.intro-icon svg { width: 56px; height: 56px; display: block; margin: 0 auto; image-rendering: pixelated; }
+.search-hit-icon svg { width: 1em; height: 1em; display: block; }
 
 /* ---------- ヘッダー ---------- */
 .topbar {
@@ -1367,3 +1371,6 @@ html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area
 .notify-toggle:checked::after { content: '✓'; }
 .notify-toggle:disabled { opacity: 0.45; cursor: default; }
 .notify-toggle:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+
+.icon-style-toggle { display: flex; gap: 8px; }
+.icon-style-toggle .btn.active { background: #5d9c34; color: #fff; }

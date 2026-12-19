@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612192)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612193)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -99,8 +99,52 @@ function esc(s) {
   }[c]));
 }
 function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-const ICON_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','bell':'🔔','arrow-right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','clock':'🕐','compass':'🧭','copy':'📋','crafting':'🛠️','cross':'❌','device':'📱','diamond':'💎','dots':'⋯','download':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','sparkles':'✨','star':'⭐','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','warn':'⚠️','wrench':'🔧'};
-function icon(name, cls) { return `<span class="ic ${cls || ''}" aria-hidden="true">${ICON_EMOJI[name] || '❓'}</span>`; }
+/* ドット絵アイコン (16x16)。絵文字の代わりにインラインSVGで描く */
+const ICON_PALETTE = {"K": "#1b1b1b", "D": "#4a4a4a", "G": "#7f7f7f", "L": "#b8b8b8", "W": "#ffffff", "c": "#237b87", "C": "#38d3dc", "B": "#6ef2f8", "b": "#2b59c3", "N": "#18337a", "y": "#a87516", "Y": "#f5c528", "F": "#fff078", "O": "#e07a16", "o": "#ff9d2e", "t": "#4d3017", "T": "#784c24", "M": "#9c6835", "g": "#1b6e26", "E": "#39c445", "e": "#86f08c", "r": "#8a1c1c", "R": "#d93232", "P": "#ff7575", "v": "#5c2685", "V": "#9b4de0", "p": "#d79eff", "S": "#6d4c32", "s": "#543a24"};
+const ICON_GRIDS = {"pickaxe": "......cccc....../....ccBBBBcc..../...cBCCCCCCCc.../...cCCCc..cCc.../....cc..ttCCc.../.......tMTcCc.../......tMT..cCc../.....tMT....c.../....tMT........./...tMT........../..tMT.........../.tMT............/.tt............./................/................/................", "diamond": "................/......cccc....../....ccBBBBcc..../...cBWWWWBBBc.../..cBWWCCCCCCCc../.cBWCCCCCCCCCc../.cCCCCCCCCCCcc../.cCCCCCCCCCcc.../..cCCCCCCCcc..../...cCCCCCcc...../....cCCCcc....../.....ccc......../................/................/................/................", "box": "................/..tttttttttttt../.tMMMMMMMMMMMMt./.tMTTtMMMMtTTMt./.tTTTTTTTTTTTTt./.tMMMMMMMMMMMMt./.tMTTTTLLTTTTMt./.tMTTTLWWLTTTMt./.tMTTTTLLTTTTMt./.tMMMMMMMMMMMMt./.tMTTTTTTTTTTMt./.tMMMMMMMMMMMMt./.tTTTTTTTTTTTTt./..tttttttttttt../................/................", "home": ".......tt......./......tMMt....../.....tMTTMt...../....tMTTTTMt..../...tMTTWWTTMt.../..tMTTTTTTTTMt../.tMTTTTTTTTTTMt./..tGGGGGGGGGGt../..tGLDDDDDDLGt../..tGLDttttDLGt../..tGLDtTTtDLGt../..tGLDtTYtDLGt../..tGLDtTTtDLGt../..tGGGGGGGGGGt../................/................", "star": "................/.......yy......./......yFYy....../......yYYy....../.....yYYYYy...../.yyyyYWWWWYyyyy./.yFFYYYYYYYYYYy./..yYYYYYYYYYYy../...yYYYYYYYYy.../....yYYYYYYy..../...yYYYyyYYYy.../...yYYy..yYYy.../..yYYy....yYYy../..yyy......yyy../................/................", "sword": "............ccc./...........cBBc./..........cBCBc./.........cBCCc../........cBCCc.../.......cBCCc..../..cc..cBCCc...../..cCccBCCc....../...cCCCCc......./...ctCCCc......./..tMTcCCc......./.tMT..cc......../.tt............./................/................/................", "gear": "................/......KKKK....../..KK..KLLK..KK../.KLLKKKGGKKKLLK./.KLGGGGGGGGGLGK./..KGGKKKKKKGGK../.KKGK......KGKK./.KLGK......KGLK./.KLGK......KGLK./.KKGK......KGKK./..KGGKKKKKKGGK../.KLGGGGGGGGGLGK./.KLLKKKGGKKKLLK./..KK..KLLK..KK../......KKKK....../................", "eyes": "................/................/..KKKK....KKKK../.KWWWWK..KWWWWK./.KWWKKK..KWWKKK./KWWWKKWK.KWWKKWK/KWWWKKKK.KWWKKKK/KWWWWKKK.KWWKKWK/KWWWWWWK.KWWWWWK/.KWWWWK..KWWWWK./..KKKK....KKKK../................/................/................/................/................", "calendar": "................/...KK......KK.../..KRRKKKKKKRRK../.KRRRRRRRRRRRRK./.KRRWRRRRRRWRRK./.KKKKKKKKKKKKKK./.KWWWWWWWWWWWWK./.KWGGWGGWGGWGGK./.KWWWWWWWWWWWWK./.KWGGWRRWGWWGGK./.KWWWWWWWWWWWWK./.KWGGWGGWGGWGGK./.KWWWWWWWWWWWWK./..KKKKKKKKKKKK../................/................", "map": "................/.ttt.tttttt.ttt./tFFttFFFFFFttFFt/tFEtFFEEEEFFtEFt/tFEtFEEBBEEFtEFt/tFFtFFBBBBFFtFFt/tFFtFFFFFFtttFFt/tFFtttFFFFtTTFFt/tFFtTTFFFFtTTFFt/tFFFFFFFFFFRFFt./tFFFEFFFFFRRRFFt/tFFEEEFFFFFRFFFt/tFFFFFFFFFFFFFFt/.ttt.tttttt.ttt./................/................", "refresh": "................/.....ggggg....../...ggEEEEEgg..../..gEEgggggEEg.../.gEEg.....gEEggg/.gEg.......gEEEg/...........gEEg./.gEg.......ggg../.gEEg.........../gggEEg.....gEg../gEEEg.....gEEg../.gEEggggggEEg.../..ggEEEEEggg..../....ggggg......./................/................", "shield": "................/..KKKKKKKKKKKK../.KLLLLLLLLLLLLK./.KLGGGGGGGGGGLK./.KLGEEEEEEEGGLK./.KLGEeeEEEEGGLK./.KLGEEEEEEEGGLK./.KLGEEEEEEEGGLK./..KLGEEEEEGGLK../..KLGEEEEEGGLK../...KLGEEEGGLK.../....KLGEGGLK..../.....KLGGLK...../......KKKK....../................/................", "potion": "................/......TTTT....../.....tMMMMt...../......KKKK....../......KWWK....../......KWWK....../.....KWWWWK...../....KWVVVVWK..../...KWVpVVVVWK.../..KWVppVVVVVWK../..KWVVVVVVVVWK../..KWVVvVVvVVWK../...KWvvvvvvWK.../....KKKKKKKK..../................/................", "cross": "................/..rr........rr../.rPRr......rRPr./.rRPRr....rRPRr./..rRPRr..rRPRr../...rRPRrrRPRr.../....rRPRRPRr..../.....rRRRRr...../....rRRrrRRr..../...rRRr..rRRr.../..rRRr....rRRr../.rRRr......rRRr./.rrr........rrr./................/................/................", "check": "................/.............gg./............geEg/...........geEEg/..........geEEg./.........geEEg../.gg.....geEEg.../gEEg...geEEg..../gEEEg.geEEg...../.gEEEgeEEg....../..gEEEEEg......./...gEEEg......../....ggg........./................/................/................", "info": "................/.....NNNNNN...../...NNbbbbbbNN.../..NbbbWWWWbbbN../..NbbbWWWWbbbN../.NbbbbbbbbbbbbN./.NbbbbWWWWbbbbN./.NbbbbWWWWbbbbN./.NbbbbWWWWbbbbN./.NbbbbWWWWbbbbN./..NbbbWWWWbbbN../..NbbbWWWWbbbN../...NNbbbbbbNN.../.....NNNNNN...../................/................", "sparkles": "................/.......y......../......yFy......./....yyFFyyy...../.....yFYYy....../......yYy...y.../..y....y...yFy../.yFy......yFYYy./..y........yFy../......y.....y.../.....yFy......../....yFYYy......./.....yFy......../......y........./................/................", "book": "................/..TTTTTTTTTTTT../.tMMWWWWWWWWMMt./.tMWWWGGGGWWWMt./.tMWWWWWWWWWWMt./.tMWWWGGGGWWWMt./.tMWWWWWWWWWWMt./.tMWWWGGGGWWWMt./.tMWWWWWWWWWWMt./.tMWWWWWWWWWWMt./.tMMWWWWWWWWMMt./.tMTTTTTTTTTTMt./..tMYYYYYYYYMt../...tttttttttt.../................/................", "party": "................/........R..Y..../.....C..r.y...../........b..E..../....y...C......./...yYy.....P..../..yFYYy...p...../..yYFFYy......../.yYYFFYYy..O..../.yYFFFFYy......./yYFFFFFFYy....../yYYYYYYYYy....../yyyyyyyyyy....../................/................/................", "arrow_left": "................/................/.......KK......./......KLLK....../.....KLLLK....../....KLLLLKKKKKK./...KLLLLLLLLLLLK/..KLLLLWWWWLLLLK/...KLLLLLLLLLLLK/....KLLLLKKKKKK./.....KLLLK....../......KLLK....../.......KK......./................/................/................", "arrow_right": "................/................/.......KK......./......KLLK....../......KLLLK...../.KKKKKKLLLLK..../KLLLLLLLLLLLK.../KLLLLWWWWLLLLK../KLLLLLLLLLLLK.../.KKKKKKLLLLK..../......KLLLK...../......KLLK....../.......KK......./................/................/................", "tools": "................/..GG.......tt.../.GLLG.....tMMt../.GLLG....tMTTt../..GGLG..tMTTt.../...GGLGtMTTt..../....GGLMMTt...../.....tMMGG....../....tMTTGG....../...tMTTGGGLG..../..tMTTt..GGLG.../..ttt.....GLLG../...........GG.../................/................/................", "tag": "................/.......KKKKKK.../......KLLLLLLK../.....KLLWKKLLK../....KLLLLKKLLK../...KLLLLLLLLLK../..KLLLLLLLLLK.../.KLLDDDDLLLK..../.KLLLLLLLLK...../..KLLDDLLK....../...KLLLLK......./....KLLK......../.....KK........./................/................/................", "wrench": "................/..........GGGG../.........GLLLLG./........GLLG..G./........GLLG..../.......GLLGG..../......GLLGLLG.../.....GLLGGGG..../....GLLG......../...GLLG........./..GLLG........../.GLLG.........../.GGG............/................/................/................", "plus": "................/......gggg....../......gEEg....../......gEEg....../......gEEg....../......gEEg....../.ggggggEEgggggg./.gEEEEEEEEEEEEg./.gEEEEEEEEEEEEg./.ggggggEEgggggg./......gEEg....../......gEEg....../......gEEg....../......gggg....../................/................", "arrow_down": "................/......cccc....../......cCCc....../......cCCc....../......cCCc....../......cCCc....../..cccccCCccccc../..cCCCCCCCCCCc../...cCCCCCCCCc.../....cCCCCCCc..../.....cCCCCc...../......cCCc....../.......cc......./................/................/................", "arrow_up": "................/.......yy......./......yYYy....../.....yYYYYy...../....yYYYYYYy..../...yYYYYYYYYy.../..yyyyyYYyyyyy../......yYYy....../......yYYy....../......yYYy....../......yYYy....../......yYYy....../......yyyy....../................/................/................", "hammer": "................/....GGGGGGG...../...GLLLLLLLG..../...GDDDDDDDG..../....GGtMTGG...../......tMT......./......tMT......./......tMT......./......tMT......./......tMT......./......tMT......./......tMT......./......ttt......./................/................/................", "clipboard": "................/.....KKKKKK...../..tttKLLLLKttt../.tMMMKLLLLKMMMt./.tMWWWKKKKWWWMt./.tMWGGGGGGGGWMt./.tMWWWWWWWWWWMt./.tMWGGGGGGGGWMt./.tMWWWWWWWWWWMt./.tMWGGGGGGGGWMt./.tMWWWWWWWWWWMt./.tMWWWWWWWWWWMt./.tMMMMMMMMMMMMt./..tttttttttttt../................/................", "folder": "................/..yyyyy........./.yYYYYYy......../.yYYYYYYyyyyyyy./.yYYYYYYYYYYYYy./.yFFFFFFFFFFFYy./.yYYYYYYYYYYYYy./.yYYYYYYYYYYYYy./.yYYYYYYYYYYYYy./.yYYYYYYYYYYYYy./.yYYYYYYYYYYYYy./.yyyyyyyyyyyyyy./................/................/................/................", "bell": "................/.......yy......./......yYYy....../.....yYFFYy...../....yYYFFYYy..../....yYYYYYYy..../....yYYYYYYy..../...yYYYYYYYYy.../..yYYYYYYYYYYy../..yyyyyyyyyyyy../......yDDy....../.......yy......./................/................/................/................", "dividers": "................/..rrr.gggg.bbb../.rRPrgEEegbBBb../.rRRRRRGGbbbbbb./.tMMMMMMMMMMMMt./.tMTTWWMMMMTTMt./.tMTTTTTTTTTTMt./.tMMMMMMMMMMMMt./.tMTTTTTTTTTTMt./.tMMMMMMMMMMMMt./.tMTTTTTTTTTTMt./..tttttttttttt../................/................/................/................", "moon": "................/......yyyyy...../....yyYYYYy...../...yYYYYYy....../..yYYYYYy......./..yYYYYy......../..yYYYYy......../..yYYYYy......../..yYYYYYy......./...yYYYYYyy...../....yYYYYYYyy.../.....yyYYYYYy.../.......yyyyy..../................/................/................", "sun": ".......yy......./..y....yy....y../...y..yyyy..y.../.....yYYYYy...../....yYFFFFYy..../...yYFFFFFFYy.../yy.yYFFFFFFYy.yy/yy.yYFFFFFFYy.yy/...yYFFFFFFYy.../....yYFFFFYy..../.....yYYYYy...../...y..yyyy..y.../..y....yy....y../.......yy......./................/................", "phone": "................/....KKKKKKKK..../...KGGGGGGGGK.../...KGBBBBBBGK.../...KGBWWWWBGK.../...KGBBBBBBGK.../...KGBBBBBBGK.../...KGBBBBBBGK.../...KGBBBBBBGK.../...KGBBBBBBGK.../...KGGGGGGGGK.../...KGGGWWGGGK.../....KKKKKKKK..../................/................/................", "link": "................/........KKKKK.../.......KLLLLLK../......KLLKKKLLK./......KLLK.KLLK./.....KLLK..KLLK./..KKKLLK..KLLK../.KLLLLK..KLLKK../.KLLKK..KLLK..../.KLLK..KLLK...../.KLLKKKLLK....../..KLLLLLK......./...KKKKK......../................/................/................", "shuffle": "................/...........cc.../..cc......cCCc../.cCCcc...cCCCCc./.cCCCCcccCCCccc./..cccCCCCCcc..../.....cCCCc....../....ccCCCcc...../..cccCCCCCcc..../.cCCCCcccCCCccc./.cCCcc...cCCCCc./..cc......cCCc../...........cc.../................/................/................", "status_dot": "................/................/................/......KKKK....../....KKDDDDKK..../...KDDGGGGDDK.../...KDGLLLLGDK.../...KDGLLLLGDK.../...KDDGGGGDDK.../....KKDDDDKK..../......KKKK....../................/................/................/................/................"};
+const ICON_ALIAS = {anvil:'hammer','arrow-left':'arrow_left','arrow-right':'arrow_right',branch:'shuffle',chest:'box',clock:'status_dot',compass:'map',copy:'clipboard',crafting:'tools',device:'phone',edit:'hammer',enderpearl:'diamond',eye:'eyes',layers:'dividers',list:'clipboard',package:'box',redstone:'status_dot',search:'eyes',trash:'cross',warn:'info'};
+const EMOJI_ICON = {'⛏️':'pickaxe','💎':'diamond','📦':'box','🏠':'home','⭐':'star','⚔️':'sword','⚙️':'gear','👀':'eyes','📅':'calendar','🗺️':'map','🔄':'refresh','🛡️':'shield','🧪':'potion','❌':'cross','✅':'check','ℹ️':'info','✨':'sparkles','📖':'book','🎉':'party','⬅️':'arrow_left','➡️':'arrow_right','🛠️':'tools','🏷️':'tag','🔧':'wrench','➕':'plus','⬇️':'arrow_down','⬆️':'arrow_up','🔨':'hammer','📋':'clipboard','📁':'folder','🔔':'bell','🗂️':'dividers','🌙':'moon','☀️':'sun','📱':'phone','🔗':'link','🔀':'shuffle','●':'status_dot'};
+const NAME_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow_left':'⬅️','bell':'🔔','arrow-right':'➡️','arrow_right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','box':'📦','clock':'🕐','compass':'🧭','copy':'📋','clipboard':'📋','crafting':'🛠️','tools':'🛠️','cross':'❌','device':'📱','phone':'📱','diamond':'💎','download':'⬇️','arrow_down':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','eyes':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','dividers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','party':'🎉','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','shuffle':'🔀','sparkles':'✨','star':'⭐','status_dot':'●','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','arrow_up':'⬆️','warn':'⚠️','wrench':'🔧','hammer':'🔨'};
+let iconStyle = 'pixel'; // 'pixel' (ドット絵) | 'emoji' (絵文字)。設定で切り替え、state.iconStyleに保存
+const iconSvgCache = {};
+function pixelIconSvg(name) {
+  const key = ICON_ALIAS[name] || name;
+  if (iconSvgCache[key]) return iconSvgCache[key];
+  const grid = ICON_GRIDS[key];
+  if (!grid) return '';
+  let rects = '';
+  grid.split('/').forEach((row, y) => {
+    let x = 0;
+    while (x < 16) {
+      const color = ICON_PALETTE[row[x]];
+      if (!color) { x++; continue; }
+      let w = 1;
+      while (x + w < 16 && ICON_PALETTE[row[x + w]] === color) w++;
+      rects += `<rect x="${x}" y="${y}" width="${w}" height="1" fill="${color}"/>`;
+      x += w;
+    }
+  });
+  const svg = `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false">${rects}</svg>`;
+  iconSvgCache[key] = svg;
+  return svg;
+}
+function icon(name, cls) {
+  if (name === 'dots') return `<span class="ic ${cls || ''}" aria-hidden="true">⋯</span>`;
+  if (iconStyle === 'emoji') return `<span class="ic ${cls || ''}" aria-hidden="true">${NAME_EMOJI[name] || '❓'}</span>`;
+  return `<span class="ic ${cls || ''}" aria-hidden="true">${pixelIconSvg(name)}</span>`;
+}
+function iconGlyph(name) { return iconStyle === 'emoji' ? (NAME_EMOJI[name] || '❓') : pixelIconSvg(name); }
+/* 静的HTMLに書かれた絵文字アイコンをドット絵に差し替える */
+function hydrateStaticIcons() {
+  document.querySelectorAll('.ic, .brand-icon').forEach((el) => {
+    if (!el.dataset.iconName) {
+      const name = EMOJI_ICON[el.textContent.trim()];
+      if (!name) return;
+      el.dataset.iconName = name;
+    }
+    el.innerHTML = iconGlyph(el.dataset.iconName);
+  });
+}
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -120,6 +164,7 @@ function defaultState() {
     results: { target: '', checkedAt: null, bySlug: {} }, // 前回チェック結果 (localStorageに保存して次回も表示)
     tab: 'home', segment: 'unsupported', recView: 'today',
     theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
+    iconStyle: 'pixel', // 'pixel' (ドット絵) | 'emoji' (絵文字)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -131,6 +176,7 @@ function normalizeState(v) {
   // state.version / state.loader は「現在の対象」の鏡。プリセット未選択時の既定値も兼ねる
   s.version = typeof s.version === 'string' ? s.version : '';
   if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
+  if (s.iconStyle !== 'emoji') s.iconStyle = 'pixel';
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -192,6 +238,7 @@ function loadState() {
   return normalizeState(defaultState());
 }
 let state = loadState();
+iconStyle = state.iconStyle;
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch { /* 保存失敗で画面を落とさない */ } }
 
 function activePreset() { return state.presets.find((p) => p.id === state.activeId) || null; }
@@ -719,11 +766,11 @@ async function checkAll() {
       const names = newlySupportedSlugs(prevClass, nextClass)
         .filter(modNotifyEnabled)
         .map((slug) => esc(labelOf(slug) + supportNotifySuffix(resultFor(slug))));
-      if (names.length) lines.push(`🎉 ${names.join('、')} が対応しました！`);
+      if (names.length) lines.push(`${icon('party')} ${names.join('、')} が対応しました！`);
     }
     if (state.notify.updated) {
       for (const slug of updatedVersionSlugs(prevClass, prevVersion, nextClass).filter(modNotifyEnabled)) {
-        lines.push(`🔄 ${esc(labelOf(slug))} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
+        lines.push(`${icon('refresh')} ${esc(labelOf(slug))} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
       }
     }
     showModUpdateToast(lines);
@@ -992,6 +1039,7 @@ const CHANGELOG = [
     { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
     { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
     { build: 2612192, text: '26.4.1のようなパッチバージョンを対象にしたとき、親バージョン（26.4）には対応しているけれどパッチ対応の情報がないMODを、未対応ではなく真ん中のタブに入れるようになりました。あわせて真ん中タブの名前を「対応（ベータ版）」から「備考あり」に変えました（ベータ版のみ対応と親バージョン対応がここに入ります）。MODのバッジには「対応（親バージョン）」など理由が表示されます' },
+    { build: 2612193, text: 'アイコンと絵文字を、マイクラ風のドット絵アイコンに変えました（設定の表示設定で絵文字に戻すこともできます。PWAアイコンとファビコンもダイヤのツルハシのドット絵になりました）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -1074,7 +1122,7 @@ function markIntroSeen() {
 function openIntro() {
   const ov = openOverlay(`
     <div class="intro-head">
-      <div class="intro-icon" aria-hidden="true">⛏️</div>
+      <div class="intro-icon" aria-hidden="true">${iconGlyph('pickaxe')}</div>
       <h3 class="intro-title">MineModWatch</h3>
       <p class="intro-lead">Minecraft MODの対応状況を、Modrinthでチェック</p>
       <p class="intro-desc">使いたいMODが、選んだMinecraftバージョン＋ローダーに対応しているかをまとめて確認できるツールです。アップデートのたびにMODが揃ったか、ひと目で分かります。</p>
@@ -1170,15 +1218,15 @@ const pcQuery = window.matchMedia('(min-width: 820px)');
 const isPcLayout = () => !IS_IPAD && pcQuery.matches;
 const tabBtns = [...document.querySelectorAll('.tab-btn')];
 const recTabBtn = tabBtns.find((b) => b.dataset.tab === 'rec');
-/* メインタブのおすすめ表示は選択中のサブタブに合わせる (アイコンもサブタブと同じ絵文字) */
+/* メインタブのおすすめ表示は選択中のサブタブに合わせる (アイコンもサブタブと同じドット絵) */
 const REC_TAB_LABELS = {
-  today: { icon: '⭐', label: '今日のおすすめ' },
-  later: { icon: '👀', label: 'あとで見る' },
-  past: { icon: '📅', label: '過去のおすすめ' },
+  today: { icon: 'star', label: '今日のおすすめ' },
+  later: { icon: 'eyes', label: 'あとで見る' },
+  past: { icon: 'calendar', label: '過去のおすすめ' },
 };
 function syncRecTabLabel() {
   const cur = REC_TAB_LABELS[state.recView] || REC_TAB_LABELS.today;
-  $('recTabIcon').textContent = cur.icon;
+  $('recTabIcon').innerHTML = iconGlyph(cur.icon);
   $('recTabLabel').textContent = cur.label;
   recTabBtn.title = `${cur.label}（再クリックでサブタブ開閉）`;
   recTabBtn.setAttribute('aria-label', cur.label);
@@ -2597,9 +2645,9 @@ function renderAddCandidates(hits) {
   els.searchResults.innerHTML = hits.map((h) => {
     const exists = added.has(h.slug);
     return `<button type="button" class="btn search-hit" data-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
-      ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : '<span class="search-hit-icon" aria-hidden="true">📦</span>'}
-      <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ⬇️ ${formatDownloads(h.downloads)}</span></span>
-      <span class="search-hit-action">${exists ? '追加済み' : '➕ 追加'}</span>
+      ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
+      <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span></span>
+      <span class="search-hit-action">${exists ? '追加済み' : `${icon('plus')} 追加`}</span>
     </button>`;
   }).join('');
   els.searchResults.querySelectorAll('[data-add]').forEach((b) => {
@@ -3420,6 +3468,30 @@ if (darkSchemeQuery) {
   else if (darkSchemeQuery.addListener) darkSchemeQuery.addListener(onSchemeChange);
 }
 applyTheme();
+/* アイコン表示 (ドット絵 / 絵文字) の切り替え */
+function applyIconStyle() {
+  iconStyle = state.iconStyle === 'emoji' ? 'emoji' : 'pixel';
+  document.querySelectorAll('[data-icon-style]').forEach((btn) => {
+    const active = btn.dataset.iconStyle === iconStyle;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  hydrateStaticIcons();
+  syncRecTabLabel();
+  applyTheme();
+  for (const fn of [renderHome, renderList, renderSettings]) {
+    try { fn(); } catch (err) { console.error(err); }
+  }
+}
+document.querySelectorAll('[data-icon-style]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (state.iconStyle === btn.dataset.iconStyle) return;
+    state.iconStyle = btn.dataset.iconStyle;
+    save();
+    applyIconStyle();
+  });
+});
+applyIconStyle();
 const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
@@ -3483,7 +3555,7 @@ function showUpdateBanner(worker) {
   const banner = document.createElement('div');
   banner.className = 'update-banner';
   banner.setAttribute('role', 'status');
-  banner.innerHTML = `<span class="update-banner-text"><span class="ic" aria-hidden="true">✨</span>アプリの新しいバージョンがあります</span>`
+  banner.innerHTML = `<span class="update-banner-text">${icon('sparkles')}アプリの新しいバージョンがあります</span>`
     + `<button type="button" class="btn btn-green btn-small update-banner-btn">最新版に更新</button>`
     + `<button type="button" class="update-banner-close" aria-label="閉じる">✕</button>`;
   document.body.appendChild(banner);
@@ -3576,6 +3648,7 @@ async function init() {
     if (els.importSection) els.importSection.innerHTML = `${icon('folder')} .jarファイルから取り込む`;
     if (els.importNote) els.importNote.textContent = '.jar ファイルを選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。';
   }
+  hydrateStaticIcons();
   // 静的HTML側の装飾アイコンも読み上げ対象から外す
   document.querySelectorAll('svg.ic, svg.brand-icon').forEach((svg) => {
     svg.setAttribute('aria-hidden', 'true');
