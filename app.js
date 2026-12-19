@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:26121911)';
+const VERSION_LABEL = 'v0.6 (β) (build:26121912)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1052,6 +1052,7 @@ const CHANGELOG = [
     { build: 2612199, text: '設定項目の名前を「タブ切り替えのガラス風エフェクト」に変えました' },
     { build: 26121910, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
     { build: 26121911, text: 'プリセットのMinecraftバージョンが最新版の1つ前のとき、起動時に「最新版が公開されました。バージョンを上げますか？」と聞くようになりました（「あとで」を選ぶと同じ版では再表示しません）' },
+    { build: 26121912, text: '最新版に更新した直後の初回起動で「アプリの新しいバージョンがあります」と出てしまうことがあったのを直しました（すでに最新版を開いているときは表示しません）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -3597,7 +3598,21 @@ function reloadForUpdate() {
   swReloading = true;
   location.reload();
 }
-function showUpdateBanner(worker) {
+function workerBuild(worker) {
+  return new Promise((resolve) => {
+    if (!worker || !window.MessageChannel) { resolve(null); return; }
+    const channel = new MessageChannel();
+    const timer = setTimeout(() => resolve(null), 600);
+    channel.port1.onmessage = (e) => { clearTimeout(timer); resolve(e.data && e.data.build); };
+    try { worker.postMessage({ type: 'GET_BUILD' }, [channel.port2]); }
+    catch { clearTimeout(timer); resolve(null); }
+  });
+}
+async function showUpdateBanner(worker) {
+  if (document.querySelector('.update-banner')) return;
+  // すでに最新版の画面を開いている (HTMLネットワーク優先で先に最新化された) 場合は出さない
+  const build = await workerBuild(worker);
+  if (build && CURRENT_BUILD && build <= CURRENT_BUILD) return;
   if (document.querySelector('.update-banner')) return;
   const banner = document.createElement('div');
   banner.className = 'update-banner';
