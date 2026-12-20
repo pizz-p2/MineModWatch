@@ -1400,15 +1400,17 @@ html.is-ipad .main-action {
 }
 html.is-ipad .main-action .ic { font-size: 20px; }
 
-/* Liquid Glass風: ドラッグ中だけピルが浮き上がって半透明ガラスになる */
+/* マイクラの板ガラス風: ドラッグ中だけピルが浮き上がって、ほぼ透明で白い縁取りと斜めの筋が入った板ガラスになる */
 html.glass-pill .tab-pill.is-dragging .pill-stone {
   transform: scale(1.1) translateY(-1px);
-  background: linear-gradient(135deg, rgba(255,255,255,0.32), rgba(255,255,255,0.10) 45%, rgba(255,255,255,0.18));
-  -webkit-backdrop-filter: blur(10px) saturate(1.8) brightness(1.08);
-  backdrop-filter: blur(10px) saturate(1.8) brightness(1.08);
-  border-color: rgba(255,255,255,0.75) rgba(255,255,255,0.30) rgba(255,255,255,0.18) rgba(255,255,255,0.55);
-  border-radius: 18px;
-  box-shadow: 0 14px 30px rgba(0,0,0,0.42), 0 3px 8px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.75), inset 1px 0 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.16), inset 0 0 12px rgba(255,255,255,0.14);
+  background:
+    linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.55) 40%, rgba(255,255,255,0.55) 46%, transparent 46%, transparent 54%, rgba(255,255,255,0.35) 54%, rgba(255,255,255,0.35) 58%, transparent 58%) left top / 52% 62% no-repeat,
+    linear-gradient(115deg, transparent 52%, rgba(255,255,255,0.40) 52%, rgba(255,255,255,0.40) 58%, transparent 58%) right bottom / 52% 62% no-repeat,
+    rgba(190,225,235,0.14);
+  -webkit-backdrop-filter: blur(2px) brightness(1.12) saturate(1.1);
+  backdrop-filter: blur(2px) brightness(1.12) saturate(1.1);
+  border-color: rgba(235,248,252,0.95);
+  box-shadow: 0 14px 30px rgba(0,0,0,0.42), 0 3px 8px rgba(0,0,0,0.28), inset 0 0 0 2px rgba(175,215,228,0.45);
 }
 
 /* タップ切り替え: 移動の真ん中あたりで一番浮き上がる */
@@ -1417,12 +1419,14 @@ html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-b
   0%, 100% { transform: scale(1) translateY(0); border-radius: 0; }
   45% {
     transform: scale(1.14) translateY(-2px);
-    background: linear-gradient(135deg, rgba(255,255,255,0.32), rgba(255,255,255,0.10) 45%, rgba(255,255,255,0.18));
-    -webkit-backdrop-filter: blur(10px) saturate(1.8) brightness(1.08);
-    backdrop-filter: blur(10px) saturate(1.8) brightness(1.08);
-    border-color: rgba(255,255,255,0.75) rgba(255,255,255,0.30) rgba(255,255,255,0.18) rgba(255,255,255,0.55);
-    border-radius: 18px;
-    box-shadow: 0 16px 34px rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.75), inset 1px 0 0 rgba(255,255,255,0.35), inset 0 -1px 0 rgba(255,255,255,0.16), inset 0 0 12px rgba(255,255,255,0.14);
+    background:
+      linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.55) 40%, rgba(255,255,255,0.55) 46%, transparent 46%, transparent 54%, rgba(255,255,255,0.35) 54%, rgba(255,255,255,0.35) 58%, transparent 58%) left top / 52% 62% no-repeat,
+      linear-gradient(115deg, transparent 52%, rgba(255,255,255,0.40) 52%, rgba(255,255,255,0.40) 58%, transparent 58%) right bottom / 52% 62% no-repeat,
+      rgba(190,225,235,0.14);
+    -webkit-backdrop-filter: blur(2px) brightness(1.12) saturate(1.1);
+    backdrop-filter: blur(2px) brightness(1.12) saturate(1.1);
+    border-color: rgba(235,248,252,0.95);
+    box-shadow: 0 16px 34px rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.30), inset 0 0 0 2px rgba(175,215,228,0.45);
   }
 }
 
