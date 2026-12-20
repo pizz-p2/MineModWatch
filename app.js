@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612203)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612205)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1056,6 +1056,8 @@ const CHANGELOG = [
     { build: 2612201, text: '設定の「タブ切り替えのガラス風エフェクト」に説明文を追加しました' },
     { build: 2612202, text: 'ガラス風エフェクトがオフのときは、タブバーのスライド切り替えも無効になるようになりました（タップでの切り替えのみ）' },
     { build: 2612203, text: 'ガラス風エフェクトがオンのときは、タップでタブを切り替えたときもピルが一瞬浮き上がるようになりました' },
+    { build: 2612204, text: 'タップ切り替え時の浮き上がりが、移動の真ん中あたりで一番大きくなるよう調整しました' },
+    { build: 2612205, text: 'ガラス風エフェクトをブラッシュアップしました（屈折っぽい縁の光・影の浮遊感・滑らかな動き）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -1403,7 +1405,7 @@ async function handleTabTap(tab) {
       els.tabPill.classList.remove('pill-pop');
       void els.tabPill.offsetWidth;
       els.tabPill.classList.add('pill-pop');
-      setTimeout(() => els.tabPill.classList.remove('pill-pop'), 380);
+      setTimeout(() => els.tabPill.classList.remove('pill-pop'), 520);
     }
     return;
   }
