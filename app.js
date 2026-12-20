@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612206)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612207)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1059,6 +1059,7 @@ const CHANGELOG = [
     { build: 2612204, text: 'タップ切り替え時の浮き上がりが、移動の真ん中あたりで一番大きくなるよう調整しました' },
     { build: 2612205, text: 'ガラス風エフェクトをブラッシュアップしました（屈折っぽい縁の光・影の浮遊感・滑らかな動き）' },
     { build: 2612206, text: 'ガラス風エフェクトの見た目を、マイクラの板ガラスに近づけました（ほぼ透明で白い縁取りと斜めの筋入り）' },
+    { build: 2612207, text: '板ガラス風の見た目をドット絵にしました（階段状の斜めの筋とピクセルの縁取り）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
