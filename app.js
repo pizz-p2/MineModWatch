@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612209)';
+const VERSION_LABEL = 'v0.6 (β) (build:26122010)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1062,6 +1062,7 @@ const CHANGELOG = [
     { build: 2612207, text: '板ガラス風の見た目をドット絵にしました（階段状の斜めの筋とピクセルの縁取り）' },
     { build: 2612208, text: 'アイコン表示の既定を絵文字にしました（設定の「ドット絵アイコン表示(ベータ)」スイッチをオンにするとドット絵になります）' },
     { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
+    { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -3542,6 +3543,8 @@ applyIconStyle();
 function applyGlassPill() {
   document.documentElement.classList.toggle('glass-pill', state.glassPill !== false);
   document.querySelectorAll('[data-glass-switch]').forEach((sw) => { sw.checked = state.glassPill !== false; });
+  const glassNote = $('glassNote');
+  if (glassNote) glassNote.textContent = 'タブの切り替えで、iOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示' + (state.glassPill !== false ? 'します' : 'しません');
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   sw.addEventListener('change', () => {
