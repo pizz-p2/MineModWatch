@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:26121912)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612203)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1053,6 +1053,9 @@ const CHANGELOG = [
     { build: 26121910, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
     { build: 26121911, text: 'プリセットのMinecraftバージョンが最新版の1つ前のとき、起動時に「最新版が公開されました。バージョンを上げますか？」と聞くようになりました（「あとで」を選ぶと同じ版では再表示しません）' },
     { build: 26121912, text: '最新版に更新した直後の初回起動で「アプリの新しいバージョンがあります」と出てしまうことがあったのを直しました（すでに最新版を開いているときは表示しません）' },
+    { build: 2612201, text: '設定の「タブ切り替えのガラス風エフェクト」に説明文を追加しました' },
+    { build: 2612202, text: 'ガラス風エフェクトがオフのときは、タブバーのスライド切り替えも無効になるようになりました（タップでの切り替えのみ）' },
+    { build: 2612203, text: 'ガラス風エフェクトがオンのときは、タップでタブを切り替えたときもピルが一瞬浮き上がるようになりました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -1393,7 +1396,17 @@ let suppressSubClickUntil = 0;
    影響で click がボタンに届かないことがあるため、pointerup 時点の
    移動量でタップを判定してここで切り替える (click はキーボード操作用)。 */
 async function handleTabTap(tab) {
-  if (tab !== state.tab) { setTab(tab); return; }
+  if (tab !== state.tab) {
+    setTab(tab);
+    if (state.glassPill !== false) {
+      // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風)
+      els.tabPill.classList.remove('pill-pop');
+      void els.tabPill.offsetWidth;
+      els.tabPill.classList.add('pill-pop');
+      setTimeout(() => els.tabPill.classList.remove('pill-pop'), 380);
+    }
+    return;
+  }
   if (tab === 'rec') {
     // 再タップで縦サブタブ列を表示 / 非表示 (勝手に循環切り替えしない)
     toggleSubColumn();
@@ -1565,6 +1578,7 @@ els.tabNav.addEventListener('pointermove', (e) => {
   const dx = e.clientX - drag.startX;
   const dy = e.clientY - drag.startY;
   if (!drag.active) {
+    if (state.glassPill === false) return; // ガラス風オフ時はスライド切り替えも無効 (タップのみ)
     if (Math.hypot(dx, dy) < 7) return;
     if (drag.pc && drag.btn.dataset.tab === 'settings') return; // PCの設定はドラッグ不可
     drag.active = true;
@@ -1608,7 +1622,7 @@ function endDrag(e, cancelled) {
     // 離した位置が押したタブと違う場合は、離した側のタブを優先する。
     const releasedBtn = e.target && e.target.closest ? e.target.closest('.tab-btn') : null;
     suppressClickUntil = Date.now() + 600;
-    handleTabTap((releasedBtn || btn).dataset.tab);
+    handleTabTap(state.glassPill === false ? btn.dataset.tab : (releasedBtn || btn).dataset.tab);
     return;
   }
   suppressClickUntil = Date.now() + 400;
