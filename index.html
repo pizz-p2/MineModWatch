@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6-beta-2612207">
+<link rel="stylesheet" href="style.css?v=0.6-beta-2612209">
 </head>
 <body>
 <header class="topbar">
@@ -263,19 +263,13 @@
           </div>
         </div>
         <div class="setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>アイコン表示</span>
-          <div class="icon-style-toggle" role="group" aria-label="アイコン表示">
-            <button type="button" class="btn btn-small" data-icon-style="pixel" aria-pressed="true">ドット絵(β)</button>
-            <button type="button" class="btn btn-small" data-icon-style="emoji" aria-pressed="false">絵文字</button>
-          </div>
+          <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示(ベータ)</span>
+          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン">
         </div>
         <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
         <div class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
-          <div class="icon-style-toggle" role="group" aria-label="タブ切り替えのガラス風エフェクト">
-            <button type="button" class="btn btn-small" data-glass-pill="on" aria-pressed="true">オン</button>
-            <button type="button" class="btn btn-small" data-glass-pill="off" aria-pressed="false">オフ</button>
-          </div>
+          <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
         </div>
         <p class="note">オンにするとLiquid Glassのタブバーのようなエフェクトが有効になります。どちらにしても動作速度にほとんど影響ありません。</p>
       </section>
@@ -294,7 +288,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612207)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612209)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -302,7 +296,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.6-beta-2612207"></script>
+<script src="app.js?v=0.6-beta-2612209"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

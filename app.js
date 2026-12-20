@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612207)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612209)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -105,7 +105,7 @@ const ICON_GRIDS = {"pickaxe": "......cccc....../....ccBBBBcc..../...cBCCCCCCCc.
 const ICON_ALIAS = {anvil:'hammer','arrow-left':'arrow_left','arrow-right':'arrow_right',branch:'shuffle',chest:'box',clock:'status_dot',compass:'map',copy:'clipboard',crafting:'tools',device:'phone',edit:'hammer',enderpearl:'diamond',eye:'eyes',layers:'dividers',list:'clipboard',package:'box',redstone:'status_dot',search:'eyes',trash:'cross',warn:'info'};
 const EMOJI_ICON = {'⛏️':'pickaxe','💎':'diamond','📦':'box','🏠':'home','⭐':'star','⚔️':'sword','⚙️':'gear','👀':'eyes','📅':'calendar','🗺️':'map','🔄':'refresh','🛡️':'shield','🧪':'potion','❌':'cross','✅':'check','ℹ️':'info','✨':'sparkles','📖':'book','🎉':'party','⬅️':'arrow_left','➡️':'arrow_right','🛠️':'tools','🏷️':'tag','🔧':'wrench','➕':'plus','⬇️':'arrow_down','⬆️':'arrow_up','🔨':'hammer','📋':'clipboard','📁':'folder','🔔':'bell','🗂️':'dividers','🌙':'moon','☀️':'sun','📱':'phone','🔗':'link','🔀':'shuffle','●':'status_dot'};
 const NAME_EMOJI = {'anvil':'🔨','arrow-left':'⬅️','arrow_left':'⬅️','bell':'🔔','arrow-right':'➡️','arrow_right':'➡️','book':'📖','branch':'🔀','calendar':'📅','check':'✅','chest':'📦','box':'📦','clock':'🕐','compass':'🧭','copy':'📋','clipboard':'📋','crafting':'🛠️','tools':'🛠️','cross':'❌','device':'📱','phone':'📱','diamond':'💎','download':'⬇️','arrow_down':'⬇️','edit':'✏️','enderpearl':'🔮','eye':'👀','eyes':'👀','folder':'📁','gear':'⚙️','home':'🏠','info':'ℹ️','layers':'🗂️','dividers':'🗂️','link':'🔗','list':'📋','map':'🗺️','moon':'🌙','package':'📦','party':'🎉','pickaxe':'⛏️','plus':'➕','potion':'🧪','redstone':'🔴','refresh':'🔄','search':'🔍','shield':'🛡️','shuffle':'🔀','sparkles':'✨','star':'⭐','status_dot':'●','sun':'☀️','sword':'⚔️','tag':'🏷️','trash':'❌','upload':'⬆️','arrow_up':'⬆️','warn':'⚠️','wrench':'🔧','hammer':'🔨'};
-let iconStyle = 'pixel'; // 'pixel' (ドット絵) | 'emoji' (絵文字)。設定で切り替え、state.iconStyleに保存
+let iconStyle = 'emoji'; // 'pixel' (ドット絵) | 'emoji' (絵文字)。設定で切り替え、state.iconStyleに保存
 const iconSvgCache = {};
 function pixelIconSvg(name) {
   const key = ICON_ALIAS[name] || name;
@@ -164,7 +164,7 @@ function defaultState() {
     results: { target: '', checkedAt: null, bySlug: {} }, // 前回チェック結果 (localStorageに保存して次回も表示)
     tab: 'home', segment: 'unsupported', recView: 'today',
     theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
-    iconStyle: 'pixel', // 'pixel' (ドット絵) | 'emoji' (絵文字)
+    iconStyle: 'emoji', // 'emoji' (絵文字・既定) | 'pixel' (ドット絵。設定のスイッチをオンにするとドット絵)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
@@ -178,7 +178,7 @@ function normalizeState(v) {
   // state.version / state.loader は「現在の対象」の鏡。プリセット未選択時の既定値も兼ねる
   s.version = typeof s.version === 'string' ? s.version : '';
   if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
-  if (s.iconStyle !== 'emoji') s.iconStyle = 'pixel';
+  if (s.iconStyle !== 'pixel') s.iconStyle = 'emoji';
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill !== false;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
@@ -1060,6 +1060,8 @@ const CHANGELOG = [
     { build: 2612205, text: 'ガラス風エフェクトをブラッシュアップしました（屈折っぽい縁の光・影の浮遊感・滑らかな動き）' },
     { build: 2612206, text: 'ガラス風エフェクトの見た目を、マイクラの板ガラスに近づけました（ほぼ透明で白い縁取りと斜めの筋入り）' },
     { build: 2612207, text: '板ガラス風の見た目をドット絵にしました（階段状の斜めの筋とピクセルの縁取り）' },
+    { build: 2612208, text: 'アイコン表示の既定を絵文字にしました（設定の「ドット絵アイコン表示(ベータ)」スイッチをオンにするとドット絵になります）' },
+    { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -3517,14 +3519,10 @@ if (darkSchemeQuery) {
   else if (darkSchemeQuery.addListener) darkSchemeQuery.addListener(onSchemeChange);
 }
 applyTheme();
-/* アイコン表示 (ドット絵 / 絵文字) の切り替え */
+/* アイコン表示の切り替え (既定は絵文字、スイッチをオンにするとドット絵) */
 function applyIconStyle() {
-  iconStyle = state.iconStyle === 'emoji' ? 'emoji' : 'pixel';
-  document.querySelectorAll('[data-icon-style]').forEach((btn) => {
-    const active = btn.dataset.iconStyle === iconStyle;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
+  iconStyle = state.iconStyle === 'pixel' ? 'pixel' : 'emoji';
+  document.querySelectorAll('[data-icon-switch]').forEach((sw) => { sw.checked = iconStyle === 'pixel'; });
   hydrateStaticIcons();
   syncRecTabLabel();
   applyTheme();
@@ -3532,10 +3530,9 @@ function applyIconStyle() {
     try { fn(); } catch (err) { console.error(err); }
   }
 }
-document.querySelectorAll('[data-icon-style]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    if (state.iconStyle === btn.dataset.iconStyle) return;
-    state.iconStyle = btn.dataset.iconStyle;
+document.querySelectorAll('[data-icon-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.iconStyle = sw.checked ? 'pixel' : 'emoji';
     save();
     applyIconStyle();
   });
@@ -3544,15 +3541,11 @@ applyIconStyle();
 /* Liquid Glass風ピルのオンオフ */
 function applyGlassPill() {
   document.documentElement.classList.toggle('glass-pill', state.glassPill !== false);
-  document.querySelectorAll('[data-glass-pill]').forEach((btn) => {
-    const active = (btn.dataset.glassPill === 'on') === (state.glassPill !== false);
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
+  document.querySelectorAll('[data-glass-switch]').forEach((sw) => { sw.checked = state.glassPill !== false; });
 }
-document.querySelectorAll('[data-glass-pill]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    state.glassPill = btn.dataset.glassPill === 'on';
+document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.glassPill = sw.checked;
     save();
     applyGlassPill();
   });
