@@ -23,6 +23,8 @@
 
 * { box-sizing: border-box; border-radius: 0 !important; }
 [hidden] { display: none !important; }
+/* ファイル選択はキーボードでも操作できるよう、display:noneにせず視覚的にだけ隠す */
+.visually-hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 
 body {
   margin: 0;
@@ -38,8 +40,12 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   letter-spacing: 0.04em;
 }
 
-/* 絵文字アイコン */
+/* ドット絵アイコン */
 .ic { font-size: 16px; line-height: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
+.ic svg { width: 1em; height: 1em; display: block; image-rendering: pixelated; }
+.brand-icon svg { width: 30px; height: 30px; display: block; image-rendering: pixelated; }
+.intro-icon svg { width: 56px; height: 56px; display: block; margin: 0 auto; image-rendering: pixelated; }
+.search-hit-icon svg { width: 1em; height: 1em; display: block; }
 
 /* ---------- ヘッダー ---------- */
 .topbar {
@@ -1367,3 +1373,319 @@ html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area
 .notify-toggle:checked::after { content: '✓'; }
 .notify-toggle:disabled { opacity: 0.45; cursor: default; }
 .notify-toggle:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+
+.icon-style-toggle { display: flex; gap: 8px; }
+.icon-style-toggle .btn.active { background: #5d9c34; color: #fff; }
+/* ドット絵アイコンのスイッチ (オフ=絵文字・既定 / オン=ドット絵) */
+.pixel-switch {
+  appearance: none; -webkit-appearance: none;
+  flex: none; width: 54px; height: 30px; margin: 0; cursor: pointer; position: relative;
+  background: var(--slot);
+  border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+  -webkit-tap-highlight-color: transparent;
+}
+.pixel-switch::after {
+  content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px;
+  background: #8a8a8a;
+  border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+  box-sizing: border-box;
+  transition: left 0.18s ease, background-color 0.18s ease;
+}
+.pixel-switch:checked { background: var(--green-dark); }
+.pixel-switch:checked::after { left: 26px; background: #d8d8d8; }
+.pixel-switch:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+
+/* MMC寄せUI: スマホ・iPadはタブバー左寄せ＋右下メインアクション (ホームは残す) */
+.main-action { display: none; }
+@media (max-width: 819px) {
+  .tabs { width: min(298px, calc(100% - 102px)); margin: 0 0 0 16px; }
+  .float-check { display: none !important; }
+  .main-action {
+    display: flex; position: fixed; right: 16px; z-index: 42;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    width: 62px; height: 62px; flex-direction: column; gap: 2px;
+    justify-content: center; font-size: 11px; padding: 0;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  }
+  .main-action .ic { font-size: 20px; }
+}
+html.is-ipad .tabbar-shell[data-tab] .tabs { width: min(342px, calc(100% - 102px)); margin: 0 0 0 16px; }
+html.is-ipad .float-check { display: none !important; }
+html.is-ipad .main-action {
+  display: flex; position: fixed; right: 16px; z-index: 42;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  width: 62px; height: 62px; flex-direction: column; gap: 2px;
+  justify-content: center; font-size: 11px; padding: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+html.is-ipad .main-action .ic { font-size: 20px; }
+
+/* マイクラの板ガラス風: ドラッグ中だけピルが浮き上がって、ほぼ透明で白い縁取りと斜めの筋が入った板ガラスになる */
+html.glass-pill .tab-pill.is-dragging .pill-stone {
+  transform: scale(1.1) translateY(-1px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='24' height='16' fill='%23bee1eb' fill-opacity='0.14'/%3E%3Crect x='0.5' y='0.5' width='23' height='15' fill='none' stroke='%23ebf8fc' stroke-opacity='0.95'/%3E%3Crect x='2' y='2' width='20' height='12' fill='none' stroke='%23afd7e4' stroke-opacity='0.45'/%3E%3Cg fill='%23ffffff'%3E%3Crect x='3' y='6' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='4' y='5' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='4' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='6' y='3' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='7' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='6' y='6' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='7' y='5' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='16' y='12' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='17' y='11' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='10' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='19' y='9' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='13' width='1' height='1' fill-opacity='0.35'/%3E%3Crect x='19' y='12' width='1' height='1' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  -webkit-backdrop-filter: brightness(1.12) saturate(1.1);
+  backdrop-filter: brightness(1.12) saturate(1.1);
+  border-color: transparent;
+  box-shadow: 0 14px 30px rgba(0,0,0,0.42), 0 3px 8px rgba(0,0,0,0.28);
+}
+
+/* タップ切り替え: 移動の真ん中あたりで一番浮き上がる */
+html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes pillPop {
+  0%, 100% { transform: scale(1) translateY(0); border-radius: 0; }
+  45% {
+    transform: scale(1.14) translateY(-2px);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='24' height='16' fill='%23bee1eb' fill-opacity='0.14'/%3E%3Crect x='0.5' y='0.5' width='23' height='15' fill='none' stroke='%23ebf8fc' stroke-opacity='0.95'/%3E%3Crect x='2' y='2' width='20' height='12' fill='none' stroke='%23afd7e4' stroke-opacity='0.45'/%3E%3Cg fill='%23ffffff'%3E%3Crect x='3' y='6' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='4' y='5' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='4' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='6' y='3' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='7' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='6' y='6' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='7' y='5' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='16' y='12' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='17' y='11' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='10' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='19' y='9' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='13' width='1' height='1' fill-opacity='0.35'/%3E%3Crect x='19' y='12' width='1' height='1' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+    -webkit-backdrop-filter: brightness(1.12) saturate(1.1);
+    backdrop-filter: brightness(1.12) saturate(1.1);
+    border-color: transparent;
+    box-shadow: 0 16px 34px rgba(0,0,0,0.45), 0 4px 10px rgba(0,0,0,0.30);
+  }
+}
+
+/* ガラス風オン時はピルの滑りも少しバネっぽく滑らかに */
+html.glass-pill .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
+html.glass-pill .tab-pill.is-dragging { transition: opacity 0.25s ease; }
+
+/* ---------- Ore UI風 (Minecraft Bedrock Edition) ----------
+   フラットなダークパネル＋下辺に厚い影面のあるベベルボタン。
+   押すと影面が薄くなって沈む。ライトでも構造は同じで色だけ明るくする */
+:root {
+  --ore-bg: #212122;
+  --ore-panel: #313233;
+  --ore-panel-2: #3a3b3c;
+  --ore-btn: #48494a;
+  --ore-btn-hover: #58595b;
+  --ore-btn-edge: #2e2f30;
+  --ore-border: #1d1e1f;
+  --ore-input: #1e1e1f;
+  --ore-green: #3c8527;
+  --ore-green-hover: #478f31;
+  --ore-green-edge: #245c18;
+}
+body { background: var(--ore-bg); }
+.topbar { background: #262728; border-bottom: 4px solid var(--ore-border); }
+
+/* パネル・カード・メニュー */
+.panel, .card, .overlay-panel, .pop-menu, .preset-menu, .theme-menu,
+.home-shortcut, .intro-panel, .summary-panel {
+  background: var(--ore-panel);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.35);
+}
+.card:hover { box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), 0 6px 0 rgba(0,0,0,0.35); }
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .choice-item, .search-hit {
+  background: var(--ore-panel-2);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.06);
+}
+.section-title { border-bottom: 2px solid var(--ore-border); box-shadow: 0 2px 0 rgba(255,255,255,0.06); }
+
+/* ボタン: 上面フラット＋下の厚い影面 */
+.btn, .icon-btn, .theme-btn, .manage-toggle, .preset-switch-btn, .seg-btn {
+  background: var(--ore-btn);
+  color: #fff;
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset 2px 0 0 rgba(255,255,255,0.08),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-btn-edge);
+  padding-bottom: 12px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+.btn-small { padding-bottom: 8px; }
+.btn:hover, .icon-btn:hover, .theme-btn:hover, .preset-switch-btn:hover { background: var(--ore-btn-hover); }
+.btn:active, .icon-btn:active, .theme-btn:active, .manage-toggle:active,
+.preset-switch-btn:active, .seg-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.12),
+    inset 2px 0 0 rgba(255,255,255,0.05),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 var(--ore-btn-edge);
+}
+.btn.float-check:active { transform: translateX(-50%) translateY(3px); }
+.btn-green, .main-action, .float-check {
+  background: var(--ore-green);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset 2px 0 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+}
+.btn-green:hover, .main-action:hover, .float-check:hover { background: var(--ore-green-hover); }
+.btn-green:active, .main-action:active, .float-check:active {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge);
+}
+.btn-danger {
+  background: #b02a1e;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.25),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 #6e170e;
+}
+.btn-danger:hover { background: #c23a2a; }
+.btn[disabled], .seg-btn[disabled] { opacity: 0.5; filter: grayscale(0.4); }
+.seg-btn.sel-supported { background: var(--ore-green); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 var(--ore-green-edge); }
+.seg-btn.sel-beta { background: #8a6d1f; box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 #5c470f; }
+.seg-btn.sel-unsupported { background: #6e2a22; box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -5px 0 #471a14; }
+
+/* 入力欄・セレクト */
+select, input[type="text"], textarea {
+  background: var(--ore-input);
+  color: #fff;
+  border: 2px solid #5a5b5c;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+}
+select:focus, input[type="text"]:focus, textarea:focus {
+  border-color: var(--ore-green);
+  outline: 2px solid rgba(60,133,39,0.55);
+  outline-offset: 0;
+}
+
+/* タブバー: ダークバー＋選択ピルはOreボタン＋下の緑バー */
+.tabs, .sub-panel {
+  background: #262728;
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.07), 0 4px 0 rgba(0,0,0,0.40);
+}
+.pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
+  background: var(--ore-btn);
+  background-image: none;
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-green);
+}
+.tab-btn { color: #c9c9c9; }
+.tab-btn.active { color: #fff; }
+
+/* スイッチ・チェック */
+.pixel-switch {
+  background: var(--ore-btn);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 -4px 0 var(--ore-btn-edge);
+}
+.pixel-switch::after {
+  background: #e6e6e6;
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 -3px 0 #b8b8b8;
+}
+.pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+.notify-toggle {
+  background: var(--ore-input);
+  border: 2px solid #5a5b5c;
+}
+.notify-toggle:checked { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge); }
+
+/* メニュー項目・トースト・バナー */
+.pop-menu button:hover, .preset-menu-item:hover, .theme-menu-item:hover { background: var(--ore-panel-2); }
+.supported-toast, .update-banner, .offline-indicator {
+  background: var(--ore-panel);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.40);
+}
+.badge { border: 2px solid var(--ore-border); }
+.xpbar { background: var(--ore-input); border: 2px solid var(--ore-border); }
+
+/* ライト: 構造はOreのまま、色だけ明るいグレー基調に */
+html.light body { background: linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%) fixed; }
+html.light .panel, html.light .card, html.light .overlay-panel, html.light .pop-menu,
+html.light .preset-menu, html.light .theme-menu, html.light .home-shortcut,
+html.light .intro-panel, html.light .summary-panel {
+  background: #e3e4e5;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), 0 4px 0 rgba(0,0,0,0.25);
+}
+html.light .manage-row, html.light .preset-row, html.light .setting-row,
+html.light .dev-info-row, html.light .preset-import-row, html.light .home-rec-item,
+html.light .choice-item, html.light .search-hit {
+  background: #d2d3d4;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.70);
+}
+html.light .btn, html.light .icon-btn, html.light .theme-btn,
+html.light .manage-toggle, html.light .preset-switch-btn, html.light .seg-btn {
+  background: #c8c9ca;
+  color: #1e1e1f;
+  border-color: #3a3b3c;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.85),
+    inset -2px 0 0 rgba(0,0,0,0.12),
+    inset 0 -5px 0 #9a9b9c;
+  text-shadow: none;
+}
+html.light .btn:hover, html.light .icon-btn:hover, html.light .theme-btn:hover, html.light .preset-switch-btn:hover { background: #d6d7d8; }
+html.light .btn-green, html.light .main-action, html.light .float-check {
+  background: var(--ore-green);
+  color: #fff;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+html.light .btn-danger { background: #b02a1e; color: #fff; }
+html.light select, html.light input[type="text"], html.light textarea {
+  background: #f2f2f2;
+  color: #1e1e1f;
+  border-color: #6b6c6e;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.15);
+}
+html.light .tabs, html.light .sub-panel { background: #b9babc; border-color: #3a3b3c; }
+html.light .pill-stone, html.light .tabs .tab-btn[data-tab="settings"]::before {
+  background: #e6e7e8;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset 0 -5px 0 var(--ore-green);
+}
+html.light .tab-btn { color: #3a3b3c; }
+html.light .tab-btn.active { color: #1e1e1f; }
+html.light .pixel-switch { background: #c8c9ca; border-color: #3a3b3c; box-shadow: inset 0 -4px 0 #9a9b9c; }
+html.light .pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+.overlay-label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
+
+/* 夜間チェック修正: ライトテーマで暗背景に暗文字にならないようにする
+   (更新バナー／オフライン表示はOre UIの暗パネル固定だった) */
+html.light .update-banner, html.light .offline-indicator {
+  background: #e3e4e5;
+  color: #1e1e1f;
+  border-color: #3a3b3c;
+}
+html.light .update-banner-close { color: #3d3d3d; }
+
+/* 固定高ボタンはOre UIの下パディングで内容が上寄り／はみ出ししないようにする */
+.main-action, .icon-btn, .float-check { padding-bottom: 0; }
+.main-action-label { white-space: nowrap; font-size: 10px; letter-spacing: -0.5px; }
+
+/* 狭い画面でおすすめサブタブの文字がパネルからはみ出さないようにする */
+.sub-btn { font-size: clamp(8px, 2.5vw, 10px); }
+.sub-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* safe-areaが小さい環境ではオフライン表示をタブバーの下の隙間に入れず、
+   タブバーの上に出して重ならないようにする (隙間が足りる環境では従来位置) */
+.offline-indicator, html.is-ipad .offline-indicator {
+  bottom: max(
+    calc((6px + env(safe-area-inset-bottom, 0px)) / 2 - 10px),
+    calc(74px + env(safe-area-inset-bottom, 0px)
+      - max(0px, (env(safe-area-inset-bottom, 0px) - 13px) * 100))
+  );
+}
+@media (min-width: 820px) {
+  html:not(.is-ipad) .offline-indicator { bottom: 24px; }
+  html:not(.is-ipad) body:has(#floatCheckBtn:not([hidden])) .offline-indicator { bottom: 84px; }
+}
+
+/* PCの左タブ列と更新バナー／トーストが重ならないよう、中央を少し右へ寄せる */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .update-banner,
+  html:not(.is-ipad) .supported-toast { left: calc(50% + 86px); }
+}

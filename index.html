@@ -27,13 +27,22 @@
 <meta name="apple-mobile-web-app-title" content="MineModWatch">
 <!-- iOSはSVGのapple-touch-iconを無視するため、180x180 PNGをdata URIで埋め込む
      (バイナリファイルをプッシュできない制約への対処) -->
-<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAAADHUlEQVR4nO3doYoVYQCG4Vk1mWRBMClehCB4CQaT4BVYNpm8Bm/BalnYZDBuFMRrsCgbhAU12RYtNsP5YYc5M+95njzMmfDyl485c/To5OGfCSJu7PsBYE6CJkXQpAiaFEGTImhSBE2KoEkRNCmCJkXQpAiaFEGTImhSBE3KrX0/wJr9uPNy34/wn+Nfb/f9CKvmhCZF0KQImhRBkyJoUgRNiqBJETQpyWFlrkHk6etXs9xnTh/ezHev4kjjhCZF0KQImhRBkyJoUgRNiqBJETQpR1v6B//RwWRkEPn89eK6j7N5l6dnO6/Z2vjihCZF0KQImhRBkyJoUgRNiqBJETQpyTdWlhxNRsaJaZpvoBgZl+6+eD7Lb22RE5oUQZMiaFIETYqgSRE0KYImRdCkCJqUTS2Fo2vb5elyv3c8eK97H39f72H+ufnucFfAEU5oUgRNiqBJETQpgiZF0KQImhRBk7KpYWXUkv/HNjqYPHt8f+c1Xy5+7rzmbOCVL69gQYSgSRE0KYImRdCkCJoUQZMiaFKSw8pcRkaTkcFkmsZGk/MHVzuvGRmNRt/YGRlgRu61pg8LOaFJETQpgiZF0KQImhRBkyJoUgRNysEOK3ONJiODyTSNjSZzmfMv09Y0moxwQpMiaFIETYqgSRE0KYImRdCkCJoUQZOSXAqXXAGXXADntrUVcIQTmhRBkyJoUgRNiqBJETQpgiZF0KRsalhZ+gM9Wx5NDpUTmhRBkyJoUgRNiqBJETQpgiZF0KSsZlhZ4wd62B4nNCmCJkXQpAiaFEGTImhSBE2KoElZZFgpf6CHdXFCkyJoUgRNiqBJETQpgiZF0KQImhRBk7KaV7Def/q285rvT24v8CRsmROaFEGTImhSBE2KoEkRNCmCJkXQpCwyrBhEWIoTmhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUgRNiqBJETQpgiZF0KQImhRBkyJoUv4CVMVsa50iDycAAAAASUVORK5CYII=">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="shortcut icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6-beta-2612192">
+<script>
+/* テーマのちらつき防止: app.js読み込み前に保存済みテーマを反映する */
+try {
+  var savedTheme = (JSON.parse(localStorage.getItem('minemodwatch.v1.state')) || {}).theme;
+  if (savedTheme === 'light' || (savedTheme !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+    document.documentElement.classList.add('light');
+  }
+} catch (e) { /* 読めなければ既定のまま */ }
+</script>
+<link rel="stylesheet" href="style.css?v=0.6-beta-2612223">
 </head>
 <body>
 <header class="topbar">
@@ -62,19 +71,22 @@
     <div class="offline-indicator" id="offlineIndicator" role="status" aria-live="polite" hidden>● オフライン</div>
   </div>
 
+  <button type="button" id="mainActionBtn" class="btn btn-green main-action"><span class="ic" aria-hidden="true">🔄</span><span class="main-action-label">チェック</span></button>
   <button type="button" id="floatCheckBtn" class="btn btn-green float-check" hidden><span class="ic" aria-hidden="true">🔄</span><span class="float-check-label">チェック</span></button>
 
   <main>
+    <noscript><p class="note">MineModWatchを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にしてください。</p></noscript>
     <!-- ホーム -->
     <section id="view-home" class="view">
       <div id="homeContent"></div>
     </section>
 
     <!-- おすすめ -->
-    <section id="view-rec" class="view">
+    <section id="view-rec" class="view" hidden>
       <p class="note rec-hint"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。</p>
       <div id="recToday">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✨</span><span id="recDateTitle">今日のおすすめ</span></h2>
+        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。</p>
         <div id="recGrid" class="grid"></div>
       </div>
       <div id="recLater" hidden>
@@ -90,7 +102,7 @@
           <button type="button" class="btn btn-small" id="calNext" aria-label="次の月"><span class="ic" aria-hidden="true">➡️</span></button>
         </div>
         <div class="cal-grid" id="calGrid"></div>
-        <p class="note"><span class="ic ic-sm" aria-hidden="true">📅</span>選べるのは今日から2週間分までです。</p>
+        <p class="note"><span class="ic ic-sm" aria-hidden="true">📅</span>選べるのは今日までの2週間分です。</p>
         <h3 class="section-subtitle" id="pastDateTitle"></h3>
         <div id="pastGrid" class="grid"></div>
       </div>
@@ -131,6 +143,7 @@
         <button type="button" class="seg-btn" data-seg="unsupported" aria-pressed="true"><span class="ic" aria-hidden="true">❌</span><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
       </div>
 
+      <p class="note">「備考あり」は、ベータ版のみ対応しているMODや、親バージョンには対応しているけれど今のバージョンでは未確認のMODです。使えることが多いですが、正式対応ではない点に注意してください。</p>
       <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">⚔️</span>MOD一覧</h2>
       <div id="modGrid" class="grid"></div>
       <div id="listEmpty" class="note" hidden></div>
@@ -148,10 +161,11 @@
     <section id="view-settings" class="view" hidden>
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🛠️</span>チェック設定</h2>
+        <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
           <div class="control">
             <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraft バージョン</label>
-            <select id="gameVersion"><option value="">読み込み中…</option></select>
+            <select id="gameVersion"><option value="" disabled selected>読み込み中…</option></select>
           </div>
           <div class="control">
             <label for="loader"><span class="ic ic-sm" aria-hidden="true">🔧</span>ローダー</label>
@@ -162,17 +176,18 @@
               <option value="forge">Forge</option>
             </select>
           </div>
-          <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>ローダーの公式配布ページ</a>
+          <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>Fabricの公式配布ページ</a>
         </div>
       </section>
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
+        <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・共有リンクのコピー・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
         <div id="presetList" class="preset-list"></div>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
-          <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" hidden aria-label="プリセットのJSONファイルを選ぶ"></label>
+          <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" class="visually-hidden-file" aria-label="プリセットのJSONファイルを選ぶ"></label>
         </div>
         <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「共有リンクをコピー」では、リンクを開くだけで取り込める共有リンクを作れます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
         <p id="presetIoMessage" class="message" aria-live="polite"></p>
@@ -181,9 +196,10 @@
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔨</span>MODの追加・管理</h2>
         <form id="addForm" class="add-form">
-          <input id="addInput" type="text" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="Modrinthのスラッグを入力、または名前で検索" autocomplete="off">
+          <input id="addInput" type="text" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="MOD名で検索（例: Sodium）" autocomplete="off">
           <button type="submit" class="btn"><span class="ic" aria-hidden="true">➕</span>追加</button>
         </form>
+        <p class="note">MOD名の一部を入力すると候補が出るので、押して追加できます。ModrinthのページURLや、URL末尾の英字ID（スラッグ、例: sodium）でも追加できます。追加先は選択中のプリセットです。</p>
         <div id="searchResults" class="search-results"></div>
         <p id="message" class="message" aria-live="polite"></p>
         <div class="manage-collapse" id="manageCollapse">
@@ -201,17 +217,17 @@
         </div>
 
         <h3 class="section-subtitle" id="importSection"><span class="ic" aria-hidden="true">📁</span> modsフォルダから取り込む</h3>
-        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
+        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ファイルの指紋のような値（ハッシュ）で Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。フォルダごとの取り込みはパソコンのみです。</p>
         <div class="import-btns">
-          <label class="btn"><span class="ic" aria-hidden="true">📁</span>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden aria-label=".jarファイルを選ぶ"></label>
-          <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
+          <label class="btn"><span class="ic" aria-hidden="true">📁</span>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple class="visually-hidden-file" aria-label=".jarファイルを選ぶ"></label>
+          <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory class="visually-hidden-file" aria-label="modsフォルダを選ぶ"></label>
         </div>
         <div id="importReview"></div>
       </section>
 
       <section class="panel">
-        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>通知設定</h2>
-        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。</p>
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
+        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
           <input type="checkbox" id="notifyEnabled" class="notify-toggle" checked aria-label="MOD更新の通知">
@@ -235,7 +251,7 @@
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🗂️</span>表示設定</h2>
         <div class="setting-row">
-          <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>ダークモード</span>
+          <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>テーマ</span>
           <div class="theme-dropdown" id="themeDropdown">
             <button type="button" id="themeBtn" class="theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="themeLabel themeBtnText">
               <span class="theme-btn-icon" id="themeBtnIcon"><span class="ic" aria-hidden="true">📱</span></span>
@@ -261,6 +277,16 @@
             </div>
           </div>
         </div>
+        <label class="setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示(ベータ)</span>
+          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示(ベータ)">
+        </label>
+        <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
+        <label class="setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
+          <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
+        </label>
+        <p class="note" id="glassNote">タブの切り替えで、iOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します</p>
       </section>
 
       <section class="panel">
@@ -277,7 +303,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612192)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612223)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -285,7 +311,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.6-beta-2612192"></script>
+<script src="app.js?v=0.6-beta-2612223"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
