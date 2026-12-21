@@ -33,7 +33,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=0.6-beta-2612221">
+<script>
+/* テーマのちらつき防止: app.js読み込み前に保存済みテーマを反映する */
+try {
+  var savedTheme = (JSON.parse(localStorage.getItem('minemodwatch.v1.state')) || {}).theme;
+  if (savedTheme === 'light' || (savedTheme !== 'dark' && window.matchMedia('(prefers-color-scheme: light)').matches)) {
+    document.documentElement.classList.add('light');
+  }
+} catch (e) { /* 読めなければ既定のまま */ }
+</script>
+<link rel="stylesheet" href="style.css?v=0.6-beta-2612222">
 </head>
 <body>
 <header class="topbar">
@@ -66,16 +75,18 @@
   <button type="button" id="floatCheckBtn" class="btn btn-green float-check" hidden><span class="ic" aria-hidden="true">🔄</span><span class="float-check-label">チェック</span></button>
 
   <main>
+    <noscript><p class="note">MineModWatchを使うにはJavaScriptが必要です。ブラウザの設定でJavaScriptを有効にしてください。</p></noscript>
     <!-- ホーム -->
     <section id="view-home" class="view">
       <div id="homeContent"></div>
     </section>
 
     <!-- おすすめ -->
-    <section id="view-rec" class="view">
+    <section id="view-rec" class="view" hidden>
       <p class="note rec-hint"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。</p>
       <div id="recToday">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✨</span><span id="recDateTitle">今日のおすすめ</span></h2>
+        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。</p>
         <div id="recGrid" class="grid"></div>
       </div>
       <div id="recLater" hidden>
@@ -91,7 +102,7 @@
           <button type="button" class="btn btn-small" id="calNext" aria-label="次の月"><span class="ic" aria-hidden="true">➡️</span></button>
         </div>
         <div class="cal-grid" id="calGrid"></div>
-        <p class="note"><span class="ic ic-sm" aria-hidden="true">📅</span>選べるのは今日から2週間分までです。</p>
+        <p class="note"><span class="ic ic-sm" aria-hidden="true">📅</span>選べるのは今日までの2週間分です。</p>
         <h3 class="section-subtitle" id="pastDateTitle"></h3>
         <div id="pastGrid" class="grid"></div>
       </div>
@@ -132,6 +143,7 @@
         <button type="button" class="seg-btn" data-seg="unsupported" aria-pressed="true"><span class="ic" aria-hidden="true">❌</span><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
       </div>
 
+      <p class="note">「備考あり」は、ベータ版のみ対応しているMODや、親バージョンには対応しているけれど今のバージョンでは未確認のMODです。使えることが多いですが、正式対応ではない点に注意してください。</p>
       <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">⚔️</span>MOD一覧</h2>
       <div id="modGrid" class="grid"></div>
       <div id="listEmpty" class="note" hidden></div>
@@ -149,10 +161,11 @@
     <section id="view-settings" class="view" hidden>
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🛠️</span>チェック設定</h2>
+        <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
           <div class="control">
             <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraft バージョン</label>
-            <select id="gameVersion"><option value="">読み込み中…</option></select>
+            <select id="gameVersion"><option value="" disabled selected>読み込み中…</option></select>
           </div>
           <div class="control">
             <label for="loader"><span class="ic ic-sm" aria-hidden="true">🔧</span>ローダー</label>
@@ -163,17 +176,18 @@
               <option value="forge">Forge</option>
             </select>
           </div>
-          <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>ローダーの公式配布ページ</a>
+          <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>Fabricの公式配布ページ</a>
         </div>
       </section>
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
+        <p class="note">プリセットはMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・共有リンクのコピー・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
         <div id="presetList" class="preset-list"></div>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
-          <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" hidden aria-label="プリセットのJSONファイルを選ぶ"></label>
+          <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" class="visually-hidden-file" aria-label="プリセットのJSONファイルを選ぶ"></label>
         </div>
         <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「共有リンクをコピー」では、リンクを開くだけで取り込める共有リンクを作れます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
         <p id="presetIoMessage" class="message" aria-live="polite"></p>
@@ -182,9 +196,10 @@
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔨</span>MODの追加・管理</h2>
         <form id="addForm" class="add-form">
-          <input id="addInput" type="text" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="Modrinthのスラッグを入力、または名前で検索" autocomplete="off">
+          <input id="addInput" type="text" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="MOD名で検索（例: Sodium）" autocomplete="off">
           <button type="submit" class="btn"><span class="ic" aria-hidden="true">➕</span>追加</button>
         </form>
+        <p class="note">MOD名の一部を入力すると候補が出るので、押して追加できます。ModrinthのページURLや、URL末尾の英字ID（スラッグ、例: sodium）でも追加できます。追加先は選択中のプリセットです。</p>
         <div id="searchResults" class="search-results"></div>
         <p id="message" class="message" aria-live="polite"></p>
         <div class="manage-collapse" id="manageCollapse">
@@ -202,17 +217,17 @@
         </div>
 
         <h3 class="section-subtitle" id="importSection"><span class="ic" aria-hidden="true">📁</span> modsフォルダから取り込む</h3>
-        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ハッシュで Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（ハッシュのみ送信）。</p>
+        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ファイルの指紋のような値（ハッシュ）で Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。フォルダごとの取り込みはパソコンのみです。</p>
         <div class="import-btns">
-          <label class="btn"><span class="ic" aria-hidden="true">📁</span>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple hidden aria-label=".jarファイルを選ぶ"></label>
-          <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory hidden aria-label="modsフォルダを選ぶ"></label>
+          <label class="btn"><span class="ic" aria-hidden="true">📁</span>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple class="visually-hidden-file" aria-label=".jarファイルを選ぶ"></label>
+          <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory class="visually-hidden-file" aria-label="modsフォルダを選ぶ"></label>
         </div>
         <div id="importReview"></div>
       </section>
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
-        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。</p>
+        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
           <input type="checkbox" id="notifyEnabled" class="notify-toggle" checked aria-label="MOD更新の通知">
@@ -236,7 +251,7 @@
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🗂️</span>表示設定</h2>
         <div class="setting-row">
-          <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>ダークモード</span>
+          <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>テーマ</span>
           <div class="theme-dropdown" id="themeDropdown">
             <button type="button" id="themeBtn" class="theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="themeLabel themeBtnText">
               <span class="theme-btn-icon" id="themeBtnIcon"><span class="ic" aria-hidden="true">📱</span></span>
@@ -262,15 +277,15 @@
             </div>
           </div>
         </div>
-        <div class="setting-row">
+        <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示(ベータ)</span>
-          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン">
-        </div>
+          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示(ベータ)">
+        </label>
         <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
-        <div class="setting-row">
+        <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
           <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
-        </div>
+        </label>
         <p class="note" id="glassNote">タブの切り替えで、iOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します</p>
       </section>
 
@@ -288,7 +303,7 @@
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612221)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.6 (β) (build:2612222)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -296,7 +311,7 @@
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.6-beta-2612221"></script>
+<script src="app.js?v=0.6-beta-2612222"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

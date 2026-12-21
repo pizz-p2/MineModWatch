@@ -2,15 +2,15 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v0.6-beta-2612221';
+const CACHE_NAME = 'minemodwatch-v0.6-beta-2612222';
 // フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
 const FONT_CACHE = 'minemodwatch-fonts-v1';
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=0.6-beta-2612221',
-  './app.js?v=0.6-beta-2612221',
+  './style.css?v=0.6-beta-2612222',
+  './app.js?v=0.6-beta-2612222',
   './manifest.webmanifest',
   './favicon.svg',
   './icons/icon.svg',
@@ -30,7 +30,10 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(
-        keys.filter((key) => key !== CACHE_NAME && key !== FONT_CACHE).map((key) => caches.delete(key))
+        // Cache Storageはオリジン単位のため、同じドメインの他アプリの
+        // キャッシュを消さないよう自前の接頭辞のものだけを対象にする
+        keys.filter((key) => key.startsWith('minemodwatch-') && key !== CACHE_NAME && key !== FONT_CACHE)
+          .map((key) => caches.delete(key))
       ))
       .then(() => self.clients.claim())
   );
