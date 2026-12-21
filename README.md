@@ -1,6 +1,6 @@
 # MineModWatch
 
-**v0.6 (β) (build:2612222)** — Muse Space版「マイクラMODチェッカー」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
+**v0.6 (β) (build:2612223)** — Muse Space版「マイクラMODチェッカー」の機能を、静的ファイル（HTML / CSS / JS のみ・ビルド不要）でできる限り移植した版です。
 
 Minecraft の MOD が、選択した Minecraft バージョン＋ローダーに対応しているかどうかを [Modrinth API](https://api.modrinth.com/v2) でチェックします。
 
