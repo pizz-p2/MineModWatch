@@ -1447,3 +1447,205 @@ html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-b
 /* ガラス風オン時はピルの滑りも少しバネっぽく滑らかに */
 html.glass-pill .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
 html.glass-pill .tab-pill.is-dragging { transition: opacity 0.25s ease; }
+
+/* ---------- Ore UI風 (Minecraft Bedrock Edition) ----------
+   フラットなダークパネル＋下辺に厚い影面のあるベベルボタン。
+   押すと影面が薄くなって沈む。ライトでも構造は同じで色だけ明るくする */
+:root {
+  --ore-bg: #212122;
+  --ore-panel: #313233;
+  --ore-panel-2: #3a3b3c;
+  --ore-btn: #48494a;
+  --ore-btn-hover: #58595b;
+  --ore-btn-edge: #2e2f30;
+  --ore-border: #1d1e1f;
+  --ore-input: #1e1e1f;
+  --ore-green: #3c8527;
+  --ore-green-hover: #478f31;
+  --ore-green-edge: #245c18;
+}
+body { background: var(--ore-bg); }
+.topbar { background: #262728; border-bottom: 4px solid var(--ore-border); }
+
+/* パネル・カード・メニュー */
+.panel, .card, .overlay-panel, .pop-menu, .preset-menu, .theme-menu,
+.home-shortcut, .intro-panel, .summary-panel {
+  background: var(--ore-panel);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.35);
+}
+.card:hover { box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), 0 6px 0 rgba(0,0,0,0.35); }
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .choice-item, .search-hit {
+  background: var(--ore-panel-2);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.06);
+}
+.section-title { border-bottom: 2px solid var(--ore-border); box-shadow: 0 2px 0 rgba(255,255,255,0.06); }
+
+/* ボタン: 上面フラット＋下の厚い影面 */
+.btn, .icon-btn, .theme-btn, .manage-toggle, .preset-switch-btn, .seg-btn {
+  background: var(--ore-btn);
+  color: #fff;
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset 2px 0 0 rgba(255,255,255,0.08),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-btn-edge);
+  padding-bottom: 12px;
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+.btn-small { padding-bottom: 8px; }
+.btn:hover, .icon-btn:hover, .theme-btn:hover, .preset-switch-btn:hover { background: var(--ore-btn-hover); }
+.btn:active, .icon-btn:active, .theme-btn:active, .manage-toggle:active,
+.preset-switch-btn:active, .seg-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.12),
+    inset 2px 0 0 rgba(255,255,255,0.05),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 var(--ore-btn-edge);
+}
+.btn.float-check:active { transform: translateX(-50%) translateY(3px); }
+.btn-green, .main-action, .float-check {
+  background: var(--ore-green);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset 2px 0 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+}
+.btn-green:hover, .main-action:hover, .float-check:hover { background: var(--ore-green-hover); }
+.btn-green:active, .main-action:active, .float-check:active {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge);
+}
+.btn-danger {
+  background: #b02a1e;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.25),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 #6e170e;
+}
+.btn-danger:hover { background: #c23a2a; }
+.btn[disabled], .seg-btn[disabled] { opacity: 0.5; filter: grayscale(0.4); }
+.seg-btn.sel-supported { background: var(--ore-green); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 var(--ore-green-edge); }
+.seg-btn.sel-beta { background: #8a6d1f; box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 #5c470f; }
+.seg-btn.sel-unsupported { background: #6e2a22; box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -5px 0 #471a14; }
+
+/* 入力欄・セレクト */
+select, input[type="text"], textarea {
+  background: var(--ore-input);
+  color: #fff;
+  border: 2px solid #5a5b5c;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+}
+select:focus, input[type="text"]:focus, textarea:focus {
+  border-color: var(--ore-green);
+  outline: 2px solid rgba(60,133,39,0.55);
+  outline-offset: 0;
+}
+
+/* タブバー: ダークバー＋選択ピルはOreボタン＋下の緑バー */
+.tabs, .sub-panel {
+  background: #262728;
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.07), 0 4px 0 rgba(0,0,0,0.40);
+}
+.pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
+  background: var(--ore-btn);
+  background-image: none;
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-green);
+}
+.tab-btn { color: #c9c9c9; }
+.tab-btn.active { color: #fff; }
+
+/* スイッチ・チェック */
+.pixel-switch {
+  background: var(--ore-btn);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 -4px 0 var(--ore-btn-edge);
+}
+.pixel-switch::after {
+  background: #e6e6e6;
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 -3px 0 #b8b8b8;
+}
+.pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+.notify-toggle {
+  background: var(--ore-input);
+  border: 2px solid #5a5b5c;
+}
+.notify-toggle:checked { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge); }
+
+/* メニュー項目・トースト・バナー */
+.pop-menu button:hover, .preset-menu-item:hover, .theme-menu-item:hover { background: var(--ore-panel-2); }
+.supported-toast, .update-banner, .offline-indicator {
+  background: var(--ore-panel);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.40);
+}
+.badge { border: 2px solid var(--ore-border); }
+.xpbar { background: var(--ore-input); border: 2px solid var(--ore-border); }
+
+/* ライト: 構造はOreのまま、色だけ明るいグレー基調に */
+html.light body { background: linear-gradient(180deg, #8fc7e8 0%, #b7ddc8 55%, #8fbf6f 100%) fixed; }
+html.light .panel, html.light .card, html.light .overlay-panel, html.light .pop-menu,
+html.light .preset-menu, html.light .theme-menu, html.light .home-shortcut,
+html.light .intro-panel, html.light .summary-panel {
+  background: #e3e4e5;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), 0 4px 0 rgba(0,0,0,0.25);
+}
+html.light .manage-row, html.light .preset-row, html.light .setting-row,
+html.light .dev-info-row, html.light .preset-import-row, html.light .home-rec-item,
+html.light .choice-item, html.light .search-hit {
+  background: #d2d3d4;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.70);
+}
+html.light .btn, html.light .icon-btn, html.light .theme-btn,
+html.light .manage-toggle, html.light .preset-switch-btn, html.light .seg-btn {
+  background: #c8c9ca;
+  color: #1e1e1f;
+  border-color: #3a3b3c;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.85),
+    inset -2px 0 0 rgba(0,0,0,0.12),
+    inset 0 -5px 0 #9a9b9c;
+  text-shadow: none;
+}
+html.light .btn:hover, html.light .theme-btn:hover, html.light .preset-switch-btn:hover { background: #d6d7d8; }
+html.light .btn-green, html.light .main-action, html.light .float-check {
+  background: var(--ore-green);
+  color: #fff;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+  text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+html.light .btn-danger { background: #b02a1e; color: #fff; }
+html.light select, html.light input[type="text"], html.light textarea {
+  background: #f2f2f2;
+  color: #1e1e1f;
+  border-color: #6b6c6e;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.15);
+}
+html.light .tabs, html.light .sub-panel { background: #b9babc; border-color: #3a3b3c; }
+html.light .pill-stone, html.light .tabs .tab-btn[data-tab="settings"]::before {
+  background: #e6e7e8;
+  border-color: #3a3b3c;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset 0 -5px 0 var(--ore-green);
+}
+html.light .tab-btn { color: #3a3b3c; }
+html.light .tab-btn.active { color: #1e1e1f; }
+html.light .pixel-switch { background: #c8c9ca; border-color: #3a3b3c; box-shadow: inset 0 -4px 0 #9a9b9c; }
+html.light .pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
