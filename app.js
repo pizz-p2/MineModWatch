@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612223)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612224)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -167,6 +167,7 @@ function defaultState() {
     iconStyle: 'emoji', // 'emoji' (絵文字・既定) | 'pixel' (ドット絵。設定のスイッチをオンにするとドット絵)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
+    tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -181,6 +182,7 @@ function normalizeState(v) {
   if (s.iconStyle !== 'pixel') s.iconStyle = 'emoji';
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill !== false;
+  s.tabGreenLine = s.tabGreenLine === true;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1188,6 +1190,7 @@ const CHANGELOG = [
     { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
     { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
     { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
+    { build: 2612224, text: 'タブバーの選択中タブの下の線を、緑からタブバーに合った暗い色にしました。表示設定の「選択中タブの緑の線」をオンにすると、緑の線で分かりやすくもできます' },
     { build: 2612223, text: '説明の最初のところで「プリセット（起動構成）」と書くようにしました' },
     { build: 2612222, text: 'プリセット追加の画面に説明と入力例を付けました。あわせて、チェック設定・MOD追加・備考あり・おすすめなどの説明も分かりやすくし、情報だけの画面では「やめる」を出さないようにしました。名前が空のまま進もうとしたときや、MODを追加できなかったときにも、理由を表示するようにしました。「あとで見る」を外すボタンや、派生元から継承したMODの削除場所も分かりやすくし、一括ダウンロードで全件取得に失敗したときは空のZIPを作らないようにしました。削除の確認では、MODのファイル自体は消えないことも表示します。チェック中の二重実行を防ぎ、取得エラーで確認できなかった件数も表示するようにしました。紹介画面や個別検索、modsフォルダ取り込みの用語（ローダー・派生・スラッグ・ハッシュなど）にも説明を付けました。チェックや検索の途中で対象を変えても結果が混ざらないようにし、同じ名前のプリセットは作れないようにしました。保存できないときは知らせるようにし、確認画面ではキーボード操作でも後ろの画面を誤って押さないようにしました。削除やメニューのボタンは、どのMOD・プリセットのものか読み上げでも分かるようにし、一括ダウンロードのZIPでファイル名が重なっても上書きされないようにしました。正式版があるMODは、新しいベータ版が出ていても正式版を代表として「対応済み」にし、一括ダウンロードにも正式版を入れるようにしました。おすすめの確認で通信エラーがあったときは、もう一度開くと再確認するようにし、MOD追加の連打で同じMODが二重に入らないようにしました。リソースパックやシェーダー等、MODでないものは追加できないようにし、同名プリセットがある場合の派生元の付け替わりも警告するようにしました。ライトテーマでの更新バナーやオフライン表示の読みにくさ、狭い画面での文字のはみ出しも直しました。通信が途中で止まってもチェックや一括ダウンロードが固まらないようにし、MODのプロジェクトIDで追加しても正式なスラッグで保存するようにしました。jar取り込みでは読み取り進捗と読めなかったファイルを表示し、MODでないものは取り込まないようにしました。紹介や共有リンク確認のあとでも最新版へのバージョン上げ提案が出るようにしました。ファイル選択やメニュー、表示設定のスイッチをキーボードでも操作しやすくし、起動直後に画面やテーマが一瞬切り替わって見えることも減らしました' },
   ] },
@@ -3862,6 +3865,19 @@ document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   });
 });
 applyGlassPill();
+/* 選択中タブの緑の線のオンオフ (アクセシビリティ) */
+function applyTabGreenLine() {
+  document.documentElement.classList.toggle('green-line', state.tabGreenLine === true);
+  document.querySelectorAll('[data-green-line-switch]').forEach((sw) => { sw.checked = state.tabGreenLine === true; });
+}
+document.querySelectorAll('[data-green-line-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.tabGreenLine = sw.checked;
+    save();
+    applyTabGreenLine();
+  });
+});
+applyTabGreenLine();
 const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
