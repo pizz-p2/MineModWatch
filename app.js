@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612243)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612244)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -168,6 +168,7 @@ function defaultState() {
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
+    subHorizontal: false, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は縦)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -183,6 +184,7 @@ function normalizeState(v) {
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill !== false;
   s.tabGreenLine = s.tabGreenLine === true;
+  s.subHorizontal = s.subHorizontal === true;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1165,6 +1167,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612244, text: '表示設定に「おすすめサブタブを横向きに表示」を追加しました。オンにするとスマホ・iPadでサブタブがタブバーの上に横一列で並び、ドラッグでも横に滑らせて選べます' },
     { build: 2612243, text: 'プリセットの共有で、リンクのコピーではなくデバイスの共有メニューが開くようになりました（使えない環境では今まで通りコピーされます）' },
     { build: 2612242, text: 'プリセットの共有リンクをさらに短くしました（人気MODは番号で表すようにしたので、SNSに貼れる長さになりました）' },
     { build: 2612241, text: 'プリセットの共有リンクを大幅に短くしました（中身を圧縮するようにしたので、MODが多いプリセットほど短くなります。前の形式のリンクもそのまま開けます）' },
@@ -1689,23 +1692,30 @@ function renderDrag() {
   // 横スライド中に指が少し上へずれただけでは入らないよう、入口は深めにする。
   // サブからは、下へ戻るか横へ抜けるかどちらかでメインに戻れる
   const nearRec = Math.abs(xFloat - REC_IDX) < 0.45;
+  const horizontal = state.subHorizontal === true;
   if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
     showSubColumn('drag');
-  } else if (drag.mode === 'sub' && (yFloat < 0.35 || Math.abs(xFloat - REC_IDX) > 0.55)) {
+  } else if (drag.mode === 'sub' && (yFloat < 0.35 || (!horizontal && Math.abs(xFloat - REC_IDX) > 0.55))) {
+    // 横向きでは横移動がサブタブ選択そのものなので、下へ戻したときだけメインに戻る
     drag.mode = 'main';
     hideSubColumn(true);
   }
-  const px = drag.mode === 'sub' ? REC_IDX : xFloat;
-  const py = drag.mode === 'sub' ? yFloat : 0;
+  // 横向き: サブタブ行はタブバー幅いっぱいに3等分。指の横位置で選び、ピルは1段上を横に滑る
+  const subFloat = clamp((xFloat + 0.5) / (TABS.length / 3), 0, 2.999);
+  const px = drag.mode === 'sub' ? (horizontal ? clamp(xFloat, 1 / 6, TABS.length - 1 - 1 / 6) : REC_IDX) : xFloat;
+  const py = drag.mode === 'sub' ? (horizontal ? Math.min(yFloat, 1) : yFloat) : 0;
   drag.px = px; drag.py = py;
+  drag.hotSub = drag.mode === 'sub'
+    ? (horizontal ? Math.floor(subFloat) : clamp(Math.round(py), 1, 3) - 1)
+    : -1;
   const key = px.toFixed(3) + ',' + py.toFixed(3);
   if (key === lastDragKey) return; // 値が変わらないフレームは再描画しない
   lastDragKey = key;
   els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-py * SUB_STEP}px, 0)`;
   const hotTab = drag.mode === 'sub' ? REC_IDX : Math.round(px);
   tabBtns.forEach((b, i) => b.classList.toggle('active', i === hotTab));
-  const hotSub = drag.mode === 'sub' ? clamp(Math.round(py), 1, 3) - 1 : -1;
+  const hotSub = drag.hotSub;
   subBtns.forEach((b, i) => b.classList.toggle('hot', i === hotSub));
 }
 function scheduleDragRender(dx, dy) {
@@ -1764,7 +1774,7 @@ function endDrag(e, cancelled) {
     if (dragRaf) cancelAnimationFrame(dragRaf);
     renderDrag();
   }
-  const { mode, px, py, pc, mainY, btn, startX: dragStartX, startY: dragStartY } = drag;
+  const { mode, px, py, pc, mainY, btn, startX: dragStartX, startY: dragStartY, hotSub: dragHotSub } = drag;
   drag = null;
   dragPending = null;
   els.tabPill.classList.remove('is-dragging');
@@ -1797,7 +1807,7 @@ function endDrag(e, cancelled) {
   if (pc) {
     setTab(TABS[clamp(Math.round(mainY), 0, PC_TOP_TABS - 1)]); // 離した位置の上タブへ (設定はドラッグ対象外)
   } else if (mode === 'sub' && py >= 0.5) {
-    selectRecView(REC_VIEWS[clamp(Math.round(py), 1, 3) - 1]);
+    selectRecView(REC_VIEWS[dragHotSub]);
     movePill(); // ピルはメインタブ位置へ戻る
   } else if (mode === 'sub') {
     setTab('rec'); // 下へ戻して離したらおすすめのまま (キャンセル)
@@ -4322,6 +4332,19 @@ document.querySelectorAll('[data-green-line-switch]').forEach((sw) => {
     state.tabGreenLine = sw.checked;
     save();
     applyTabGreenLine();
+/* おすすめサブタブの横向き表示のオンオフ (スマホ・iPad) */
+function applySubHorizontal() {
+  document.documentElement.classList.toggle('sub-horizontal', state.subHorizontal === true);
+  document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => { sw.checked = state.subHorizontal === true; });
+}
+document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.subHorizontal = sw.checked;
+    save();
+    applySubHorizontal();
+  });
+});
+applySubHorizontal();
   });
 });
 applyTabGreenLine();

@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=0.9-beta-2612243">
+<link rel="stylesheet" href="style.css?v=0.9-beta-2612244">
 </head>
 <body>
 <header class="topbar">
@@ -292,6 +292,11 @@ try {
           <input type="checkbox" class="pixel-switch" data-green-line-switch aria-label="選択中タブの緑の線">
         </label>
         <p class="note">オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします</p>
+        <label class="setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">⭐</span>おすすめサブタブを横向きに表示</span>
+          <input type="checkbox" class="pixel-switch" data-sub-horizontal-switch aria-label="おすすめサブタブを横向きに表示">
+        </label>
+        <p class="note">オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます</p>
       </section>
 
       <section class="panel">
@@ -308,7 +313,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.9 (β) (build:2612243)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.9 (β) (build:2612244)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -316,7 +321,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.9-beta-2612243"></script>
+<script src="app.js?v=0.9-beta-2612244"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
