@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612242)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612243)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1165,6 +1165,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612243, text: 'プリセットの共有で、リンクのコピーではなくデバイスの共有メニューが開くようになりました（使えない環境では今まで通りコピーされます）' },
     { build: 2612242, text: 'プリセットの共有リンクをさらに短くしました（人気MODは番号で表すようにしたので、SNSに貼れる長さになりました）' },
     { build: 2612241, text: 'プリセットの共有リンクを大幅に短くしました（中身を圧縮するようにしたので、MODが多いプリセットほど短くなります。前の形式のリンクもそのまま開けます）' },
     { build: 2612233, text: '変更履歴をバージョンごとに折りたためるようにしました（最新バージョンだけ開いた状態で表示されます）' },
@@ -3657,7 +3658,7 @@ els.presetList.addEventListener('click', (e) => {
   ];
   if (p.parentId) items.push({ label: '派生を解除', icon: 'layers', onClick: () => materializeFlow(p) });
   items.push({ label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) });
-  items.push({ label: '共有リンクをコピー', icon: 'link', onClick: () => sharePresetFlow(p) });
+  items.push({ label: 'プリセットを共有', icon: 'link', onClick: () => sharePresetFlow(p) });
   items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { setActivePreset(p.id); save(); refreshPresetViews(); } });
   items.push({ label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) });
   openMenu(btn, items);
@@ -3867,6 +3868,16 @@ async function copyTextToClipboard(text) {
 }
 async function sharePresetFlow(p) {
   const url = await presetShareUrl(p);
+  // デバイスの共有メニューが使える環境ではそちらを出す (SNS等へそのまま渡せる)
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `MineModWatch プリセット「${p.name}」`, text: `MineModWatchのプリセット「${p.name}」を共有します`, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // ユーザーがキャンセルした
+      // 共有メニューが使えなかった場合はコピーへフォールバック
+    }
+  }
   if (await copyTextToClipboard(url)) {
     setPresetIoMessage(`「${p.name}」の共有リンクをコピーしました。リンクを開くと取り込み確認が表示されます。`);
   } else {
