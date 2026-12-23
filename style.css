@@ -1730,7 +1730,8 @@ html.light .update-banner-close { color: #3d3d3d; }
 /* おすすめサブタブ横向き表示 (表示設定。スマホ・iPadのみ、PCは縦のまま) */
 html.is-not-pc.sub-horizontal .sub-panel,
 html.is-not-pc.sub-horizontal .sub-column {
-  left: 0 !important; width: 100% !important; height: 56px !important;
+  /* 各サブタブをタブ1つ分と同じ幅にする (タブバー幅の3/4) */
+  left: 0 !important; width: 75% !important; height: 56px !important;
   bottom: 57px !important; top: auto !important;
 }
 html.is-not-pc.sub-horizontal .sub-column {
@@ -1738,4 +1739,5 @@ html.is-not-pc.sub-horizontal .sub-column {
 }
 html.is-not-pc.sub-horizontal .sub-btn {
   flex: 1 !important; width: auto !important; height: 52px !important;
+  font-size: 10px !important; padding: 2px 0 !important;
 }
