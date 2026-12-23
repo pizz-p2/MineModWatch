@@ -1741,3 +1741,8 @@ html.is-not-pc.sub-horizontal .sub-btn {
   flex: 1 !important; width: auto !important; height: 52px !important;
   font-size: 10px !important; padding: 2px 0 !important;
 }
+
+html.is-not-pc.sub-horizontal .sub-panel.sub-right,
+html.is-not-pc.sub-horizontal .sub-column.sub-right {
+  left: 25% !important;
+}

@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612247)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612248)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1167,6 +1167,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612248, text: '横向きサブタブで選択中の枠がずれるのを直し、右下の表示切替から開いたときは右寄せにしました' },
     { build: 2612247, text: '横向きサブタブの各ボタンをタブと同じ幅にしました' },
     { build: 2612246, text: '「おすすめサブタブを横向きに表示」が効かなかったのを直しました' },
     { build: 2612245, text: '「おすすめサブタブを横向きに表示」が効かないことがあったのを直しました' },
@@ -1548,13 +1549,16 @@ function selectRecView(view) {
 }
 
 /* おすすめ再タップ: 循環切り替えはせず、縦サブタブ列を開閉する (Space v4.7) */
-function toggleSubColumn() {
+function toggleSubColumn(fromMainAction) {
   if (subShown() && subMode === 'pinned') {
     hideSubColumn(true);
     if (isPcLayout()) subHoverSuppressed = true; // 閉じた直後にホバーで再表示しない
     return;
   }
   if (isPcLayout()) moveSubPill(Math.max(0, REC_VIEWS.indexOf(state.recView)));
+  // 右下の表示切替から開いたときは、横向きサブタブを右寄せにする
+  els.subPanel.classList.toggle('sub-right', !!fromMainAction);
+  els.subColumn.classList.toggle('sub-right', !!fromMainAction);
   showSubColumn('pinned');
 }
 
@@ -1698,19 +1702,21 @@ function renderDrag() {
   const horizontal = state.subHorizontal === true;
   if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
+    els.subPanel.classList.remove('sub-right');
+    els.subColumn.classList.remove('sub-right');
     showSubColumn('drag');
   } else if (drag.mode === 'sub' && (yFloat < 0.35 || (!horizontal && Math.abs(xFloat - REC_IDX) > 0.55))) {
     // 横向きでは横移動がサブタブ選択そのものなので、下へ戻したときだけメインに戻る
     drag.mode = 'main';
     hideSubColumn(true);
   }
-  // 横向き: サブタブ行はタブバー幅いっぱいに3等分。指の横位置で選び、ピルは1段上を横に滑る
-  const subFloat = clamp((xFloat + 0.5) / (TABS.length / 3), 0, 2.999);
-  const px = drag.mode === 'sub' ? (horizontal ? clamp(xFloat, 1 / 6, TABS.length - 1 - 1 / 6) : REC_IDX) : xFloat;
+  // 横向き: 各サブタブはタブ1つ分と同じ幅で左から3つ並ぶ。
+  // 指の横位置で選び、ピルは1段上を横に滑る (中心はタブ単位で0/1/2)
+  const px = drag.mode === 'sub' ? (horizontal ? clamp(xFloat, 0, 2) : REC_IDX) : xFloat;
   const py = drag.mode === 'sub' ? (horizontal ? Math.min(yFloat, 1) : yFloat) : 0;
   drag.px = px; drag.py = py;
   drag.hotSub = drag.mode === 'sub'
-    ? (horizontal ? Math.floor(subFloat) : clamp(Math.round(py), 1, 3) - 1)
+    ? (horizontal ? clamp(Math.round(px), 0, 2) : clamp(Math.round(py), 1, 3) - 1)
     : -1;
   const key = px.toFixed(3) + ',' + py.toFixed(3);
   if (key === lastDragKey) return; // 値が変わらないフレームは再描画しない
@@ -2476,7 +2482,7 @@ function syncMainAction(tab) {
   els.mainAction.classList.toggle('btn-green', isCheck);
 }
 els.mainAction.addEventListener('click', () => {
-  if (state.tab === 'rec') toggleSubColumn();
+  if (state.tab === 'rec') toggleSubColumn(true);
   else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); els.addInput.focus({ preventScroll: true }); }
   else checkAll();
 });
