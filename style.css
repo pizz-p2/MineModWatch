@@ -899,7 +899,12 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
 .changelog-entry { padding: 10px 0; border-bottom: 2px solid var(--border-mid); }
 .changelog-entry:first-child { padding-top: 2px; }
 .changelog-entry:last-child { border-bottom: none; }
+.changelog-entry summary { cursor: pointer; list-style: none; }
+.changelog-entry summary::-webkit-details-marker { display: none; }
+.changelog-entry summary h4::before { content: '▶ '; font-size: 11px; color: var(--muted); }
+.changelog-entry[open] summary h4::before { content: '▼ '; }
 .changelog-entry h4 {
+  display: inline-block;
   margin: 0 0 6px; font-size: 15px;
   font-family: "DotGothic16", "Courier New", monospace; letter-spacing: 0.04em;
 }
