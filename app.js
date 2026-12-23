@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612225)';
+const VERSION_LABEL = 'v0.6 (β) (build:2612231)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1190,6 +1190,7 @@ const CHANGELOG = [
     { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
     { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
     { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
+    { build: 2612231, text: 'タブバーを横にスライドするとき、指が少し上へずれてもおすすめのサブタブに引っかからないようにしました（サブタブへは、しっかり上へスライドしたときだけ入ります）' },
     { build: 2612225, text: 'プリセット追加を、名前→対象→MODのステップ形式にしました。作成の途中でMODも追加できます' },
     { build: 2612224, text: 'タブバーの選択中タブの下の線を、緑からタブバーに合った暗い色にしました。表示設定の「選択中タブの緑の線」をオンにすると、緑の線で分かりやすくもできます' },
     { build: 2612223, text: '説明の最初のところで「プリセット（起動構成）」と書くようにしました' },
@@ -1674,12 +1675,14 @@ function renderDrag() {
   }
   const xFloat = clamp(drag.baseIdx + dx / drag.itemW, 0, TABS.length - 1);
   const yFloat = clamp(-dy / SUB_STEP, 0, 3);
-  // モード遷移 (ヒステリシス付き): おすすめ付近で上へ入るとサブ、下へ戻って横へ抜けるとメイン
+  // モード遷移 (ヒステリシス付き): おすすめ付近でしっかり上へ入るとサブ。
+  // 横スライド中に指が少し上へずれただけでは入らないよう、入口は深めにする。
+  // サブからは、下へ戻るか横へ抜けるかどちらかでメインに戻れる
   const nearRec = Math.abs(xFloat - REC_IDX) < 0.45;
-  if (drag.mode === 'main' && nearRec && yFloat > 0.45) {
+  if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
     showSubColumn('drag');
-  } else if (drag.mode === 'sub' && yFloat < 0.35 && !nearRec) {
+  } else if (drag.mode === 'sub' && (yFloat < 0.35 || Math.abs(xFloat - REC_IDX) > 0.55)) {
     drag.mode = 'main';
     hideSubColumn(true);
   }
