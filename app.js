@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.6 (β) (build:2612224)';
+const VERSION_LABEL = 'v0.8 (β) (build:2612232)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1164,6 +1164,26 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v0.8 (β)', items: [
+    { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
+    { build: 2612222, text: 'プリセット追加の画面に説明と入力例を付けました。あわせて、チェック設定・MOD追加・備考あり・おすすめなどの説明も分かりやすくし、情報だけの画面では「やめる」を出さないようにしました。名前が空のまま進もうとしたときや、MODを追加できなかったときにも、理由を表示するようにしました。「あとで見る」を外すボタンや、派生元から継承したMODの削除場所も分かりやすくし、一括ダウンロードで全件取得に失敗したときは空のZIPを作らないようにしました。削除の確認では、MODのファイル自体は消えないことも表示します。チェック中の二重実行を防ぎ、取得エラーで確認できなかった件数も表示するようにしました。紹介画面や個別検索、modsフォルダ取り込みの用語（ローダー・派生・スラッグ・ハッシュなど）にも説明を付けました。チェックや検索の途中で対象を変えても結果が混ざらないようにし、同じ名前のプリセットは作れないようにしました。保存できないときは知らせるようにし、確認画面ではキーボード操作でも後ろの画面を誤って押さないようにしました。削除やメニューのボタンは、どのMOD・プリセットのものか読み上げでも分かるようにし、一括ダウンロードのZIPでファイル名が重なっても上書きされないようにしました。正式版があるMODは、新しいベータ版が出ていても正式版を代表として「対応済み」にし、一括ダウンロードにも正式版を入れるようにしました。おすすめの確認で通信エラーがあったときは、もう一度開くと再確認するようにし、MOD追加の連打で同じMODが二重に入らないようにしました。リソースパックやシェーダー等、MODでないものは追加できないようにし、同名プリセットがある場合の派生元の付け替わりも警告するようにしました。ライトテーマでの更新バナーやオフライン表示の読みにくさ、狭い画面での文字のはみ出しも直しました。通信が途中で止まってもチェックや一括ダウンロードが固まらないようにし、MODのプロジェクトIDで追加しても正式なスラッグで保存するようにしました。jar取り込みでは読み取り進捗と読めなかったファイルを表示し、MODでないものは取り込まないようにしました。紹介や共有リンク確認のあとでも最新版へのバージョン上げ提案が出るようにしました。ファイル選択やメニュー、表示設定のスイッチをキーボードでも操作しやすくし、起動直後に画面やテーマが一瞬切り替わって見えることも減らしました' },
+    { build: 2612223, text: '説明の最初のところで「プリセット（起動構成）」と書くようにしました' },
+    { build: 2612224, text: 'タブバーの選択中タブの下の線を、緑からタブバーに合った暗い色にしました。表示設定の「選択中タブの緑の線」をオンにすると、緑の線で分かりやすくもできます' },
+    { build: 2612225, text: 'プリセット追加を、名前→対象→MODのステップ形式にしました。作成の途中でMODも追加できます' },
+    { build: 2612231, text: 'タブバーを横にスライドするとき、指が少し上へずれてもおすすめのサブタブに引っかからないようにしました（サブタブへは、しっかり上へスライドしたときだけ入ります）' },
+  ] },
+  { version: 'v0.7 (β)', items: [
+    { build: 2612201, text: '設定の「タブ切り替えのガラス風エフェクト」に説明文を追加しました' },
+    { build: 2612202, text: 'ガラス風エフェクトがオフのときは、タブバーのスライド切り替えも無効になるようになりました（タップでの切り替えのみ）' },
+    { build: 2612203, text: 'ガラス風エフェクトがオンのときは、タップでタブを切り替えたときもピルが一瞬浮き上がるようになりました' },
+    { build: 2612204, text: 'タップ切り替え時の浮き上がりが、移動の真ん中あたりで一番大きくなるよう調整しました' },
+    { build: 2612205, text: 'ガラス風エフェクトをブラッシュアップしました（屈折っぽい縁の光・影の浮遊感・滑らかな動き）' },
+    { build: 2612206, text: 'ガラス風エフェクトの見た目を、マイクラの板ガラスに近づけました（ほぼ透明で白い縁取りと斜めの筋入り）' },
+    { build: 2612207, text: '板ガラス風の見た目をドット絵にしました（階段状の斜めの筋とピクセルの縁取り）' },
+    { build: 2612208, text: 'アイコン表示の既定を絵文字にしました（設定の「ドット絵アイコン表示(ベータ)」スイッチをオンにするとドット絵になります）' },
+    { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
+    { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
+  ] },
   { version: 'v0.6 (β)', items: [
     { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
     { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
@@ -1179,20 +1199,6 @@ const CHANGELOG = [
     { build: 26121910, text: 'プリセット未選択でチェックを押したとき、プリセット追加に飛ばずメッセージを出すだけにしました' },
     { build: 26121911, text: 'プリセットのMinecraftバージョンが最新版の1つ前のとき、起動時に「最新版が公開されました。バージョンを上げますか？」と聞くようになりました（「あとで」を選ぶと同じ版では再表示しません）' },
     { build: 26121912, text: '最新版に更新した直後の初回起動で「アプリの新しいバージョンがあります」と出てしまうことがあったのを直しました（すでに最新版を開いているときは表示しません）' },
-    { build: 2612201, text: '設定の「タブ切り替えのガラス風エフェクト」に説明文を追加しました' },
-    { build: 2612202, text: 'ガラス風エフェクトがオフのときは、タブバーのスライド切り替えも無効になるようになりました（タップでの切り替えのみ）' },
-    { build: 2612203, text: 'ガラス風エフェクトがオンのときは、タップでタブを切り替えたときもピルが一瞬浮き上がるようになりました' },
-    { build: 2612204, text: 'タップ切り替え時の浮き上がりが、移動の真ん中あたりで一番大きくなるよう調整しました' },
-    { build: 2612205, text: 'ガラス風エフェクトをブラッシュアップしました（屈折っぽい縁の光・影の浮遊感・滑らかな動き）' },
-    { build: 2612206, text: 'ガラス風エフェクトの見た目を、マイクラの板ガラスに近づけました（ほぼ透明で白い縁取りと斜めの筋入り）' },
-    { build: 2612207, text: '板ガラス風の見た目をドット絵にしました（階段状の斜めの筋とピクセルの縁取り）' },
-    { build: 2612208, text: 'アイコン表示の既定を絵文字にしました（設定の「ドット絵アイコン表示(ベータ)」スイッチをオンにするとドット絵になります）' },
-    { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
-    { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
-    { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
-    { build: 2612224, text: 'タブバーの選択中タブの下の線を、緑からタブバーに合った暗い色にしました。表示設定の「選択中タブの緑の線」をオンにすると、緑の線で分かりやすくもできます' },
-    { build: 2612223, text: '説明の最初のところで「プリセット（起動構成）」と書くようにしました' },
-    { build: 2612222, text: 'プリセット追加の画面に説明と入力例を付けました。あわせて、チェック設定・MOD追加・備考あり・おすすめなどの説明も分かりやすくし、情報だけの画面では「やめる」を出さないようにしました。名前が空のまま進もうとしたときや、MODを追加できなかったときにも、理由を表示するようにしました。「あとで見る」を外すボタンや、派生元から継承したMODの削除場所も分かりやすくし、一括ダウンロードで全件取得に失敗したときは空のZIPを作らないようにしました。削除の確認では、MODのファイル自体は消えないことも表示します。チェック中の二重実行を防ぎ、取得エラーで確認できなかった件数も表示するようにしました。紹介画面や個別検索、modsフォルダ取り込みの用語（ローダー・派生・スラッグ・ハッシュなど）にも説明を付けました。チェックや検索の途中で対象を変えても結果が混ざらないようにし、同じ名前のプリセットは作れないようにしました。保存できないときは知らせるようにし、確認画面ではキーボード操作でも後ろの画面を誤って押さないようにしました。削除やメニューのボタンは、どのMOD・プリセットのものか読み上げでも分かるようにし、一括ダウンロードのZIPでファイル名が重なっても上書きされないようにしました。正式版があるMODは、新しいベータ版が出ていても正式版を代表として「対応済み」にし、一括ダウンロードにも正式版を入れるようにしました。おすすめの確認で通信エラーがあったときは、もう一度開くと再確認するようにし、MOD追加の連打で同じMODが二重に入らないようにしました。リソースパックやシェーダー等、MODでないものは追加できないようにし、同名プリセットがある場合の派生元の付け替わりも警告するようにしました。ライトテーマでの更新バナーやオフライン表示の読みにくさ、狭い画面での文字のはみ出しも直しました。通信が途中で止まってもチェックや一括ダウンロードが固まらないようにし、MODのプロジェクトIDで追加しても正式なスラッグで保存するようにしました。jar取り込みでは読み取り進捗と読めなかったファイルを表示し、MODでないものは取り込まないようにしました。紹介や共有リンク確認のあとでも最新版へのバージョン上げ提案が出るようにしました。ファイル選択やメニュー、表示設定のスイッチをキーボードでも操作しやすくし、起動直後に画面やテーマが一瞬切り替わって見えることも減らしました' },
   ] },
   { version: 'v0.5 (β)', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
@@ -1673,12 +1679,14 @@ function renderDrag() {
   }
   const xFloat = clamp(drag.baseIdx + dx / drag.itemW, 0, TABS.length - 1);
   const yFloat = clamp(-dy / SUB_STEP, 0, 3);
-  // モード遷移 (ヒステリシス付き): おすすめ付近で上へ入るとサブ、下へ戻って横へ抜けるとメイン
+  // モード遷移 (ヒステリシス付き): おすすめ付近でしっかり上へ入るとサブ。
+  // 横スライド中に指が少し上へずれただけでは入らないよう、入口は深めにする。
+  // サブからは、下へ戻るか横へ抜けるかどちらかでメインに戻れる
   const nearRec = Math.abs(xFloat - REC_IDX) < 0.45;
-  if (drag.mode === 'main' && nearRec && yFloat > 0.45) {
+  if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
     showSubColumn('drag');
-  } else if (drag.mode === 'sub' && yFloat < 0.35 && !nearRec) {
+  } else if (drag.mode === 'sub' && (yFloat < 0.35 || Math.abs(xFloat - REC_IDX) > 0.55)) {
     drag.mode = 'main';
     hideSubColumn(true);
   }
@@ -3213,28 +3221,355 @@ async function pickBasePreset({ title, excludeIds, currentId, note }) {
   if (idx === 0) return null;
   return candidates[idx - 1].id === currentId ? currentId : candidates[idx - 1].id;
 }
-async function createPresetFlow() {
-  const name = await nameOverlay({ title: 'プリセットを追加', initial: '', okLabel: hasPresets() ? '次へ' : '追加する',
-    label: 'プリセット名', placeholder: '例: サバイバル用、建築用、軽量化セット',
-    note: 'プリセット（起動構成）は、MODの組み合わせに名前を付けて保存するものです。まずは名前を決めてください。入れるMODはあとから追加できます。',
-    validate: (name) => presetNameError(name) });
-  if (!name) return null;
-  let baseId = null;
-  if (hasPresets()) {
-    baseId = await pickBasePreset({ title: '派生元を選ぶ（任意）', excludeIds: [], note: '派生元を選ぶと、そのプリセットのMODを引き継いで、追加分だけを管理できます。分からなければ「なし」でOKです。' });
-    if (baseId === undefined) return null;
-  }
-  if (baseId && presetChain(presetById(baseId)).length >= 6) {
-    await confirmOverlay({ title: '派生の上限', body: '派生は5段階までです。', okLabel: '閉じる', hideCancel: true });
-    return null;
-  }
-  const base = baseId ? presetById(baseId) : null;
-  const p = { id: uid(), name, mods: [], parentId: baseId || null, notInstalled: {},
-    version: base ? base.version : state.version, loader: base ? base.loader : state.loader };
-  state.presets.push(p);
-  setActivePreset(p.id);
-  save(); refreshPresetViews();
-  return p;
+/* プリセット追加はステップ形式 (1:名前 → 2:対象 → 3:MOD)。
+   途中でやめたら作らない。戻っても入力内容は保持する。
+   完了時に作成してアクティブ化し、作成したプリセットを返す (やめたら null)。 */
+function createPresetFlow() {
+  return new Promise((resolve) => {
+    const draft = {
+      step: 1,
+      name: '',
+      baseId: null,
+      version: state.version || '',
+      loader: state.loader || 'fabric',
+      mods: [], // [{slug, title, icon_url}] このプリセット自身の追加分
+      query: '',
+      hits: [], // 検索候補 [{slug, title, icon_url, downloads, result, error}]
+      message: '',
+      pending: null, // 前提MOD確認待ち {mod, missing}
+    };
+    let suggestTimer = null;
+    let suggestSeq = 0;
+    const base = () => (draft.baseId ? presetById(draft.baseId) : null);
+    const target = () => {
+      const b = base();
+      return b ? { version: b.version, loader: b.loader } : { version: draft.version, loader: draft.loader };
+    };
+    const inheritedSlugs = () => {
+      const b = base();
+      return new Set(b ? effectiveMods(b).map((e) => e.slug) : []);
+    };
+    const finish = (preset) => { closeOverlay(); resolve(preset); };
+    const ov = openOverlay('<div id="wizardRoot"></div>', () => resolve(null));
+    const root = ov.querySelector('#wizardRoot');
+
+    function stepHead(title) {
+      const labels = ['名前', '対象', 'MOD'];
+      return `<h3>プリセットを追加</h3>
+        <p class="note wizard-step-label">ステップ ${draft.step}/3: ${labels[draft.step - 1]}</p>
+        <div class="wizard-steps" aria-hidden="true">${labels.map((l, i) =>
+          `<span class="wizard-step${i + 1 === draft.step ? ' current' : ''}${i + 1 < draft.step ? ' done' : ''}">${i + 1}. ${l}</span>`).join('')}</div>
+        <h4 class="wizard-title">${esc(title)}</h4>`;
+    }
+    function navBtns(nextLabel) {
+      return `<div class="overlay-btns wizard-btns">
+        <button class="btn" id="wzCancel">${icon('cross')}やめる</button>
+        ${draft.step > 1 ? `<button class="btn" id="wzBack">${icon('arrow_left')}戻る</button>` : ''}
+        <button class="btn btn-green" id="wzNext">${icon(draft.step === 3 ? 'check' : 'arrow_right')}${nextLabel}</button>
+      </div>`;
+    }
+    function bindNav(onNext) {
+      root.querySelector('#wzCancel').addEventListener('click', () => finish(null));
+      const back = root.querySelector('#wzBack');
+      if (back) back.addEventListener('click', () => { draft.step--; render(); });
+      root.querySelector('#wzNext').addEventListener('click', onNext);
+    }
+    function showError(message) {
+      const errEl = root.querySelector('#wzError');
+      if (errEl) { errEl.textContent = message; errEl.hidden = false; }
+    }
+
+    /* ---- ステップ1: 名前 (+派生元) ---- */
+    function renderStep1() {
+      const baseOptions = hasPresets() ? `
+        <label class="overlay-label" for="wzBase">派生元（任意）</label>
+        <p class="note" style="font-size:13px;margin-bottom:8px">派生元を選ぶと、そのプリセットのMODを引き継いで、追加分だけを管理できます。分からなければ「なし」でOKです。</p>
+        <select id="wzBase" aria-label="派生元">
+          <option value=""${!draft.baseId ? ' selected' : ''}>なし（通常のプリセット）</option>
+          ${state.presets.map((p) => `<option value="${esc(p.id)}"${p.id === draft.baseId ? ' selected' : ''}>${esc(p.name)}（全 ${effectiveMods(p).length} MOD）</option>`).join('')}
+        </select>` : '';
+      root.innerHTML = `${stepHead('プリセットの名前を決める')}
+        <p class="note" style="font-size:13px;margin-bottom:12px">プリセット（起動構成）は、MODの組み合わせに名前を付けて保存するものです。まずは名前を決めてください。入れるMODはあとから追加できます。</p>
+        <label class="overlay-label" for="wzName">プリセット名</label>
+        <input type="text" id="wzName" value="${esc(draft.name)}" placeholder="例: サバイバル用、建築用、軽量化セット">
+        ${baseOptions}
+        <p class="note check-stale" id="wzError" role="alert" style="margin:0" hidden></p>
+        ${navBtns('次へ')}`;
+      const input = root.querySelector('#wzName');
+      input.focus();
+      const next = () => {
+        draft.name = input.value.trim();
+        const baseSel = root.querySelector('#wzBase');
+        draft.baseId = baseSel && baseSel.value ? baseSel.value : null;
+        if (!draft.name) { showError('名前を入力してください。空のままでは進めません。'); input.focus(); return; }
+        const dup = presetNameError(draft.name);
+        if (dup) { showError(dup); input.focus(); input.select(); return; }
+        if (draft.baseId && presetChain(presetById(draft.baseId)).length >= 6) {
+          showError('派生は5段階までです。別の派生元を選ぶか、「なし」にしてください。');
+          return;
+        }
+        // 派生元を変えたら、引き継ぎ分と重なる追加MODは外す
+        const inherited = inheritedSlugs();
+        draft.mods = draft.mods.filter((m) => !inherited.has(m.slug));
+        draft.step = 2;
+        render();
+      };
+      bindNav(next);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') next(); });
+    }
+
+    /* ---- ステップ2: 対象 (バージョン＋ローダー) ---- */
+    function renderStep2() {
+      const b = base();
+      const t = target();
+      const versions = gameVersions.length ? gameVersions : (t.version ? [t.version] : []);
+      const versionOptions = versions.includes(t.version) || !t.version ? versions : [t.version, ...versions];
+      root.innerHTML = `${stepHead('チェックする対象を選ぶ')}
+        <p class="note" style="font-size:13px;margin-bottom:12px">このプリセットのMODが対応しているか確認する対象です。遊ぶMinecraftのバージョンと、ローダー（Fabricなど、MODを動かす土台の種類）を、使っているものに合わせてください。あとから変更もできます。</p>
+        ${b ? `<p class="note check-stale" style="margin-bottom:12px">派生元「${esc(b.name)}」と対象を共有するため、ここでは変更できません（Minecraft ${esc(b.version || '…')} / ${esc(b.loader)}）。</p>` : ''}
+        <label class="overlay-label" for="wzVersion">Minecraftバージョン</label>
+        <select id="wzVersion" aria-label="Minecraftバージョン" ${b ? 'disabled' : ''}>${versionOptions.map((v) => `<option value="${esc(v)}"${v === t.version ? ' selected' : ''}>${esc(v)}</option>`).join('') || '<option value="" disabled selected>読み込み中…</option>'}</select>
+        <label class="overlay-label" for="wzLoader">ローダー</label>
+        <select id="wzLoader" aria-label="ローダー" ${b ? 'disabled' : ''}>${LOADERS.map((l) => `<option value="${l}"${l === t.loader ? ' selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('')}</select>
+        <p class="note check-stale" id="wzError" role="alert" style="margin:0" hidden></p>
+        ${navBtns('次へ')}`;
+      if (!gameVersions.length) {
+        // バージョン一覧がまだ無ければ取得して選択肢を埋める
+        api('/tag/game_version').then((data) => {
+          gameVersions = data.filter((v) => v.version_type === 'release').map((v) => v.version);
+          if (!draft.version && !base()) draft.version = gameVersions[0] || '';
+          if (draft.step === 2) renderStep2();
+        }).catch(() => {
+          if (draft.step === 2 && !target().version) showError('バージョン一覧を取得できませんでした。通信状態を確認して、もう一度開いてください。');
+        });
+      }
+      bindNav(() => {
+        if (!base()) {
+          draft.version = root.querySelector('#wzVersion').value;
+          draft.loader = root.querySelector('#wzLoader').value;
+        }
+        if (!target().version) { showError('Minecraftバージョンを選んでください。'); return; }
+        draft.step = 3;
+        render();
+      });
+    }
+
+    /* ---- ステップ3: MOD追加 ---- */
+    function hitBadge(hit) {
+      const t = target();
+      if (hit.error || !hit.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
+      if (!hit.result.supported) return '<span class="badge ng">' + icon('cross') + `${esc(t.version)} / ${esc(t.loader)} 未対応</span>`;
+      return isBetaResult(hit.result)
+        ? '<span class="badge beta">' + icon('potion') + `${esc(t.version)} / ${esc(t.loader)} ${supportStatusLabel(hit.result)}</span>`
+        : '<span class="badge ok">' + icon('shield') + `${esc(t.version)} / ${esc(t.loader)} 対応済み</span>`;
+    }
+    function renderStep3() {
+      const b = base();
+      const inherited = inheritedSlugs();
+      const addedSlugs = new Set(draft.mods.map((m) => m.slug));
+      const hitsHtml = draft.hits.map((h) => {
+        const exists = addedSlugs.has(h.slug) || inherited.has(h.slug);
+        return `<button type="button" class="btn search-hit" data-wz-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
+          ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
+          <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span>${hitBadge(h)}</span>
+          <span class="search-hit-action">${exists ? '追加済み' : `${icon('plus')} 追加`}</span>
+        </button>`;
+      }).join('');
+      const addedHtml = draft.mods.length ? draft.mods.map((m) => `
+        <div class="manage-row">
+          ${m.icon_url ? `<img src="${esc(m.icon_url)}" alt="">` : '<img alt="">'}
+          <span class="grow"><span class="rname">${esc(m.title || m.slug)}</span><span class="rmeta">${esc(m.slug)}</span></span>
+          <button type="button" class="btn btn-small" data-wz-remove="${esc(m.slug)}" aria-label="「${esc(m.title || m.slug)}」を外す">${icon('cross')}外す</button>
+        </div>`).join('')
+        : '<p class="note">まだMODが入っていません。</p>';
+      const pendingHtml = draft.pending ? `
+        <div class="wizard-pending">
+          <p class="note" style="font-size:13px">「${esc(draft.pending.mod.title || draft.pending.mod.slug)}」には前提MODが必要です: ${draft.pending.missing.map((d) => esc(d.name)).join('、')}。前提MODが無いと動かないことがあります。</p>
+          <div class="overlay-btns">
+            <button class="btn" id="wzPendingCancel">追加しない</button>
+            <button class="btn" id="wzPendingOnly">このMODだけ追加</button>
+            <button class="btn btn-green" id="wzPendingAll">${icon('branch')}前提MODも追加</button>
+          </div>
+        </div>` : '';
+      root.innerHTML = `${stepHead('MODを追加する')}
+        <p class="note" style="font-size:13px;margin-bottom:12px">MOD名を入力すると候補が出ます。候補を押すと追加リストに入ります。ModrinthのURLやスラッグ（URL末尾の英字ID、例: sodium）でも追加できます。MODを入れなくても作成でき、あとから追加できます。</p>
+        ${b ? `<p class="note" style="font-size:13px;margin-bottom:12px">派生元「${esc(b.name)}」のMOD（${inherited.size}件）は引き継がれます。ここでは追加分だけを選んでください。</p>` : ''}
+        <label class="overlay-label" for="wzModInput">MOD名で検索</label>
+        <div class="wizard-search">
+          <input type="text" id="wzModInput" value="${esc(draft.query)}" placeholder="MOD名で検索（例: Sodium）" autocomplete="off">
+          <button type="button" class="btn btn-green" id="wzModAdd">${icon('plus')}追加</button>
+        </div>
+        ${draft.message ? `<p class="note mod-search-message">${esc(draft.message)}</p>` : ''}
+        ${pendingHtml}
+        <div class="choice-list wizard-hits">${hitsHtml}</div>
+        <h4 class="wizard-title">追加するMOD（${draft.mods.length}件）</h4>
+        <div class="wizard-added">${addedHtml}</div>
+        ${navBtns('作成する')}`;
+      const input = root.querySelector('#wzModInput');
+      input.addEventListener('input', () => {
+        draft.query = input.value;
+        draft.message = '';
+        clearTimeout(suggestTimer);
+        const seq = ++suggestSeq;
+        const q = input.value.trim();
+        if (q.length < 2 || /modrinth\.com\//i.test(q)) { draft.hits = []; renderHitsOnly(); return; }
+        suggestTimer = setTimeout(async () => {
+          try {
+            const facets = encodeURIComponent('[["project_type:mod"]]');
+            const data = await api(`/search?query=${encodeURIComponent(q)}&facets=${facets}&limit=8`);
+            if (seq !== suggestSeq || draft.step !== 3) return;
+            const hits = (data.hits || []).map((h) => ({
+              slug: h.slug, title: h.title, icon_url: h.icon_url || '', downloads: h.downloads,
+              result: null, error: false,
+            }));
+            for (const h of hits) {
+              projects[h.slug] = projects[h.slug] || { slug: h.slug, title: h.title, icon_url: h.icon_url, project_type: 'mod' };
+            }
+            // 対象への対応状況も候補に表示する
+            await Promise.all(hits.map(async (h) => {
+              try { h.result = await checkOne(h.slug, target()); } catch { h.error = true; }
+            }));
+            if (seq !== suggestSeq || draft.step !== 3) return;
+            draft.hits = hits;
+            draft.message = hits.length ? '' : '該当するMODが見つかりませんでした。名前を確認してください。';
+            renderStep3KeepFocus();
+          } catch {
+            if (seq !== suggestSeq || draft.step !== 3) return;
+            draft.message = '検索できませんでした。通信状態を確認して、もう一度お試しください。';
+            renderStep3KeepFocus();
+          }
+        }, 300);
+      });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addByInput(); } });
+      root.querySelector('#wzModAdd').addEventListener('click', addByInput);
+      root.querySelectorAll('[data-wz-add]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hit = draft.hits.find((h) => h.slug === btn.dataset.wzAdd);
+          if (hit) tryAddMod({ slug: hit.slug, title: hit.title, icon_url: hit.icon_url });
+        });
+      });
+      root.querySelectorAll('[data-wz-remove]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          draft.mods = draft.mods.filter((m) => m.slug !== btn.dataset.wzRemove);
+          renderStep3KeepFocus();
+        });
+      });
+      if (draft.pending) {
+        root.querySelector('#wzPendingCancel').addEventListener('click', () => { draft.pending = null; renderStep3KeepFocus(); });
+        root.querySelector('#wzPendingOnly').addEventListener('click', () => {
+          const mod = draft.pending.mod;
+          draft.pending = null;
+          pushMod(mod);
+        });
+        root.querySelector('#wzPendingAll').addEventListener('click', async () => {
+          const { mod, missing } = draft.pending;
+          draft.pending = null;
+          for (const d of missing) {
+            let title = d.name;
+            let iconUrl = '';
+            try { const p = await fetchProject(d.slug); title = p.title || title; iconUrl = p.icon_url || ''; } catch { /* ignore */ }
+            if (!draft.mods.some((m) => m.slug === d.slug) && !inheritedSlugs().has(d.slug)) {
+              draft.mods.push({ slug: d.slug, title, icon_url: iconUrl });
+            }
+          }
+          pushMod(mod);
+        });
+      }
+      bindNav(() => {
+        const t = target();
+        const p = { id: uid(), name: draft.name, mods: draft.mods.map((m) => m.slug),
+          parentId: draft.baseId || null, notInstalled: {}, version: t.version, loader: t.loader };
+        state.presets.push(p);
+        setActivePreset(p.id);
+        save(); refreshPresetViews();
+        finish(p);
+      });
+    }
+    function renderHitsOnly() {
+      // 入力中は候補だけ消して、入力欄のフォーカスを保つ
+      const hitsEl = root.querySelector('.wizard-hits');
+      if (hitsEl) hitsEl.innerHTML = '';
+    }
+    function renderStep3KeepFocus() {
+      const input = root.querySelector('#wzModInput');
+      const hadFocus = input && document.activeElement === input;
+      const pos = hadFocus && typeof input.selectionStart === 'number' ? input.selectionStart : null;
+      renderStep3();
+      if (hadFocus) {
+        const next = root.querySelector('#wzModInput');
+        next.focus();
+        if (pos !== null) { try { next.setSelectionRange(pos, pos); } catch { /* ignore */ } }
+      }
+    }
+    function pushMod(mod) {
+      if (!draft.mods.some((m) => m.slug === mod.slug) && !inheritedSlugs().has(mod.slug)) draft.mods.push(mod);
+      draft.query = '';
+      draft.hits = [];
+      draft.message = '';
+      renderStep3KeepFocus();
+    }
+    async function tryAddMod(mod) {
+      if (draft.mods.some((m) => m.slug === mod.slug) || inheritedSlugs().has(mod.slug)) {
+        draft.message = 'すでに追加されています。';
+        renderStep3KeepFocus();
+        return;
+      }
+      // 前提MODの確認 (作成前なので、仮のプリセットで判定する)
+      const t = target();
+      const temp = { id: '__wizard__', name: draft.name, mods: draft.mods.map((m) => m.slug),
+        parentId: draft.baseId || null, notInstalled: {}, version: t.version, loader: t.loader };
+      const missing = await missingDepsFor(mod.slug, temp);
+      if (draft.step !== 3) return;
+      const stillMissing = missing.filter((d) => !draft.mods.some((m) => m.slug === d.slug) && !inheritedSlugs().has(d.slug));
+      if (stillMissing.length) {
+        draft.pending = { mod, missing: stillMissing };
+        renderStep3KeepFocus();
+        return;
+      }
+      pushMod(mod);
+    }
+    async function addByInput() {
+      const input = root.querySelector('#wzModInput');
+      const q = input.value.trim();
+      if (!q) { draft.message = '追加したいMODの名前を入力してください（例: Sodium）。'; renderStep3KeepFocus(); return; }
+      const parsedUrl = parseModrinthSlug(q);
+      if (parsedUrl && parsedUrl.invalid) {
+        draft.message = 'ModrinthのMODページURLを入力してください（例: https://modrinth.com/mod/sodium）。';
+        renderStep3KeepFocus();
+        return;
+      }
+      const slugOrName = parsedUrl && parsedUrl.slug ? parsedUrl.slug : q.toLowerCase();
+      let project = null;
+      try { project = await fetchProject(slugOrName); } catch { /* 名前検索へ */ }
+      if (draft.step !== 3) return;
+      if (project) {
+        if (project.project_type && project.project_type !== 'mod') {
+          draft.message = `「${project.title || slugOrName}」はMODではありません（リソースパックやシェーダー等は追加できません）。`;
+          renderStep3KeepFocus();
+          return;
+        }
+        tryAddMod({ slug: project.slug || slugOrName, title: project.title || slugOrName, icon_url: project.icon_url || '' });
+        return;
+      }
+      if (parsedUrl) {
+        draft.message = 'そのURLのMODがModrinthで見つかりませんでした。';
+        renderStep3KeepFocus();
+        return;
+      }
+      // スラッグで見つからなければ名前検索の候補を出す
+      draft.query = q;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    function render() {
+      if (draft.step === 1) renderStep1();
+      else if (draft.step === 2) renderStep2();
+      else renderStep3();
+      const panel = ov.querySelector('.overlay-panel');
+      if (panel) panel.scrollTop = 0;
+    }
+    render();
+  });
 }
 async function renamePresetFlow(p) {
   const name = await nameOverlay({ title: '名前を変更', initial: p.name, okLabel: '変更する', label: 'プリセット名', placeholder: '例: サバイバル用',
