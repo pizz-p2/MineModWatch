@@ -1726,18 +1726,16 @@ html.light .update-banner-close { color: #3d3d3d; }
 .wizard-pending { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 10px 12px; margin-bottom: 12px; }
 .wizard-pending .overlay-btns { margin-top: 8px; }
 
+
 /* おすすめサブタブ横向き表示 (表示設定。スマホ・iPadのみ、PCは縦のまま) */
-@media (max-width: 819px) {
-  html.sub-horizontal .sub-panel,
-  html.sub-horizontal .sub-column {
-    left: 0; width: 100%; height: 56px; bottom: 57px;
-  }
-  html.sub-horizontal .sub-column { flex-direction: row; padding: 0 4px; }
-  html.sub-horizontal .sub-btn { flex: 1; width: auto; height: 52px; }
+html.is-not-pc.sub-horizontal .sub-panel,
+html.is-not-pc.sub-horizontal .sub-column {
+  left: 0 !important; width: 100% !important; height: 56px !important;
+  bottom: 57px !important; top: auto !important;
 }
-html.is-ipad.sub-horizontal .sub-panel,
-html.is-ipad.sub-horizontal .sub-column {
-  left: 0; width: 100%; height: 56px; bottom: 57px; top: auto;
+html.is-not-pc.sub-horizontal .sub-column {
+  flex-direction: row !important; padding: 0 4px !important;
 }
-html.is-ipad.sub-horizontal .sub-column { flex-direction: row; padding: 0 4px; }
-html.is-ipad.sub-horizontal .sub-btn { flex: 1; width: auto; height: 52px; }
+html.is-not-pc.sub-horizontal .sub-btn {
+  flex: 1 !important; width: auto !important; height: 52px !important;
+}

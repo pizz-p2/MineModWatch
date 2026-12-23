@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612244)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612245)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1167,6 +1167,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612245, text: '「おすすめサブタブを横向きに表示」が効かないことがあったのを直しました' },
     { build: 2612244, text: '表示設定に「おすすめサブタブを横向きに表示」を追加しました。オンにするとスマホ・iPadでサブタブがタブバーの上に横一列で並び、ドラッグでも横に滑らせて選べます' },
     { build: 2612243, text: 'プリセットの共有で、リンクのコピーではなくデバイスの共有メニューが開くようになりました（使えない環境では今まで通りコピーされます）' },
     { build: 2612242, text: 'プリセットの共有リンクをさらに短くしました（人気MODは番号で表すようにしたので、SNSに貼れる長さになりました）' },
