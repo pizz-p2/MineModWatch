@@ -1744,5 +1744,6 @@ html.is-not-pc.sub-horizontal .sub-btn {
 
 html.is-not-pc.sub-horizontal .sub-panel.sub-right,
 html.is-not-pc.sub-horizontal .sub-column.sub-right {
-  left: 25% !important;
+  /* 右下の表示切替ボタンの真上に来るよう、右端をボタンに合わせる */
+  left: calc(100vw - 32px - 75%) !important;
 }

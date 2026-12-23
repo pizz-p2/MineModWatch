@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612248)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612249)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1167,6 +1167,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612249, text: '右下の表示切替から開いた横向きサブタブが、ボタンの真上に来るようにしました' },
     { build: 2612248, text: '横向きサブタブで選択中の枠がずれるのを直し、右下の表示切替から開いたときは右寄せにしました' },
     { build: 2612247, text: '横向きサブタブの各ボタンをタブと同じ幅にしました' },
     { build: 2612246, text: '「おすすめサブタブを横向きに表示」が効かなかったのを直しました' },
