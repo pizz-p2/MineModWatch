@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.9 (β) (build:2612233)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612241)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1165,6 +1165,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.9 (β)', items: [
+    { build: 2612241, text: 'プリセットの共有リンクを大幅に短くしました（中身を圧縮するようにしたので、MODが多いプリセットほど短くなります。前の形式のリンクもそのまま開けます）' },
     { build: 2612233, text: '変更履歴をバージョンごとに折りたためるようにしました（最新バージョンだけ開いた状態で表示されます）' },
   ] },
   { version: 'v0.8 (β)', items: [
@@ -3724,31 +3725,68 @@ function exportAllPresetsFlow() {
 if (els.presetExportAllBtn) els.presetExportAllBtn.addEventListener('click', exportAllPresetsFlow);
 
 /* --- 共有リンク: プリセット (派生元チェーン含む) をURLハッシュに埋め込む ---
-   中身はJSONエクスポートと同じ形式をUTF-8 → base64url にしたもの。
+   中身は短縮形式 {p:[[名前, 派生元, バージョン, ローダー, [スラッグ…]], …]} を
+   deflate圧縮 → base64url にしたもの (先頭に "z." を付ける)。
+   圧縮できない環境では無圧縮の短縮形式 ("c.")、旧形式 (接頭辞なし) も読み込める。
    開いた側ではJSONインポートと同じ確認オーバーレイを出してから取り込む。 */
-function encodeShareData(data) {
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
+function bytesToBase64Url(bytes) {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function decodeShareData(text) {
+function base64UrlToBytes(text) {
+  const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+async function deflateBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function inflateBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function encodeShareData(presets) {
+  const compact = {
+    p: presets.map((p) => {
+      const parent = p.parentId ? presetById(p.parentId) : null;
+      return [p.name, parent ? parent.name : null, p.version || '', p.loader || 'fabric', p.mods.slice()];
+    }),
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(compact));
   try {
-    const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
-    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-    const bin = atob(padded);
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return 'z.' + bytesToBase64Url(await deflateBytes(bytes));
+  } catch { /* 圧縮できない環境では無圧縮で出す */ }
+  return 'c.' + bytesToBase64Url(bytes);
+}
+async function decodeShareData(text) {
+  try {
+    const raw = String(text || '');
+    if (raw.startsWith('z.') || raw.startsWith('c.')) {
+      let bytes = base64UrlToBytes(raw.slice(2));
+      if (raw[0] === 'z') bytes = await inflateBytes(bytes);
+      const compact = JSON.parse(new TextDecoder().decode(bytes));
+      if (!compact || !Array.isArray(compact.p)) throw new Error('bad share data');
+      return {
+        presets: compact.p.map((entry) => {
+          const [name, base, version, loader, mods] = Array.isArray(entry) ? entry : [];
+          return { name, base, version, loader, mods: Array.isArray(mods) ? mods : [] };
+        }),
+      };
+    }
+    // 旧形式: JSONエクスポート形式そのまま
+    return JSON.parse(new TextDecoder().decode(base64UrlToBytes(raw)));
   } catch {
     throw new Error('共有リンクを読み取れませんでした。リンクが途中で切れていないか確認してください。');
   }
 }
-function presetShareUrl(p) {
+async function presetShareUrl(p) {
   const chain = presetChain(p).slice().reverse(); // 祖先が先 (エクスポートと同じ)
-  const data = buildPresetExport(chain);
-  return `${location.origin}${location.pathname}#preset=${encodeShareData(data)}`;
+  return `${location.origin}${location.pathname}#preset=${await encodeShareData(chain)}`;
 }
 async function copyTextToClipboard(text) {
   try {
@@ -3768,7 +3806,7 @@ async function copyTextToClipboard(text) {
   } catch { return false; }
 }
 async function sharePresetFlow(p) {
-  const url = presetShareUrl(p);
+  const url = await presetShareUrl(p);
   if (await copyTextToClipboard(url)) {
     setPresetIoMessage(`「${p.name}」の共有リンクをコピーしました。リンクを開くと取り込み確認が表示されます。`);
   } else {
@@ -3783,7 +3821,7 @@ async function sharePresetFlow(p) {
 /* 共有リンクで開かれた場合の取り込み。ハッシュは処理後に消して、
    再読み込みで何度も確認が出ないようにする。 */
 async function handleShareLink() {
-  const m = /^#preset=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+  const m = /^#preset=([A-Za-z0-9_.-]+)$/.exec(location.hash || '');
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
   // 初回紹介／アップデート内容が出ている間は、閉じるまで待ってから確認を出す
@@ -3792,7 +3830,7 @@ async function handleShareLink() {
   }
   try {
     if (m[1].length > 200000) throw new Error('共有リンクが長すぎます。');
-    const entries = parsePresetImportData(decodeShareData(m[1]));
+    const entries = parsePresetImportData(await decodeShareData(m[1]));
     const planned = planPresetImport(entries);
     if (await importPreviewOverlay(planned)) applyPresetImport(planned);
   } catch (err) {
