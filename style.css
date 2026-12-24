@@ -899,7 +899,12 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
 .changelog-entry { padding: 10px 0; border-bottom: 2px solid var(--border-mid); }
 .changelog-entry:first-child { padding-top: 2px; }
 .changelog-entry:last-child { border-bottom: none; }
+.changelog-entry summary { cursor: pointer; list-style: none; }
+.changelog-entry summary::-webkit-details-marker { display: none; }
+.changelog-entry summary h4::before { content: '▶ '; font-size: 11px; color: var(--muted); }
+.changelog-entry[open] summary h4::before { content: '▼ '; }
 .changelog-entry h4 {
+  display: inline-block;
   margin: 0 0 6px; font-size: 15px;
   font-family: "DotGothic16", "Courier New", monospace; letter-spacing: 0.04em;
 }
@@ -1720,3 +1725,25 @@ html.light .update-banner-close { color: #3d3d3d; }
 .wizard-added { display: flex; flex-direction: column; gap: 6px; }
 .wizard-pending { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 10px 12px; margin-bottom: 12px; }
 .wizard-pending .overlay-btns { margin-top: 8px; }
+
+
+/* おすすめサブタブ横向き表示 (表示設定。スマホ・iPadのみ、PCは縦のまま) */
+html.is-not-pc.sub-horizontal .sub-panel,
+html.is-not-pc.sub-horizontal .sub-column {
+  /* 各サブタブをタブ1つ分と同じ幅にする (タブバー幅の3/4) */
+  left: 0 !important; width: 75% !important; height: 56px !important;
+  bottom: 57px !important; top: auto !important;
+}
+html.is-not-pc.sub-horizontal .sub-column {
+  flex-direction: row !important; padding: 0 4px !important;
+}
+html.is-not-pc.sub-horizontal .sub-btn {
+  flex: 1 !important; width: auto !important; height: 52px !important;
+  font-size: 10px !important; padding: 2px 0 !important;
+}
+
+html.is-not-pc.sub-horizontal .sub-panel.sub-right,
+html.is-not-pc.sub-horizontal .sub-column.sub-right {
+  /* 右下の表示切替ボタンの真上に来るよう、右端をボタンに合わせる */
+  left: calc(100vw - 32px - 75%) !important;
+}

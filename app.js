@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.8 (β) (build:2612232)';
+const VERSION_LABEL = 'v0.9 (β) (build:2612249)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -168,6 +168,7 @@ function defaultState() {
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
+    subHorizontal: false, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は縦)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
   };
@@ -183,6 +184,7 @@ function normalizeState(v) {
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill !== false;
   s.tabGreenLine = s.tabGreenLine === true;
+  s.subHorizontal = s.subHorizontal === true;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1164,6 +1166,18 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v0.9 (β)', items: [
+    { build: 2612249, text: '右下の表示切替から開いた横向きサブタブが、ボタンの真上に来るようにしました' },
+    { build: 2612248, text: '横向きサブタブで選択中の枠がずれるのを直し、右下の表示切替から開いたときは右寄せにしました' },
+    { build: 2612247, text: '横向きサブタブの各ボタンをタブと同じ幅にしました' },
+    { build: 2612246, text: '「おすすめサブタブを横向きに表示」が効かなかったのを直しました' },
+    { build: 2612245, text: '「おすすめサブタブを横向きに表示」が効かないことがあったのを直しました' },
+    { build: 2612244, text: '表示設定に「おすすめサブタブを横向きに表示」を追加しました。オンにするとスマホ・iPadでサブタブがタブバーの上に横一列で並び、ドラッグでも横に滑らせて選べます' },
+    { build: 2612243, text: 'プリセットの共有で、リンクのコピーではなくデバイスの共有メニューが開くようになりました（使えない環境では今まで通りコピーされます）' },
+    { build: 2612242, text: 'プリセットの共有リンクをさらに短くしました（人気MODは番号で表すようにしたので、SNSに貼れる長さになりました）' },
+    { build: 2612241, text: 'プリセットの共有リンクを大幅に短くしました（中身を圧縮するようにしたので、MODが多いプリセットほど短くなります。前の形式のリンクもそのまま開けます）' },
+    { build: 2612233, text: '変更履歴をバージョンごとに折りたためるようにしました（最新バージョンだけ開いた状態で表示されます）' },
+  ] },
   { version: 'v0.8 (β)', items: [
     { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
     { build: 2612222, text: 'プリセット追加の画面に説明と入力例を付けました。あわせて、チェック設定・MOD追加・備考あり・おすすめなどの説明も分かりやすくし、情報だけの画面では「やめる」を出さないようにしました。名前が空のまま進もうとしたときや、MODを追加できなかったときにも、理由を表示するようにしました。「あとで見る」を外すボタンや、派生元から継承したMODの削除場所も分かりやすくし、一括ダウンロードで全件取得に失敗したときは空のZIPを作らないようにしました。削除の確認では、MODのファイル自体は消えないことも表示します。チェック中の二重実行を防ぎ、取得エラーで確認できなかった件数も表示するようにしました。紹介画面や個別検索、modsフォルダ取り込みの用語（ローダー・派生・スラッグ・ハッシュなど）にも説明を付けました。チェックや検索の途中で対象を変えても結果が混ざらないようにし、同じ名前のプリセットは作れないようにしました。保存できないときは知らせるようにし、確認画面ではキーボード操作でも後ろの画面を誤って押さないようにしました。削除やメニューのボタンは、どのMOD・プリセットのものか読み上げでも分かるようにし、一括ダウンロードのZIPでファイル名が重なっても上書きされないようにしました。正式版があるMODは、新しいベータ版が出ていても正式版を代表として「対応済み」にし、一括ダウンロードにも正式版を入れるようにしました。おすすめの確認で通信エラーがあったときは、もう一度開くと再確認するようにし、MOD追加の連打で同じMODが二重に入らないようにしました。リソースパックやシェーダー等、MODでないものは追加できないようにし、同名プリセットがある場合の派生元の付け替わりも警告するようにしました。ライトテーマでの更新バナーやオフライン表示の読みにくさ、狭い画面での文字のはみ出しも直しました。通信が途中で止まってもチェックや一括ダウンロードが固まらないようにし、MODのプロジェクトIDで追加しても正式なスラッグで保存するようにしました。jar取り込みでは読み取り進捗と読めなかったファイルを表示し、MODでないものは取り込まないようにしました。紹介や共有リンク確認のあとでも最新版へのバージョン上げ提案が出るようにしました。ファイル選択やメニュー、表示設定のスイッチをキーボードでも操作しやすくし、起動直後に画面やテーマが一瞬切り替わって見えることも減らしました' },
@@ -1252,11 +1266,11 @@ const CHANGELOG = [
   ] },
 ];
 function changelogEntriesHtml(entries) {
-  return entries.map((entry) => `
-      <section class="changelog-entry">
-        <h4>${esc(entry.version)}</h4>
+  return entries.map((entry, i) => `
+      <details class="changelog-entry"${i === 0 ? ' open' : ''}>
+        <summary><h4>${esc(entry.version)}</h4></summary>
         <ul>${entry.items.map((item) => `<li>${esc(item.text)}</li>`).join('')}</ul>
-      </section>`).join('');
+      </details>`).join('');
 }
 function openChangelog() {
   const ov = openOverlay(`
@@ -1536,13 +1550,16 @@ function selectRecView(view) {
 }
 
 /* おすすめ再タップ: 循環切り替えはせず、縦サブタブ列を開閉する (Space v4.7) */
-function toggleSubColumn() {
+function toggleSubColumn(fromMainAction) {
   if (subShown() && subMode === 'pinned') {
     hideSubColumn(true);
     if (isPcLayout()) subHoverSuppressed = true; // 閉じた直後にホバーで再表示しない
     return;
   }
   if (isPcLayout()) moveSubPill(Math.max(0, REC_VIEWS.indexOf(state.recView)));
+  // 右下の表示切替から開いたときは、横向きサブタブを右寄せにする
+  els.subPanel.classList.toggle('sub-right', !!fromMainAction);
+  els.subColumn.classList.toggle('sub-right', !!fromMainAction);
   showSubColumn('pinned');
 }
 
@@ -1683,23 +1700,32 @@ function renderDrag() {
   // 横スライド中に指が少し上へずれただけでは入らないよう、入口は深めにする。
   // サブからは、下へ戻るか横へ抜けるかどちらかでメインに戻れる
   const nearRec = Math.abs(xFloat - REC_IDX) < 0.45;
+  const horizontal = state.subHorizontal === true;
   if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
+    els.subPanel.classList.remove('sub-right');
+    els.subColumn.classList.remove('sub-right');
     showSubColumn('drag');
-  } else if (drag.mode === 'sub' && (yFloat < 0.35 || Math.abs(xFloat - REC_IDX) > 0.55)) {
+  } else if (drag.mode === 'sub' && (yFloat < 0.35 || (!horizontal && Math.abs(xFloat - REC_IDX) > 0.55))) {
+    // 横向きでは横移動がサブタブ選択そのものなので、下へ戻したときだけメインに戻る
     drag.mode = 'main';
     hideSubColumn(true);
   }
-  const px = drag.mode === 'sub' ? REC_IDX : xFloat;
-  const py = drag.mode === 'sub' ? yFloat : 0;
+  // 横向き: 各サブタブはタブ1つ分と同じ幅で左から3つ並ぶ。
+  // 指の横位置で選び、ピルは1段上を横に滑る (中心はタブ単位で0/1/2)
+  const px = drag.mode === 'sub' ? (horizontal ? clamp(xFloat, 0, 2) : REC_IDX) : xFloat;
+  const py = drag.mode === 'sub' ? (horizontal ? Math.min(yFloat, 1) : yFloat) : 0;
   drag.px = px; drag.py = py;
+  drag.hotSub = drag.mode === 'sub'
+    ? (horizontal ? clamp(Math.round(px), 0, 2) : clamp(Math.round(py), 1, 3) - 1)
+    : -1;
   const key = px.toFixed(3) + ',' + py.toFixed(3);
   if (key === lastDragKey) return; // 値が変わらないフレームは再描画しない
   lastDragKey = key;
   els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-py * SUB_STEP}px, 0)`;
   const hotTab = drag.mode === 'sub' ? REC_IDX : Math.round(px);
   tabBtns.forEach((b, i) => b.classList.toggle('active', i === hotTab));
-  const hotSub = drag.mode === 'sub' ? clamp(Math.round(py), 1, 3) - 1 : -1;
+  const hotSub = drag.hotSub;
   subBtns.forEach((b, i) => b.classList.toggle('hot', i === hotSub));
 }
 function scheduleDragRender(dx, dy) {
@@ -1758,7 +1784,7 @@ function endDrag(e, cancelled) {
     if (dragRaf) cancelAnimationFrame(dragRaf);
     renderDrag();
   }
-  const { mode, px, py, pc, mainY, btn, startX: dragStartX, startY: dragStartY } = drag;
+  const { mode, px, py, pc, mainY, btn, startX: dragStartX, startY: dragStartY, hotSub: dragHotSub } = drag;
   drag = null;
   dragPending = null;
   els.tabPill.classList.remove('is-dragging');
@@ -1791,7 +1817,7 @@ function endDrag(e, cancelled) {
   if (pc) {
     setTab(TABS[clamp(Math.round(mainY), 0, PC_TOP_TABS - 1)]); // 離した位置の上タブへ (設定はドラッグ対象外)
   } else if (mode === 'sub' && py >= 0.5) {
-    selectRecView(REC_VIEWS[clamp(Math.round(py), 1, 3) - 1]);
+    selectRecView(REC_VIEWS[dragHotSub]);
     movePill(); // ピルはメインタブ位置へ戻る
   } else if (mode === 'sub') {
     setTab('rec'); // 下へ戻して離したらおすすめのまま (キャンセル)
@@ -2457,7 +2483,7 @@ function syncMainAction(tab) {
   els.mainAction.classList.toggle('btn-green', isCheck);
 }
 els.mainAction.addEventListener('click', () => {
-  if (state.tab === 'rec') toggleSubColumn();
+  if (state.tab === 'rec') toggleSubColumn(true);
   else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); els.addInput.focus({ preventScroll: true }); }
   else checkAll();
 });
@@ -3652,7 +3678,7 @@ els.presetList.addEventListener('click', (e) => {
   ];
   if (p.parentId) items.push({ label: '派生を解除', icon: 'layers', onClick: () => materializeFlow(p) });
   items.push({ label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) });
-  items.push({ label: '共有リンクをコピー', icon: 'link', onClick: () => sharePresetFlow(p) });
+  items.push({ label: 'プリセットを共有', icon: 'link', onClick: () => sharePresetFlow(p) });
   items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { setActivePreset(p.id); save(); refreshPresetViews(); } });
   items.push({ label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) });
   openMenu(btn, items);
@@ -3721,31 +3747,127 @@ function exportAllPresetsFlow() {
 if (els.presetExportAllBtn) els.presetExportAllBtn.addEventListener('click', exportAllPresetsFlow);
 
 /* --- 共有リンク: プリセット (派生元チェーン含む) をURLハッシュに埋め込む ---
-   中身はJSONエクスポートと同じ形式をUTF-8 → base64url にしたもの。
+   中身は短縮形式 {p:[[名前, 派生元, バージョン, ローダー, [スラッグ…]], …]} を
+   deflate圧縮 → base64url にしたもの (先頭に "z." を付ける)。
+   圧縮できない環境では無圧縮の短縮形式 ("c.")、旧形式 (接頭辞なし) も読み込める。
    開いた側ではJSONインポートと同じ確認オーバーレイを出してから取り込む。 */
-function encodeShareData(data) {
-  const bytes = new TextEncoder().encode(JSON.stringify(data));
+function bytesToBase64Url(bytes) {
   let bin = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
     bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   }
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-function decodeShareData(text) {
+function base64UrlToBytes(text) {
+  const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+  const bin = atob(padded);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+async function deflateBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function inflateBytes(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+/* 共有リンク短縮用のMOD辞書: Modrinthの人気MOD上位1000件 (2026-12-24時点) + 追加分。
+   辞書にあるMODは番号だけで表せるのでリンクが大幅に短くなる。
+   順番を変えると過去のリンクが壊れるため、追加は末尾にだけ行うこと。 */
+const SHARE_MOD_DICT = 'fabric-api sodium iris entityculling cloth-config ferrite-core modmenu lithium immediatelyfast yacl fabric-language-kotlin xaeros-minimap entitytexturefeatures veinminer architectury-api sodium-extra entity-model-features xaeros-world-map appleskin not-enough-animations reeses-sodium-options jei 3dskinlayers modernfix veinminer-client continuity geckolib placeholder-api simple-voice-chat moreculling jade zoomify dynamic-fps forge-config-api-port collective fancymenu puzzles-lib konkrete mouse-tweaks balm lambdynamiclights no-chat-reports sound-physics-remastered creativecore kotlin-for-forge chat-heads melody owo-lib badoptimizations essential bookshelf-lib fzzy-config krypton indium language-reload terrablender clumps moonlight searchables controlling c2me-fabric inventory-profiles-next shulkerboxtooltip ambientsounds presence-footsteps debugify enchantment-descriptions malilib biomes-o-plenty distanthorizons oculus memoryleakfix iceberg embeddium resourceful-lib patchouli yungs-api libipn cobblemon betterf3 supermartijn642s-config-lib curios cherished-worlds modelfix timeless-and-classics-zero coroutil midnightlib packet-fixer forgified-fabric-api emi visuality cubes-without-borders morechathistory euphoria-patches supplementaries rrls litematica playeranimator waystones carry-on create optigui fallingleaves better-advancements natures-compass resourceful-config handcrafted puzzle connector rei visual-workbench e4mc fast-ip-ping polymorph lithostitched sodium-shadowy-path-blocks quark farmers-delight netherportalfix controlify cit-resewn better-mount-hud lmd glitchcore ebe fastquit trinkets customskinloader terralith athena-ctm chatanimation spark capes yosbr comforts lootr physicsmod open-parties-and-claims yungs-better-nether-fortresses chipped rhino freecam drippy-loading-screen particle-rain attributefix yungs-better-dungeons kiwi almanac kubejs yungs-better-ocean-monuments modern-ui crash-assistant better-third-person dynamiccrosshair mru dungeons-and-taverns travelersbackpack bobby sophisticated-backpacks yungs-better-mineshafts animatica sodium-options-api toms-storage yungs-better-jungle-temples sophisticated-core chunky yungs-better-end-island better-stats amendments sodium-dynamic-lights yeetus-experimentus mixintrace polytone enhancedvisuals sound servercore particle-core fabrishot supermartijn642s-core-lib ixeris cristel-lib chloride default-options wavey-capes yungs-better-strongholds replaymod cut-through l_enders-cataclysm bettergrassify paginatedadvancements prism-lib towns-and-towers vmp-fabric main-menu-credits yungs-better-witch-huts advancement-plaques veinminer-enchantment tcdcommons i18nupdatemod tectonic shatterbyte-lib item-highlighter easy-anvils invmove libjf scalablelux better-combat yungs-better-desert-temples citadel tooltipfix farmers-delight-refabricated notenoughcrashes zeta yes-steve-model pick-up-notifier fusion-connected-textures cicada another-furniture skyboxify globalpacks yungs-bridges justenoughcharacters deeperdarker starlight what-are-they-up-to cardinal-components-api jamlib starlight-forge betterend bisect-mod corgilib ukulib accessories journeymap alexs-mobs eating-animation immersive-aircraft durability-tooltip txnilib gamma-utils first-person-model imblocker-original lazydfu exposure repurposed-structures-fabric ping-wheel fastload nuit elytra-slot ai-improvements prickle necronomicon easy-magic axiom particular artifacts boat-item-view resourcify better-ping-display-fabric modernfix-mvus bad-wither-no-cookie guard-villagers craftpresence make_bubbles_pop dynamictrees sophisticated-core-unofficial-fabric-port smooth-scroll betternether mmmmmmmmmmmm leaves-be-gone rightclickharvest flashback create-steam-n-rails forge-config-screens subtle-effects yungs-extras spartan-weaponry fallingtree cobblemon-mega-showdown shoulder-surfing-reloaded smarter-farmers-farmers-replant sodium-extras bclib resource-pack-overrides connector-extras better-block-entities emiffect explorers-compass gravestone-mod trek lets-do-vinery villager-names-serilum tips alternate-current respackopts rebind-narrator xaeroplus azurelib friends-and-foes worldedit lootjs oh-the-biomes-weve-gone carpet sophisticated-backpacks-unoffical-fabric-port diagonal-fences macaws-windows naturalist advanced-netherite touhou-little-maid do-a-barrel-roll blur-plus inventoryhudplus macaws-fences-and-walls the-lost-cities createaddition paxi when-dungeons-arise copycats mes-moogs-end-structures geophilic alexs-caves zume unilib vanillabackport highlight cull-leaves aquamirae cobblemon-pokenav threadtweak legendary-tooltips neruina ct-overhaul-village ukus-armor-hud beautify-refabricated zfastnoise creeper-overhaul just-zoom neat create-fabric natures-spirit starter-kit crafting-tweaks overflowing-bars client-tweaks pehkui spartan-shields cobblemon-additions lmft incendium platform nuit-interop aether better-mods-button fast-paintings stoneworks simply-swords iron-furnaces explorify structory-towers hardcore-revival log-begone regions-unexplored navas-zamega asyncparticles ends-delight ambient-environment create-aeronautics better-beds sophisticated-storage-unofficial-fabric-port macaws-bridges fabric-seasons vein-mining no-resource-pack-warnings the-bumblezone-fabric double-doors just-enough-effect-descriptions-jeed trading-post structory badpackets chefs-delight ksyxis travelers-titles structure-layout-optimizer immersive-melodies oceans-delight xaero-zoomout borderless-mining dynamictreesplus obscure-api rechiseled emi-loot moogs-voyager-structures emi-enchanting charm-of-undying stendhal zombie-awareness villages-and-pillages cobbreeding villagersplus dynamic-trees-biomes-o-plenty caelus item-borders lets-do-herbalbrews smooth-swapping mowzies-mobs philips-ruins notenoughrecipebook particle-effects rubidium-extra rctmod fogoverrides species noxesium dynamic-trees-quark enchanting-infuser animal_feeding_trough sparsestructures magnum-torch lets-do-beachparty enhanced-attack-indicator gputape macaws-doors configmanager justenoughbreeding adorabuild-structures viafabricplus spawn-mod geckoanimfix ageing-spawners coolrain twigs macaws-roofs forcecloseworldloadingscreen illager-invasion create-big-cannons advanced-loot-info status-effect-bars tslatentitystatus legendary-monsters snow-real-magic voxy oh-the-trees-youll-grow cobblefurnies rctapi custom-villager-trades blueprint more-cobblemon-tweaks emi-ores tweakeroo enderman-overhaul create-deco emotecraft stackdeobf slice-and-dice monsters-in-the-closet fps-reducer cobblemon-capture-xp lets-do-farm-charm lets-do-meadow bosses-of-mass-destruction global-server-config punchy-fpa dynamic-lights serene-seasons kambrik crawl gd656killicon tree-harvester cluttered bountiful nyfs-spiders cobblemon-fight-or-flight-reborn botarium macaws-stairs dripsounds cull-less-leaves library-ferret create-connected srdp full-brightness-toggle open-loader immersive-armors cobbledollars lets-do-candlelight-farmcharm-compat macaws-furniture better-archeology better-selection walksylib cave-dust enchanted-arsenal bartering-station nvidium auth-me mcwifipnp reactive-music wakes do-api better-compatibility-checker adventurez formations faster-random spawn-animations chatpatches just-enough-resources-jer every-compat dcwa trade-cycling bygone-nether explosive-enhancement difficulty-lock goety galosphere show-me-your-skin pokeblocks dynamicsurroundingsfabric cobblethemes smartbrainlib bridging-mod minihud nether-chested bl4cks-sit lets-do-bakery-farmcharm-compat hearth-and-home weaponmaster radium configured-defaults taczaddon jump-over-fences cobblemon-tim-core kaleidoscope-cookery sable expanded-delight custom-splash-screen trashslot legendary-monuments combat-roll cameraoverhaul you-shall-not-spawn kleeslabs lets-do-brewery-farmcharm-compat cape-provider immersive-ui async-locator ice-and-fire-dragons fast-scrolling formations-nether clientsort sodium-options-mod-compat invmovecompats universal-sawmill animaticarefabricated hearths explorations yungs-menu-tweaks gnetum cobblemon-trainer-battle interactic tool-stats roughly-enough-professions-rep fabric-seasons-extras true-ending missingmons-cobblemon decorative-blocks create-diesel-generators more-mob-variants create-enchantment-industry sodiumleafculling ae2 swingthrough spell-engine endrem bulk-villager-trading emitrades krypton-fnp formations-overworld accessories-compat-layer exordium fabric-seasons-delight-compat critters-and-companions held-item-info cobweb irons-spells-n-spellbooks fallingleavesforge spell-power hold-my-items jade-addons-forge valkyrien-skies simple-hats farmers-knives infinite-music biome-replacer ribbits particular-reforged grass-overhaul forgiving-void fadeless farmers-delight-fabric azurelib-armor satin-free-wakes camera-utils dawn security-craft ad-astra music-notification from-the-fog sophisticated-storage the-lost-castle ecologics enders-delight in-game-account-switcher nullscape moogs-structure-lib redirected dramatic-doors easy-shulker-boxes snowy-spirit macaws-paths-and-pavings visuality-forge night-config-fixes lets-do-nethervinery create-new-age emi-professions-emip better-f1-reborn saturn betterdays brb tmcraft cobblecuisine create-central-kitchen better-clouds cobblemonraiddens cobblemon-playerxp adorable-hamster-pets small-ships promenade just-enough-professions-jep blossom-blade lukis-grand-capitals wizards automobility search-on-mcmod cobblemon-safepastures the-graveyard-fabric connectiblechains modpack-update-checker boat-break-fix mafglib winterly guard-villagers-fabricquilt flerovium treechop silk immersive-paintings kaleidoscope-world-liquor mindful-darkness dragonloot marlow-crystal-optimizer eeeab-s-mobs my-nethers-delight structure-gel-api fwaystones repurposed-structures-forge mezzconfig elytra-trims meet-your-fight simpletms-tms-and-trs-for-cobblemon allthemons-x-mega-showdown-legacy construction-wand luna vulkanmod cc-tweaked macaws-paintings chat-tools inmis runes transparent ash-api extreme_sound_muffler supplementaries-squared ranged-weapon-api mutant-monsters cobblemon-battle-extras better-nether-map skyblocker-liap reacharound additional-structures draggable-lists more-delight lazy-language-loader bellsandwhistles friends-and-foes-forge universal-graves totemcounter rubidium pixelmon skyhanni ok-zoomer lenient-death macaws-trapdoors fpsdisplay cozy-home bedrockify totw-modded icarus deuf-refabricated hybrid-aquatic voidtotem inmisaddon structure-pool-api the-man-from-the-fog no-chat-restrictions create-design-n-decor emienchants lionfish-api interiors numismatic-overhaul lets-do-bloomingnature entity-view-distance mns-moogs-nether-structures betterend-crashed-ships-tweaks huge-structure-blocks lumymon villagerconfig shield-statuses lets-do-wildernature net-music yuushya-townscape detail-armor-bar-reconstructed minecells cobbleverse-badges voidz corpse jade-addons-fabric niftycarts canary skills man-of-many-planes better-tridents fragmentum bosses-of-mass-destruction-forge immersive-lanterns thermoo jewelry tacz-tes-compat macaws-holidays xbob dark-loading-screen yigd playerrevive advancementdisable colorful-hearts prefab clean-f3 yungs-cave-biomes move-subtitles cobble-caf-forms hide-key-binding only-bottle-caps common-network nicer-skies snow soundsbegone feytweaks polymer carved-wood tiny-item-animations cobblemon-pasture-loot frostiful l2library dungeons-and-taverns-ancient-city-overhaul epic-fight-sword-soaring mobsbegone better-than-mending gensokyo-delight-youkais-feasts toadlib extra-mod-integrations statuseffecttimer lesraisins-weapon tdmon longer-chat-history distraction-free-recipes accurate-block-placement-reborn iris-flw-compat moar-concrete diagonal-walls complete-shield-fixes macos-input-fixes diagonal-windows storagedrawers epherolib serverpingerfixer load-my-resources things in-control universal-bone-meal macaws-lights-and-lamps wthit stony-cliffs-are-cool create-jetpack libz mariums-soulslike-weaponry crafttweaker botania no-telemetry cerbons-api too-fast medieval-buildings the-bumblezone betterhurtcam minecraft-comes-alive-reborn item-obliterator colorwheel detail-armor-bar plasmo-voice grind-enchantments smooth-boot-reloaded tidal-towns fast-item-frames craterlib lr-tactical rpl joy-of-painting armor-statues harvest-with-ease better-trim-tooltips jadens-nether-expansion nethers-delight-refabricated cobblemon-ui-tweaks faux-custom-entity-data cobblepedia female-gender icterine better-modlist ars-nouveau despawn-tweaks cull-less-leaves-reforged dynamic-trim autochefs-delight remove-terralith-intro-message crate-delight inventory-particles lets-do-addon-structures talkbubbles lighty screenshot-viewer ati-structures-vanilla-edition mekanism when-dungeons-arise-seven-seas immersive-messages-api tinkers-construct epic-fight armor-chroma-for-fabric rottencreatures repurposed-structures-farmers-delight-compat smooth-scrolling-refurbished world-play-time seasonhud-fabric quartz-elevator universal_ores dynamiccrosshaircompat arsdelight lumyrei pandas-falling-trees dismount-entity create-dragons-plus horsebuff nrb ubes-delight kaleidoscopechinesefood skinshuffle miners-delight baguettelib immersivethunder building-wands brewin-and-chewin ironchests fastanim connected-glass friends-and-foes-beekeeper-hut-fabric emoji-type itemphysic-lite player-animation-library ctov-friends-and-foes-compat attributes title-fixer lost-cities-modern-tweaks inventory-management mossylib endergetic delightful create-dreams-and-desires barbeques-delight-forge mss-moogs-soaring-structures tiny-skeletons viaversion create-structures l2-complements immersiveengineering chunks-fade-in create-ore-excavation inventory-sorting abridged amecs incubation tooltip-scroll cerulean-advancements aaa-particles mantle boids gardens-of-the-dead calcmod rsls bountiful-fares tiertagger herdspanic mischief-illagers dusty-decorations cobblemon-size-variations delete-worlds-to-trash catch-rate-display lets-do-furniture paladins-and-priests better-climbing superflat-world-no-slimes convenient-decor crabbers-delight codechicken-lib patpat torchmaster repurposed-structures-friends-and-foes-compat deep-aether fishing-real ctov-beautify-compat structurify c2me-neoforge obe sunflower-delight autotag cobblesafari parcool simple-discord-rpc goety-revelation cobblemon-badgebox superb-warfare mavapi catch-indicator crosshair-indicator windchimes illage-and-spillage-respillaged lightmans-currency leave-my-bars-alone guideme commandkeys mavm eldritch-end archers almostunified the-broken-script rsinfinitybooster create-goggles just-hammers packed-packs lostcitiesfilter health-indicators relics-mod effective nether-depths-upgrade esf snow-under-trees server-browser inventory-totem pandalib midnightcontrols asynclogger textrues-embeddium-options more-radical-trainers building-but-better cpvp creeper-firework itemphysic plushie-buddies fullstack-watchdog polylib vanilla-refresh scribble custom-player-models nethers-delight applied-energistics-2-wireless-terminals projectile-damage-attribute luckperms refined-storage immortalers-delight bbrb astikorcarts-redux smooth-gui cobblemon-integrations litematica-printer item-scroller spyglass-improvements autoreglib advancements-reloaded'.split(' ');
+const SHARE_MOD_INDEX = new Map(SHARE_MOD_DICT.map((slug, i) => [slug, i]));
+const SHARE_LOADERS = ['fabric', 'quilt', 'neoforge', 'forge'];
+function shareBytesWriter() {
+  const out = [];
+  return {
+    u8: (n) => out.push(n & 0xff),
+    varint: (n) => { do { let b = n % 128; n = Math.floor(n / 128); if (n) b += 128; out.push(b); } while (n); },
+    text: (s) => { const b = new TextEncoder().encode(s); out.push(Math.min(b.length, 255)); out.push(...b.subarray(0, 255)); },
+    bytes: () => new Uint8Array(out),
+  };
+}
+function shareBytesReader(bytes) {
+  let pos = 0;
+  return {
+    u8: () => bytes[pos++],
+    varint: () => { let n = 0; let shift = 1; let b; do { b = bytes[pos++]; n += (b % 128) * shift; shift *= 128; } while (b >= 128); return n; },
+    text: () => { const len = bytes[pos++]; const s = new TextDecoder().decode(bytes.subarray(pos, pos + len)); pos += len; return s; },
+  };
+}
+async function encodeShareData(presets) {
+  const w = shareBytesWriter();
+  w.u8(presets.length);
+  presets.forEach((p, i) => {
+    const parent = p.parentId ? presetById(p.parentId) : null;
+    const baseIdx = parent ? presets.findIndex((q) => q.id === parent.id) : -1;
+    w.text(p.name);
+    w.u8(baseIdx >= 0 ? baseIdx + 1 : 0);
+    w.text(p.version || '');
+    const loaderIdx = SHARE_LOADERS.indexOf(p.loader || 'fabric');
+    w.u8(loaderIdx >= 0 ? loaderIdx : 255);
+    if (loaderIdx < 0) w.text(p.loader || '');
+    w.varint(p.mods.length);
+    for (const slug of p.mods) {
+      const idx = SHARE_MOD_INDEX.get(slug);
+      if (idx !== undefined) w.varint(idx + 1);
+      else { w.varint(0); w.text(slug); }
+    }
+  });
+  const bytes = w.bytes();
   try {
-    const b64 = String(text || '').replace(/-/g, '+').replace(/_/g, '/');
-    const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
-    const bin = atob(padded);
-    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
+    return 'd.' + bytesToBase64Url(await deflateBytes(bytes));
+  } catch { /* 圧縮できない環境では無圧縮で出す */ }
+  return 'e.' + bytesToBase64Url(bytes);
+}
+async function decodeShareData(text) {
+  try {
+    const raw = String(text || '');
+    if (raw.startsWith('d.') || raw.startsWith('e.')) {
+      let bytes = base64UrlToBytes(raw.slice(2));
+      if (raw[0] === 'd') bytes = await inflateBytes(bytes);
+      const r = shareBytesReader(bytes);
+      const count = r.u8();
+      const presets = [];
+      for (let i = 0; i < count; i++) {
+        const name = r.text();
+        const baseCode = r.u8();
+        let base = null;
+        if (baseCode > 0) base = presets[baseCode - 1] ? presets[baseCode - 1].name : null;
+        const version = r.text();
+        const loaderCode = r.u8();
+        const loader = loaderCode === 255 ? r.text() : SHARE_LOADERS[loaderCode];
+        const modCount = r.varint();
+        const mods = [];
+        for (let j = 0; j < modCount; j++) {
+          const code = r.varint();
+          mods.push(code === 0 ? r.text() : SHARE_MOD_DICT[code - 1]);
+        }
+        presets.push({ name, base, version, loader, mods });
+      }
+      return { presets };
+    }
+    if (raw.startsWith('z.') || raw.startsWith('c.')) {
+      let bytes = base64UrlToBytes(raw.slice(2));
+      if (raw[0] === 'z') bytes = await inflateBytes(bytes);
+      const compact = JSON.parse(new TextDecoder().decode(bytes));
+      if (!compact || !Array.isArray(compact.p)) throw new Error('bad share data');
+      return {
+        presets: compact.p.map((entry) => {
+          const [name, base, version, loader, mods] = Array.isArray(entry) ? entry : [];
+          return { name, base, version, loader, mods: Array.isArray(mods) ? mods : [] };
+        }),
+      };
+    }
+    // 旧形式: JSONエクスポート形式そのまま
+    return JSON.parse(new TextDecoder().decode(base64UrlToBytes(raw)));
   } catch {
     throw new Error('共有リンクを読み取れませんでした。リンクが途中で切れていないか確認してください。');
   }
 }
-function presetShareUrl(p) {
+async function presetShareUrl(p) {
   const chain = presetChain(p).slice().reverse(); // 祖先が先 (エクスポートと同じ)
-  const data = buildPresetExport(chain);
-  return `${location.origin}${location.pathname}#preset=${encodeShareData(data)}`;
+  return `${location.origin}${location.pathname}#preset=${await encodeShareData(chain)}`;
 }
 async function copyTextToClipboard(text) {
   try {
@@ -3765,7 +3887,17 @@ async function copyTextToClipboard(text) {
   } catch { return false; }
 }
 async function sharePresetFlow(p) {
-  const url = presetShareUrl(p);
+  const url = await presetShareUrl(p);
+  // デバイスの共有メニューが使える環境ではそちらを出す (SNS等へそのまま渡せる)
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `MineModWatch プリセット「${p.name}」`, text: `MineModWatchのプリセット「${p.name}」を共有します`, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // ユーザーがキャンセルした
+      // 共有メニューが使えなかった場合はコピーへフォールバック
+    }
+  }
   if (await copyTextToClipboard(url)) {
     setPresetIoMessage(`「${p.name}」の共有リンクをコピーしました。リンクを開くと取り込み確認が表示されます。`);
   } else {
@@ -3780,7 +3912,7 @@ async function sharePresetFlow(p) {
 /* 共有リンクで開かれた場合の取り込み。ハッシュは処理後に消して、
    再読み込みで何度も確認が出ないようにする。 */
 async function handleShareLink() {
-  const m = /^#preset=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+  const m = /^#preset=([A-Za-z0-9_.-]+)$/.exec(location.hash || '');
   if (!m) return;
   try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
   // 初回紹介／アップデート内容が出ている間は、閉じるまで待ってから確認を出す
@@ -3789,7 +3921,7 @@ async function handleShareLink() {
   }
   try {
     if (m[1].length > 200000) throw new Error('共有リンクが長すぎます。');
-    const entries = parsePresetImportData(decodeShareData(m[1]));
+    const entries = parsePresetImportData(await decodeShareData(m[1]));
     const planned = planPresetImport(entries);
     if (await importPreviewOverlay(planned)) applyPresetImport(planned);
   } catch (err) {
@@ -4213,6 +4345,19 @@ document.querySelectorAll('[data-green-line-switch]').forEach((sw) => {
   });
 });
 applyTabGreenLine();
+/* おすすめサブタブの横向き表示のオンオフ (スマホ・iPad) */
+function applySubHorizontal() {
+  document.documentElement.classList.toggle('sub-horizontal', state.subHorizontal === true);
+  document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => { sw.checked = state.subHorizontal === true; });
+}
+document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.subHorizontal = sw.checked;
+    save();
+    applySubHorizontal();
+  });
+});
+applySubHorizontal();
 const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
