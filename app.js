@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.10 (β) (build:26122410)';
+const VERSION_LABEL = 'v0.10 (β) (build:26122411)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1167,6 +1167,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v0.10 (β)', items: [
+    { build: 26122411, text: 'MODの一括ダウンロードが、スマホ・iPadでもできるようになりました' },
     { build: 26122410, text: '変更履歴に、各バージョンが公開された日付を表示するようになりました' },
   ] },
   { version: 'v0.9 (β)', released: '2026年12月24日', items: [
@@ -2362,8 +2363,8 @@ function renderList() {
   });
   if (els.bundlePanel) els.bundlePanel.hidden = false;
   els.floatCheck.disabled = checkingAll;
-  els.bundleBtn.hidden = !IS_PC;
-  els.bundleBtn.disabled = !IS_PC;
+  els.bundleBtn.hidden = false;
+  els.bundleBtn.disabled = false;
   // 派生先の構成で未対応がある場合の警告リンク
   const warns = derivWarnings(preset);
   els.derivWarn.innerHTML = warns.map((d) =>
@@ -2382,9 +2383,9 @@ function renderList() {
     ? 'このプリセットにはMODがありません。設定タブの「MODの追加・管理」から、名前で検索して追加できます。'
     : (state.segment === 'supported' ? '対応済みのMODはありません。'
       : state.segment === 'beta' ? `${betaSegmentLabel()}のMODはありません。` : '未対応のMODはありません。'));
-  els.bundleBtn.hidden = !IS_PC;
-  els.bundleBtn.disabled = !IS_PC;
-  els.bundleNote.textContent = IS_PC ? '' : '一括ダウンロードはパソコンでのみ行えます。';
+  els.bundleBtn.hidden = false;
+  els.bundleBtn.disabled = false;
+  els.bundleNote.textContent = '';
 }
 /* 全MOD対応のとき、対応済みタブを開くと四角い紙吹雪が散る (スペース版と同じ演出) */
 function squareConfetti() {
@@ -2493,7 +2494,6 @@ els.mainAction.addEventListener('click', () => {
 
 /* 一括ダウンロード (クライアント側ZIP) */
 els.bundleBtn.addEventListener('click', async () => {
-  if (!IS_PC) { els.bundleNote.textContent = '一括ダウンロードはパソコンでのみ行えます。'; return; }
   const preset = activePreset();
   if (!preset) { els.bundleNote.textContent = 'プリセットを選択してください。'; return; }
   if (resultsStale()) {
