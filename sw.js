@@ -2,15 +2,19 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v0.10-beta-26122411';
+const CACHE_NAME = 'minemodwatch-v0.10-beta-26122516';
 // フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
 const FONT_CACHE = 'minemodwatch-fonts-v1';
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=0.10-beta-26122411',
-  './app.js?v=0.10-beta-26122411',
+  './style.css?v=0.10-beta-26122516',
+  './app.js?v=0.10-beta-26122516',
+];
+// 無くてもアプリ自体は動くもの。1つでも取得に失敗すると addAll 全体が
+// 失敗してオフライン起動も更新もできなくなるため、個別に保存して失敗を許す
+const APP_SHELL_OPTIONAL = [
   './manifest.webmanifest',
   './favicon.svg',
   './icons/icon.svg',
@@ -20,7 +24,10 @@ const APP_SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+      caches.open(CACHE_NAME).then(async (cache) => {
+        await cache.addAll(APP_SHELL);
+        await Promise.all(APP_SHELL_OPTIONAL.map((u) => cache.add(u).catch(() => {})));
+      }),
       precacheFonts(),
     ]).then(() => self.skipWaiting())
   );
@@ -73,73 +80,104 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  // キャッシュへの保存が終わる前にSWが止められると、古いindex.htmlだけが
+  // 残ってオフラインで開けなくなることがある。保存の完了まで生かしておく
+  let keepAliveDone;
+  let manualKeepAlive = false;
+  event.waitUntil(new Promise((resolve) => { keepAliveDone = resolve; }));
+  const respond = (promise) => {
+    event.respondWith(promise);
+    // 保存を伴わない経路でも waitUntil を残さない。保存する経路は
+    // 各所で put の完了を待ってから返すので、ここで閉じても保存は終わっている
+    // (応答の裏で保存が続く経路だけ manualKeepAlive で閉じるのを遅らせる)
+    promise.then(() => { if (!manualKeepAlive) keepAliveDone(); },
+      () => { if (!manualKeepAlive) keepAliveDone(); });
+  };
   // フォント: CSSは stale-while-revalidate、フォントファイルはキャッシュ優先。
   // これでオフラインでも見出しフォント (DotGothic16) が変わらない
   if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
-    event.respondWith(
-      caches.open(FONT_CACHE).then(async (cache) => {
-        const cached = await cache.match(request);
-        const network = fetch(request).then((response) => {
-          if (response.ok || response.type === 'opaque') cache.put(request, response.clone());
-          return response;
-        }).catch(() => cached);
-        if (url.hostname === 'fonts.gstatic.com') return cached || network;
-        return cached || network;
-      })
-    );
+    respond((async () => {
+      const cache = await caches.open(FONT_CACHE);
+      const cached = await cache.match(request);
+      // フォントファイルの中身はURLで一意なので、保存済みなら通信しない
+      if (cached && url.hostname === 'fonts.gstatic.com') return cached;
+      const network = fetch(request).then(async (response) => {
+        if (response.ok || response.type === 'opaque') {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
+        return response;
+      }).catch(() => cached);
+      if (cached) {
+        // CSSの裏側更新が終わるまでSWを生かす (応答自体は保存済みをすぐ返す)
+        manualKeepAlive = true;
+        network.then(keepAliveDone, keepAliveDone);
+        return cached;
+      }
+      return network;
+    })());
     return;
   }
   // 外部 (Modrinth API等) はキャッシュせずネットワーク優先
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) { keepAliveDone(); return; }
 
   const isHtml = request.mode === 'navigate'
     || url.pathname.endsWith('/')
     || url.pathname.endsWith('.html');
   if (isHtml) {
     // HTMLはネットワーク優先 (HTTPキャッシュも迂回) なので、古いindex.htmlに
-    // 固定されず新しいアセットURLをすぐ読みに行ける。オフライン時はシェルを返す
-    event.respondWith(
-      fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' })
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          }
+    // 固定されず新しいアセットURLをすぐ読みに行ける。オフライン時や
+    // サーバーがエラーを返したときは、保存済みのシェルを返す
+    respond((async () => {
+      try {
+        const response = await fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' });
+        if (response.ok) {
+          const copy = response.clone();
+          const cache = await caches.open(CACHE_NAME);
+          await cache.put('./index.html', copy).catch(() => {});
           return response;
-        })
-        .catch(() => caches.match('./index.html', { ignoreSearch: true }))
-    );
+        }
+        const cached = await caches.match('./index.html', { ignoreSearch: true });
+        return cached || response;
+      } catch (e) {
+        const cached = await caches.match('./index.html', { ignoreSearch: true });
+        if (cached) return cached;
+        throw e;
+      }
+    })());
     return;
   }
 
   if (url.searchParams.has('v')) {
     // バージョン付きアセット (style.css / app.js) は中身がURLで一意なのでキャッシュ優先
-    event.respondWith(
-      caches.match(request, { ignoreSearch: false }).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        });
-      })
-    );
+    respond((async () => {
+      const cached = await caches.match(request, { ignoreSearch: false });
+      if (cached) return cached;
+      const response = await fetch(request);
+      if (response.ok) {
+        const copy = response.clone();
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, copy).catch(() => {});
+      }
+      return response;
+    })());
     return;
   }
 
   // バージョン無しファイル (manifest / アイコン等) はネットワーク優先で
   // 更新を取りこぼさず、オフライン時だけキャッシュにフォールバック
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(request, { ignoreSearch: false }))
-  );
+  respond((async () => {
+    try {
+      const response = await fetch(request);
+      if (response.ok) {
+        const copy = response.clone();
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, copy).catch(() => {});
+      }
+      return response;
+    } catch (e) {
+      const cached = await caches.match(request, { ignoreSearch: false });
+      if (cached) return cached;
+      throw e;
+    }
+  })());
 });
