@@ -1747,3 +1747,5 @@ html.is-not-pc.sub-horizontal .sub-column.sub-right {
   /* 右下の表示切替ボタンの真上に来るよう、右端をボタンに合わせる */
   left: calc(100vw - 32px - 75%) !important;
 }
+
+.changelog-date { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
