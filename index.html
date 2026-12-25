@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=0.9-beta-2612249">
+<link rel="stylesheet" href="style.css?v=0.10-beta-26122516">
 </head>
 <body>
 <header class="topbar">
@@ -151,7 +151,7 @@ try {
       <section class="panel bundle-panel" id="bundlePanel">
         <div class="bundle-row">
           <span><span class="ic" aria-hidden="true">📦</span>対応済み・備考ありMODをまとめてダウンロード</span>
-          <button type="button" id="bundleBtn" class="btn pc-only"><span class="ic" aria-hidden="true">⬇️</span>一括ダウンロード</button>
+          <button type="button" id="bundleBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>一括ダウンロード</button>
         </div>
         <p id="bundleNote" class="note" aria-live="polite"></p>
       </section>
@@ -182,14 +182,14 @@ try {
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
-        <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・共有リンクのコピー・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
+        <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
         <div id="presetList" class="preset-list"></div>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
           <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" class="visually-hidden-file" aria-label="プリセットのJSONファイルを選ぶ"></label>
         </div>
-        <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「共有リンクをコピー」では、リンクを開くだけで取り込める共有リンクを作れます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
+        <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「プリセットを共有」では、デバイスの共有メニュー（使えない環境ではリンクのコピー）で、リンクを開くだけで取り込める共有リンクを渡せます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
         <p id="presetIoMessage" class="message" aria-live="polite"></p>
       </section>
 
@@ -227,20 +227,20 @@ try {
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
-        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）も対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
+        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）や、派生先プリセットだけに入っているMODも対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
           <input type="checkbox" id="notifyEnabled" class="notify-toggle" checked aria-label="MOD更新の通知">
         </label>
         <label class="setting-row notify-setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／備考あり）</span>
+          <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／備考あり、備考あり → 対応済み）</span>
           <input type="checkbox" id="notifySupported" class="notify-toggle" checked aria-label="対応したときに通知する">
         </label>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔄</span>新しいバージョンが出たとき</span>
           <input type="checkbox" id="notifyUpdated" class="notify-toggle" checked aria-label="新しいバージョンが出たときに通知する">
         </label>
-        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット＋前提MOD）</h3>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット・派生先・前提MOD）</h3>
         <div class="preset-io-btns">
           <button type="button" id="notifyAllOn" class="btn btn-small"><span class="ic" aria-hidden="true">✅</span>全部ON</button>
           <button type="button" id="notifyAllOff" class="btn btn-small"><span class="ic" aria-hidden="true">❌</span>全部OFF</button>
@@ -313,7 +313,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.9 (β) (build:2612249)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.10 (β) (build:26122516)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -321,7 +321,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.9-beta-2612249"></script>
+<script src="app.js?v=0.10-beta-26122516"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

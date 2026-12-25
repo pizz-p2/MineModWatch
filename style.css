@@ -1228,10 +1228,12 @@ html.is-ipad #view-list { padding-bottom: 88px; }
 html.is-ipad body.sub-open .float-check { opacity: 0; pointer-events: none; }
 .float-check { transition: background 0.12s ease, filter 0.06s ease, opacity 0.18s ease; }
 
-/* PWA更新バナー: 新しいバージョンが見つかったらタブバーの上に出す */
+/* PWA更新バナー: 新しいバージョンが見つかったらタブバーの上に出す。
+   オーバーレイ (z-index: 80) より下に置き、確認画面の上から
+   更新 (再読み込み) を押して入力中の内容を失わないようにする */
 .update-banner {
   position: fixed; left: 50%; transform: translateX(-50%);
-  bottom: 24px; z-index: 95;
+  bottom: 24px; z-index: 79;
   width: min(520px, calc(100vw - 24px));
   display: flex; align-items: center; gap: 10px;
   background: var(--panel); color: var(--text);
@@ -1282,7 +1284,7 @@ html.is-ipad .update-banner { bottom: calc(var(--tab-h) + 30px + env(safe-area-i
   .offline-indicator {
     position: fixed; left: calc(50% + 86px); right: auto;
     bottom: 24px; transform: translateX(-50%);
-    z-index: 94;
+    z-index: 79; /* オーバーレイより下 (確認画面に被らないように) */
     background: var(--panel);
     background: color-mix(in srgb, var(--panel) 88%, transparent);
     color: var(--text);
@@ -1334,7 +1336,7 @@ html.light .search-hit[disabled] .search-hit-action { color: var(--muted); }
   padding: 10px 12px; font-weight: bold;
   animation: updateBannerIn 0.25s ease;
 }
-.supported-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.supported-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; max-height: min(45vh, 360px); overflow-y: auto; }
 .supported-toast-close {
   flex: none; appearance: none; -webkit-appearance: none;
   background: none; border: none; color: #fff;
@@ -1739,7 +1741,22 @@ html.is-not-pc.sub-horizontal .sub-column {
 }
 html.is-not-pc.sub-horizontal .sub-btn {
   flex: 1 !important; width: auto !important; height: 52px !important;
-  font-size: 10px !important; padding: 2px 0 !important;
+  /* 狭い画面では縦表示と同じく文字を小さくして「今日のおすすめ」が切れないように */
+  font-size: clamp(8px, 2.5vw, 10px) !important; padding: 2px 0 !important;
+}
+
+/* スマホ・iPadのサブタブは選択ピルが無いので、選択中は石ボタン風の
+   背景で示す (ライトでは文字色だけだと未選択とほぼ同じ色で見分けにくい) */
+html.is-not-pc .sub-btn.sel {
+  background: var(--ore-btn);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -3px 0 var(--ore-btn-edge);
+}
+html.light.is-not-pc .sub-btn.sel {
+  background: #e6e7e8;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset 0 -3px 0 #9a9b9c;
 }
 
 html.is-not-pc.sub-horizontal .sub-panel.sub-right,
@@ -1747,3 +1764,5 @@ html.is-not-pc.sub-horizontal .sub-column.sub-right {
   /* 右下の表示切替ボタンの真上に来るよう、右端をボタンに合わせる */
   left: calc(100vw - 32px - 75%) !important;
 }
+
+.changelog-date { font-size: 12px; color: var(--muted); font-weight: normal; margin-left: 8px; }
