@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.0 (build:26122536)';
+const VERSION_LABEL = 'v1.0 (build:26122537)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1449,6 +1449,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v1.0', released: '2026年12月25日', items: [
+    { build: 26122537, text: 'ホーム画面のアプリのアイコンを新しくしました' },
     { build: 26122536, text: '正式版 v1.0 になりました' },
     { build: 26122535, text: '一括ダウンロードに中止ボタンを付けました。取得中に出る「中止」を押すと、ZIPを作らずに止められます' },
     { build: 26122534, text: '一括ダウンロードに前提MODも含められるようになりました。プリセットに入っていない前提MODも一緒にZIPへ入れられます（チェック済みの分だけです）' },
