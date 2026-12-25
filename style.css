@@ -1874,3 +1874,11 @@ html.light .loader-link { color: var(--ore-green); }
 html.is-ipad .tabbar-shell[data-tab] .tabs { margin-left: var(--corner-inset); width: min(342px, calc(100% - 86px - var(--corner-inset))); }
 html.is-ipad .main-action { right: var(--corner-inset); }
 html.is-ipad .supported-toast, html.is-ipad .update-banner { max-width: calc(100vw - var(--corner-inset) * 2); }
+
+/* タブ名のはみ出し防止と、右下ボタンをタブバーと同高・同位置に揃える */
+.tab-btn > span:not(.ic):not(.tab-caret) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 819px) {
+  .tab-label-rec { font-size: 9px; letter-spacing: -1px; }
+  .main-action { height: var(--tab-h); min-height: 0; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+}
+html.is-ipad .main-action { height: var(--tab-h); min-height: 0; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
