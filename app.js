@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v0.10 (β) (build:26122516)';
+const VERSION_LABEL = 'v1.0 (build:26122536)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -74,6 +74,12 @@ const els = {
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
   segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'), segBetaLabel: $('segBetaLabel'),
   bundleBtn: $('bundleBtn'), bundleNote: $('bundleNote'), bundlePanel: $('bundlePanel'),
+  bundleCancelBtn: $('bundleCancelBtn'), bundleIncludeDeps: $('bundleIncludeDeps'),
+  bundleOnlyNotInstalled: $('bundleOnlyNotInstalled'),
+  listSearch: $('listSearch'), listSort: $('listSort'),
+  copyResultsBtn: $('copyResultsBtn'), trialCheckBtn: $('trialCheckBtn'),
+  recheckErrorsBtn: $('recheckErrorsBtn'), backupNote: $('backupNote'),
+  notifyHistoryBtn: $('notifyHistoryBtn'),
   addForm: $('addForm'), addInput: $('addInput'), searchResults: $('searchResults'), message: $('message'),
   manageList: $('manageList'), manageCollapse: $('manageCollapse'), manageToggle: $('manageToggle'),
   manageCount: $('manageCount'), presetList: $('presetList'), presetAddBtn: $('presetAddBtn'),
@@ -171,6 +177,13 @@ function defaultState() {
     subHorizontal: false, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は縦)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
+    notInterested: [], // おすすめの「興味なし」にしたMODのslug
+    notifyHistory: [], // お知らせ履歴 [{at, text}] 新しい順、上限50件
+    lastExportAt: null, // 最後にJSONエクスポート/共有した時刻 (バックアップの促し用)
+    backupBaseAt: null, // エクスポート記録が無い場合の基準時刻
+    listSort: 'added', // MOD一覧の並び替え 'added' | 'name' | 'updated'
+    bundleIncludeDeps: false, // 一括ダウンロードに前提MODも含める
+    bundleOnlyNotInstalled: false, // 一括ダウンロードを「未導入」だけにする
   };
 }
 /* 旧バージョンの保存データや欠けたフィールドでも初期化が落ちないよう正規化する */
@@ -191,6 +204,7 @@ function normalizeState(v) {
     name: typeof p.name === 'string' && p.name ? p.name : 'プリセット',
     mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m))] : [],
     parentId: typeof p.parentId === 'string' ? p.parentId : null,
+    memo: typeof p.memo === 'string' ? p.memo.slice(0, 1000) : '',
     notInstalled: (p.notInstalled && typeof p.notInstalled === 'object' && !Array.isArray(p.notInstalled)) ? p.notInstalled : {},
     // 対象はプリセットごと。旧データ (対象なし) は当時の全体設定を引き継ぐ
     version: typeof p.version === 'string' && p.version ? p.version : s.version,
@@ -262,6 +276,19 @@ function normalizeState(v) {
     updated: notify.updated !== false,
     muted,
   };
+  s.notInterested = Array.isArray(s.notInterested)
+    ? [...new Set(s.notInterested.filter((x) => typeof x === 'string' && x))] : [];
+  s.notifyHistory = Array.isArray(s.notifyHistory)
+    ? s.notifyHistory.filter((h) => h && typeof h.text === 'string' && h.text)
+      .map((h) => ({ at: typeof h.at === 'number' && h.at > 0 ? h.at : Date.now(), text: h.text.slice(0, 500) }))
+      .slice(0, 50)
+    : [];
+  s.lastExportAt = typeof s.lastExportAt === 'number' && s.lastExportAt > 0 ? s.lastExportAt : null;
+  // 記録が無い既存データは、アップデート直後にいきなり促さないよう今を基準にする
+  s.backupBaseAt = typeof s.backupBaseAt === 'number' && s.backupBaseAt > 0 ? s.backupBaseAt : Date.now();
+  if (!['added', 'name', 'updated'].includes(s.listSort)) s.listSort = 'added';
+  s.bundleIncludeDeps = s.bundleIncludeDeps === true;
+  s.bundleOnlyNotInstalled = s.bundleOnlyNotInstalled === true;
   return s;
 }
 let corruptStateRecovered = false;
@@ -452,7 +479,7 @@ async function selectPresetFlow(title = 'プリセットを選択') {
   const items = state.presets.map((p) => ({
     label: p.name,
     icon: p.id === state.activeId ? 'check' : (p.parentId ? 'branch' : 'chest'),
-    meta: (p.id === state.activeId ? '使用中 ・ ' : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetTargetLabel(p)}`,
+    meta: (p.id === state.activeId ? '使用中 ・ ' : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetSupportSummary(p)} ・ ${presetTargetLabel(p)}`,
     disabled: p.id === state.activeId,
   }));
   items.push({ label: 'プリセットを追加', icon: 'plus', meta: '新しいプリセットを作る' });
@@ -709,6 +736,7 @@ async function checkOne(slug, target = { version: state.version, loader: state.l
     parentVersion: parentOnly ? parentVersion : null,
     versionNumber: best ? best.version_number : null,
     versionType: best ? best.version_type : null,
+    datePublished: best && best.date_published ? best.date_published : null,
     deps,
     file: f ? { url: f.url, filename: f.filename } : null,
   };
@@ -842,6 +870,41 @@ function updatedVersionSlugs(prevClass, prevVersion, nextClass) {
 /* 通知設定: 全体OFF・種類OFF・MOD個別OFF (muted) のどれかなら通知しない */
 function modNotifyEnabled(slug) {
   return !!(state.notify.enabled && !state.notify.muted[slug]);
+}
+/* お知らせ履歴: チェック時の通知を見逃しても見返せるよう、プレーンテキストで残す */
+function recordNotifyHistory(texts) {
+  const clean = texts.map((t) => String(t || '').trim()).filter(Boolean);
+  if (!clean.length) return;
+  const at = Date.now();
+  state.notifyHistory = [
+    ...clean.map((text) => ({ at, text })),
+    ...(state.notifyHistory || []),
+  ].slice(0, 50);
+}
+function openNotifyHistory() {
+  const rows = (state.notifyHistory || []).map((h) => {
+    const when = new Date(h.at).toLocaleString('ja-JP', {
+      year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+    return `<div class="preset-import-row"><div class="rmeta">${esc(when)}（${esc(relativeTimeLabel(h.at))}）</div><div>${esc(h.text)}</div></div>`;
+  }).join('');
+  const ov = openOverlay(`
+    <h3>${icon('bell')}お知らせ履歴</h3>
+    <p class="note">チェックしたときにお知らせした内容です（新しい順、最大50件）。</p>
+    <div class="preset-import-list">${rows || '<p class="note">まだお知らせはありません。チェックしてMODが対応・更新されると、ここに残ります。</p>'}</div>
+    <div class="overlay-btns">
+      ${rows ? `<button type="button" class="btn" id="ovClear">${icon('trash')}履歴を消す</button>` : ''}
+      <button type="button" class="btn btn-green" id="ovOk">${icon('check')}閉じる</button>
+    </div>`);
+  ov.querySelector('#ovOk').addEventListener('click', closeOverlay);
+  const clearBtn = ov.querySelector('#ovClear');
+  if (clearBtn) clearBtn.addEventListener('click', () => {
+    state.notifyHistory = [];
+    save();
+    closeOverlay();
+    showModUpdateToast(['お知らせ履歴を消しました']);
+  });
+  ov.querySelector('#ovOk').focus({ preventScroll: true });
 }
 function showModUpdateToast(lines) {
   if (!lines.length) return;
@@ -1024,13 +1087,20 @@ async function checkAll() {
       return name;
     };
     const promoted = promotedToSupportedSlugs(prevClass, nextClass).filter(modNotifyEnabled);
+    const historyTexts = [];
     if (state.notify.supported) {
-      const names = newlySupportedSlugs(prevClass, nextClass)
+      const plainNames = newlySupportedSlugs(prevClass, nextClass)
         .filter(modNotifyEnabled)
-        .map((slug) => esc(labelOf(slug) + supportNotifySuffix(resultFor(slug))));
-      if (names.length) lines.push(`${icon('party')} ${names.join('、')} が対応しました！`);
-      const promotedNames = promoted.map((slug) => esc(labelOf(slug)));
-      if (promotedNames.length) lines.push(`${icon('party')} ${promotedNames.join('、')} が対応済みになりました！（備考あり → 対応済み）`);
+        .map((slug) => labelOf(slug) + supportNotifySuffix(resultFor(slug)));
+      if (plainNames.length) {
+        lines.push(`${icon('party')} ${plainNames.map(esc).join('、')} が対応しました！`);
+        historyTexts.push(`🎉 ${plainNames.join('、')} が対応しました！`);
+      }
+      const promotedNames = promoted.map((slug) => labelOf(slug));
+      if (promotedNames.length) {
+        lines.push(`${icon('party')} ${promotedNames.map(esc).join('、')} が対応済みになりました！（備考あり → 対応済み）`);
+        historyTexts.push(`🎉 ${promotedNames.join('、')} が対応済みになりました！（備考あり → 対応済み）`);
+      }
     }
     if (state.notify.updated) {
       // 「対応済みになりました」と重なるMODは更新の行を出さない
@@ -1038,8 +1108,10 @@ async function checkAll() {
       for (const slug of updatedVersionSlugs(prevClass, prevVersion, nextClass).filter(modNotifyEnabled)) {
         if (promotedSet.has(slug) && state.notify.supported) continue;
         lines.push(`${icon('refresh')} ${esc(labelOf(slug))} が更新されました（${esc(prevVersion[slug])} → ${esc(resultFor(slug).versionNumber)}）`);
+        historyTexts.push(`🔄 ${labelOf(slug)} が更新されました（${prevVersion[slug]} → ${resultFor(slug).versionNumber}）`);
       }
     }
+    if (historyTexts.length) { recordNotifyHistory(historyTexts); save(); }
   }
   showModUpdateToast(lines);
   } catch {
@@ -1376,7 +1448,29 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
-  { version: 'v0.10 (β)', released: '2026年12月25日', items: [
+  { version: 'v1.0', released: '2026年12月25日', items: [
+    { build: 26122536, text: '正式版 v1.0 になりました' },
+    { build: 26122535, text: '一括ダウンロードに中止ボタンを付けました。取得中に出る「中止」を押すと、ZIPを作らずに止められます' },
+    { build: 26122534, text: '一括ダウンロードに前提MODも含められるようになりました。プリセットに入っていない前提MODも一緒にZIPへ入れられます（チェック済みの分だけです）' },
+    { build: 26122533, text: '「未導入」の表示を手動で付け外しできるようになりました。MODカードや設定のMOD管理で「未導入にする」を押すと付けられ、「導入した」で外せます' },
+    { build: 26122532, text: 'プリセット切り替えメニューに、対応状況のサマリー（対応済み○/全○など）が表示されるようになりました。チェック済みのプリセットだけ数えます' },
+    { build: 26122531, text: '一括ダウンロードで「未導入」のMODだけをZIPにまとめられるようになりました。MOD一覧の一括ダウンロードのところでチェックを入れてください' },
+    { build: 26122530, text: 'バックアップのおすすめをそっと表示するようになりました。30日以上エクスポートや共有をしていない場合に、設定のプリセット管理に小さく表示されます（プリセットはこのブラウザの中だけに保存されているためです）' },
+    { build: 26122529, text: '取得エラーになったMODだけを再チェックできるようになりました。エラーがあるときはMOD一覧に「取得エラー分だけ再チェック」ボタンが出ます' },
+    { build: 26122528, text: 'MODカードに、そのMODの最終更新日（○か月前など）が表示されるようになりました' },
+    { build: 26122527, text: 'ホーム画面のアイコンを長押ししたときのショートカット（MOD一覧／今日のおすすめ／設定）を追加しました。AndroidやPCでホーム画面・タスクバーに追加したアプリから使えます（iPhone・iPadではこの方式のショートカットは表示されません）' },
+    { build: 26122526, text: 'jarファイルから取り込むときに、jarの情報から対象（Minecraftバージョン／ローダー）を推定するようになりました。推定した対象が今の対象と違う場合は、保存するときにどちらで保存するか確認します' },
+    { build: 26122525, text: '設定の「MODの追加・管理」の検索候補にも、今の対象への対応バッジ（対応済み／備考あり／未対応）が表示されるようになりました。追加する前に、対象バージョンに対応しているか分かります' },
+    { build: 26122524, text: 'おすすめに「興味なし」を付けられるようになりました。興味のないMODのカードで「興味なし」を押すと、今後のおすすめに出なくなります（「あとで見る」から戻せます）' },
+    { build: 26122523, text: 'プリセットの並び替えができるようになりました。設定のプリセット一覧で▲▼ボタンを押すと、切り替えメニューなどの並び順も一緒に変わります' },
+    { build: 26122522, text: 'プリセットにメモを付けられるようになりました。プリセットの「…」メニュー「メモを編集」から用途や注意書きを書けます。メモは共有リンクやJSONエクスポートにも含まれます（メモのないプリセットの共有リンクは今まで通り短いままです）' },
+    { build: 26122521, text: '対象を変えずに別のバージョンで試しチェックができるようになりました。MOD一覧の「別のバージョンで試しチェック」で、Minecraftのバージョンやローダーを選んで対応状況だけ確認できます（今の対象は変わらず、結果も保存されません）' },
+    { build: 26122520, text: 'アプリ内通知の履歴を見返せるようになりました。設定の「アプリ内通知」から「お知らせ履歴を見る」を押すと、最近のお知らせ（最大50件）を日時つきで確認できます' },
+    { build: 26122519, text: '前提MOD不足の警告から、その前提MODをワンタップで追加できるようになりました。MODカードの「○○を追加」ボタンを押すだけで、選択中のプリセットに追加されます' },
+    { build: 26122518, text: 'チェック結果をテキストでコピーできるようになりました。MOD一覧の「結果をテキストでコピー」を押すと、対応済み・備考あり・未対応ごとにまとめたテキストがコピーされ、DiscordやSNSにそのまま貼れます' },
+    { build: 26122517, text: 'MOD一覧の中で検索・並び替えができるようになりました。一覧の上の検索欄に名前やスラッグを入れると絞り込め、「名前順」「最近更新順」にも並び替えられます（表示中のタブの中で絞り込みます）' },
+  ] },
+  { version: 'v0.10', released: '2026年12月25日', items: [
     { build: 26122516, text: '一括ダウンロードで、前提MODがプリセットに入っていないなどの理由でZIPに含まれていない場合は、その前提MODの名前を知らせるようになりました（今までは本体だけがZIPに入り、modsフォルダへ入れてから前提MOD不足に気付くことがありました。ZIP内のREADMEにも同じ注意が入ります）。あわせて、取得中の表示に何件目かが分かるようになり、取得に失敗したMODは名前で表示されます' },
     { build: 26122515, text: 'おすすめからMODを追加するときに前提MODも一緒に追加した場合、その前提MODにも「未導入」の表示が付くようになりました（今までは本体だけに付いていたため、前提MODの入れ忘れに気付きにくくなっていました）。あわせて、「未導入」のMODが何件残っているかをホームとMOD一覧の注意書きにも表示するようにし、「導入した」をキーボードで押したときに操作位置が外れなくなりました' },
     { build: 26122514, text: 'MODが1つも入っていないプリセットで「チェック」を押しても、前回チェックの結果が消えなくなりました（理由も表示されます）。あわせて、空のプリセットや、まだチェックしていないプリセットの表示を分かりやすくし、確認画面を開いたときにメニューが上に残らなくなりました。アプリの更新バナーも確認画面の上には出なくなります。アプリを開いたまま日付が変わった場合も、「今日のおすすめ」が新しい日の内容に切り替わるようになりました' },
@@ -1397,7 +1491,7 @@ const CHANGELOG = [
     { build: 26122411, text: 'MODの一括ダウンロードが、スマホ・iPadでもできるようになりました' },
     { build: 26122410, text: '変更履歴に、各バージョンが公開された日付を表示するようになりました' },
   ] },
-  { version: 'v0.9 (β)', released: '2026年12月24日', items: [
+  { version: 'v0.9', released: '2026年12月24日', items: [
     { build: 2612249, text: '右下の表示切替から開いた横向きサブタブが、ボタンの真上に来るようにしました' },
     { build: 2612248, text: '横向きサブタブで選択中の枠がずれるのを直し、右下の表示切替から開いたときは右寄せにしました' },
     { build: 2612247, text: '横向きサブタブの各ボタンをタブと同じ幅にしました' },
@@ -1409,7 +1503,7 @@ const CHANGELOG = [
     { build: 2612241, text: 'プリセットの共有リンクを大幅に短くしました（中身を圧縮するようにしたので、MODが多いプリセットほど短くなります。前の形式のリンクもそのまま開けます）' },
     { build: 2612233, text: '変更履歴をバージョンごとに折りたためるようにしました（最新バージョンだけ開いた状態で表示されます）' },
   ] },
-  { version: 'v0.8 (β)', released: '2026年12月23日', items: [
+  { version: 'v0.8', released: '2026年12月23日', items: [
     { build: 2612221, text: '全体の見た目をMinecraft Bedrock EditionのOre UI風にしました（下辺に厚い影面のあるボタン、フラットなダークパネル、入力欄やタブも含みます）' },
     { build: 2612222, text: 'プリセット追加の画面に説明と入力例を付けました。あわせて、チェック設定・MOD追加・備考あり・おすすめなどの説明も分かりやすくし、情報だけの画面では「やめる」を出さないようにしました。名前が空のまま進もうとしたときや、MODを追加できなかったときにも、理由を表示するようにしました。「あとで見る」を外すボタンや、派生元から継承したMODの削除場所も分かりやすくし、一括ダウンロードで全件取得に失敗したときは空のZIPを作らないようにしました。削除の確認では、MODのファイル自体は消えないことも表示します。チェック中の二重実行を防ぎ、取得エラーで確認できなかった件数も表示するようにしました。紹介画面や個別検索、modsフォルダ取り込みの用語（ローダー・派生・スラッグ・ハッシュなど）にも説明を付けました。チェックや検索の途中で対象を変えても結果が混ざらないようにし、同じ名前のプリセットは作れないようにしました。保存できないときは知らせるようにし、確認画面ではキーボード操作でも後ろの画面を誤って押さないようにしました。削除やメニューのボタンは、どのMOD・プリセットのものか読み上げでも分かるようにし、一括ダウンロードのZIPでファイル名が重なっても上書きされないようにしました。正式版があるMODは、新しいベータ版が出ていても正式版を代表として「対応済み」にし、一括ダウンロードにも正式版を入れるようにしました。おすすめの確認で通信エラーがあったときは、もう一度開くと再確認するようにし、MOD追加の連打で同じMODが二重に入らないようにしました。リソースパックやシェーダー等、MODでないものは追加できないようにし、同名プリセットがある場合の派生元の付け替わりも警告するようにしました。ライトテーマでの更新バナーやオフライン表示の読みにくさ、狭い画面での文字のはみ出しも直しました。通信が途中で止まってもチェックや一括ダウンロードが固まらないようにし、MODのプロジェクトIDで追加しても正式なスラッグで保存するようにしました。jar取り込みでは読み取り進捗と読めなかったファイルを表示し、MODでないものは取り込まないようにしました。紹介や共有リンク確認のあとでも最新版へのバージョン上げ提案が出るようにしました。ファイル選択やメニュー、表示設定のスイッチをキーボードでも操作しやすくし、起動直後に画面やテーマが一瞬切り替わって見えることも減らしました' },
     { build: 2612223, text: '説明の最初のところで「プリセット（起動構成）」と書くようにしました' },
@@ -1417,7 +1511,7 @@ const CHANGELOG = [
     { build: 2612225, text: 'プリセット追加を、名前→対象→MODのステップ形式にしました。作成の途中でMODも追加できます' },
     { build: 2612231, text: 'タブバーを横にスライドするとき、指が少し上へずれてもおすすめのサブタブに引っかからないようにしました（サブタブへは、しっかり上へスライドしたときだけ入ります）' },
   ] },
-  { version: 'v0.7 (β)', items: [
+  { version: 'v0.7', items: [
     { build: 2612201, text: '設定の「タブ切り替えのガラス風エフェクト」に説明文を追加しました' },
     { build: 2612202, text: 'ガラス風エフェクトがオフのときは、タブバーのスライド切り替えも無効になるようになりました（タップでの切り替えのみ）' },
     { build: 2612203, text: 'ガラス風エフェクトがオンのときは、タップでタブを切り替えたときもピルが一瞬浮き上がるようになりました' },
@@ -1429,7 +1523,7 @@ const CHANGELOG = [
     { build: 2612209, text: '「タブ切り替えのガラス風エフェクト」の切り替えもスイッチになりました' },
     { build: 26122010, text: '「タブ切り替えのガラス風エフェクト」の説明文を変えました（オン／オフで文末が変わります）' },
   ] },
-  { version: 'v0.6 (β)', released: '2026年12月19日', items: [
+  { version: 'v0.6', released: '2026年12月19日', items: [
     { build: 2612181, text: 'プリセットの前提MOD（Fabric APIなど）もチェックするようになり、対応したときや新しいバージョンが出たときに「○○（前提MOD）が更新されました」とお知らせするようになりました。通知設定のMODごとの一覧にも前提MODが出ます' },
     { build: 2612182, text: '派生プリセットのMinecraftバージョンとローダーが派生元と連動するようになりました。派生元・派生先のどちらで変えても、チェーン全体に反映されます' },
     { build: 2612191, text: 'スマホ・iPadの下部タブバーを少し下に寄せました' },
@@ -1445,7 +1539,7 @@ const CHANGELOG = [
     { build: 26121911, text: 'プリセットのMinecraftバージョンが最新版の1つ前のとき、起動時に「最新版が公開されました。バージョンを上げますか？」と聞くようになりました（「あとで」を選ぶと同じ版では再表示しません）' },
     { build: 26121912, text: '最新版に更新した直後の初回起動で「アプリの新しいバージョンがあります」と出てしまうことがあったのを直しました（すでに最新版を開いているときは表示しません）' },
   ] },
-  { version: 'v0.5 (β)', released: '2026年12月17日', items: [
+  { version: 'v0.5', released: '2026年12月17日', items: [
     { build: 2612171, text: '前回チェックの日時が「○時間前」「○日前」のように分かりやすく表示され、1日以上前の結果では再チェックをおすすめするようになりました' },
     { build: 2612171, text: '設定のMOD追加で、名前を入力するだけで検索候補（アイコン・ダウンロード数つき）が出るようになりました。候補を押すだけで追加できます' },
     { build: 2612171, text: 'プリセットを共有リンクで渡せるようになりました（各プリセットの「…」メニューから「共有リンクをコピー」。リンクを開くと取り込み確認が表示されます）' },
@@ -1458,17 +1552,17 @@ const CHANGELOG = [
     { build: 2612176, text: 'スクロールしたときに、アドレスバーの後ろに単色の背景が出ないようにしました' },
     { build: 2612177, text: 'iPhone Duoを開いた状態では、iPadと同じ下部タブバー表示になるようにしました' },
   ] },
-  { version: 'v0.4 (β)', released: '2026年12月15日', items: [
+  { version: 'v0.4', released: '2026年12月15日', items: [
     { build: 2612151, text: 'ベータ版（アルファ版）だけが対応しているMODを「対応（ベータ版）」として、正式版の「対応済み」や「未対応」と分けて表示するようになりました（MOD一覧のタブも3つに増え、一括ダウンロードにはベータ版も含まれます）' },
   ] },
-  { version: 'v0.3 (β)', released: '2026年12月13日', items: [
+  { version: 'v0.3', released: '2026年12月13日', items: [
     { build: 26121342, text: 'オフラインのとき「● オフライン」と表示するようになりました（スマホ・iPadは下部タブバーの下の隙間に、PCは画面下にバナーで表示。オンラインに戻ると消えます）' },
     { build: 26121340, text: 'オフラインでも見出しのフォントが変わらなくなりました' },
     { build: 26121341, text: '1日3MODのおすすめに、どのプリセットにも対応していないMODが出なくなりました（どれかのプリセットに対応しているMODだけで最大3件を表示します）' },
     { build: 26121345, text: '変更履歴と起動直後のアップデート内容を、バージョンごとにまとめて表示するようになりました' },
     { build: 26121343, text: 'MITライセンスを追加しました' },
   ] },
-  { version: 'v0.2 (β)', released: '2026年12月13日', items: [
+  { version: 'v0.2', released: '2026年12月13日', items: [
     { build: 26121334, text: '初めて開いたときにアプリの紹介を表示するようになりました（設定の「紹介をもう一度見る」からいつでも見直せます）' },
     { build: 26121335, text: 'アップデートしたとき、起動直後にアップデート内容を表示するようになりました' },
     { build: 26121337, text: 'ホーム画面に追加し直さなくてもアプリを更新できるようになりました（新しいバージョンがあるとお知らせするので、「最新版に更新」を押すだけです）' },
@@ -1482,7 +1576,7 @@ const CHANGELOG = [
     { build: 26121327, text: '背景の格子模様をやめて見やすくしました' },
     { build: 26121327, text: '派生プリセットのアイコンを🔀にして分かりやすくしました' },
   ] },
-  { version: 'v0.1 (β)', released: '2026年12月13日', items: [
+  { version: 'v0.1', released: '2026年12月13日', items: [
     { build: 26121324, text: 'Minecraftバージョンとローダーをプリセットごとに指定できるようになりました（個別MOD検索でも対象を選んでその場で確認できます）' },
     { build: 26121324, text: 'プリセットのエクスポート／インポート（JSON）ができるようになりました（派生関係も復元されます）' },
     { build: 26121324, text: 'MOD一覧の各MODからModrinthの配布ページを開けるようになりました' },
@@ -2435,7 +2529,11 @@ function depHtml(slug, eff) {
   if (!r || !Array.isArray(r.deps) || !r.deps.length) return '';
   let h = `<div class="deps">${icon('branch')}前提: ${r.deps.map((d) => esc(d.name)).join('、')}</div>`;
   const w = depStatus(slug, eff);
-  if (w.missing.length) h += `<div class="warn">${icon('warn')}<span>前提MOD不足: ${w.missing.map((d) => esc(d.name)).join('、')}（このMODを動かすのに必要なMODです。設定タブから追加してください）</span></div>`;
+  if (w.missing.length) {
+    h += `<div class="warn">${icon('warn')}<span>前提MOD不足: ${w.missing.map((d) => esc(d.name)).join('、')}（このMODを動かすのに必要なMODです）</span></div>`;
+    h += `<div class="card-btns dep-add-btns">${w.missing.filter((d) => d.slug).map((d) =>
+      `<button class="btn btn-small" data-add-dep="${esc(d.slug)}" title="「${esc(d.name)}」を選択中プリセットに追加します">${icon('plus')}${esc(d.name)}を追加</button>`).join('')}</div>`;
+  }
   if (w.blocked.length) h += `<div class="warn blocked">${icon('redstone')}<span>前提MOD（${w.blocked.map((d) => esc(d.name)).join('、')}）が未対応のため、このMODはまだ使えません</span></div>`;
   return h;
 }
@@ -2447,14 +2545,20 @@ function modCard(e, eff, idx) {
   const iconUrl = p && p.icon_url ? `<img src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
   const inherited = e.owner.id !== activePreset().id;
   const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
+  const updatedAt = (r && r.datePublished) || (p && (p.updated || p.date_modified)) || null;
+  const updatedTs = updatedAt ? Date.parse(updatedAt) : NaN;
   const detail = (r && r.error ? '<div class="detail">情報を取得できませんでした。通信環境を確認して、もう一度チェックしてください。</div>' : r && r.supported
     ? `<div class="detail">最新: ${esc(r.versionNumber)}（${esc(versionTypeLabel(r.versionType))}${r.parentOnly ? `・${esc(r.parentVersion)}向け、${esc(state.version)}は未確認` : ''}）</div>` : '')
+    + (Number.isFinite(updatedTs)
+      ? `<div class="detail">最終更新: ${esc(relativeTimeLabel(updatedTs))}（${esc(new Date(updatedTs).toLocaleDateString('ja-JP'))}）</div>` : '')
     + (r && r.stale ? '<div class="detail">今回のチェックでは取得エラーのため、前回チェックの結果を表示しています。</div>' : '');
   return `<article class="card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
       <div class="card-actions">
-        ${fresh ? `<button class="btn btn-small" data-install="${esc(slug)}" title="実際に導入したら押してください。「未導入」の表示が消えます">${icon('check')}導入した</button>` : ''}
+        ${fresh
+          ? `<button class="btn btn-small" data-install="${esc(slug)}" title="実際に導入したら押してください。「未導入」の表示が消えます">${icon('check')}導入した</button>`
+          : `<button class="btn btn-small" data-not-install="${esc(slug)}" title="まだ入れていないMODに「未導入」の表示を付けます">${icon('tag')}未導入にする</button>`}
         ${inherited ? '' : `<button class="icon-btn icon-btn-danger" data-remove="${esc(slug)}" title="「${esc(name)}」を削除" aria-label="「${esc(name)}」を削除">${icon('trash')}</button>`}
       </div>
     </div>
@@ -2488,11 +2592,20 @@ function closePresetMenu() {
   fadeCloseMenuEl(els.presetMenu);
   if (hadFocus) els.presetSwitchBtn.focus({ preventScroll: true });
 }
+/* プリセットごとの対応状況サマリー。チェック結果がそのプリセットの対象と
+   合っているときだけ数える (違う対象の結果で誤解させない) */
+function presetSupportSummary(p) {
+  const eff = effectiveMods(p);
+  if (!eff.length) return 'MODなし';
+  if (!hasResults() || state.results.target !== (p.version || '') + '|' + p.loader) return '未チェック';
+  const counts = supportCounts(eff);
+  return `対応済み ${counts.supported}/${eff.length}${counts.beta ? `・備考あり ${counts.beta}` : ''}`;
+}
 function renderPresetMenu() {
   els.presetMenu.innerHTML = state.presets.map((p) => {
     const chain = presetChain(p);
     const isActive = p.id === state.activeId;
-    const sub = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetTargetLabel(p)}`;
+    const sub = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effectiveMods(p).length} MOD ・ ${presetSupportSummary(p)} ・ ${presetTargetLabel(p)}`;
     const warn = derivWarnings(p).length
       ? `<span class="preset-menu-warn" title="派生先の構成で未対応あり">${icon('redstone')}</span>` : '';
     return `<button class="preset-menu-item${isActive ? ' active' : ''}" role="option" aria-selected="${isActive}" data-preset-id="${esc(p.id)}">
@@ -2542,6 +2655,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 let bundling = false; // 一括ダウンロード中 (再描画でボタンが復活して二重実行しないように)
+let listQuery = ''; // MOD一覧内の絞り込み (保存しない)
 function renderList() {
   const preset = activePreset();
   if (!preset) {
@@ -2633,17 +2747,46 @@ function renderList() {
   ).join('');
   // カード
   // 未チェックの間はセグメントに関わらず全MODを表示する (空表示防止)
-  const shown = !checked ? eff : eff.filter((e) => {
+  let shown = !checked ? eff.slice() : eff.filter((e) => {
     const c = classify(e.slug, eff);
     // 未チェック分は未対応側に出す (追加直後のMODがどこにも出ないのを防ぐ)
     return state.segment === 'unsupported' ? (c === 'unsupported' || c === 'unchecked') : c === state.segment;
   });
+  // 一覧内の検索 (名前・スラッグ) と並び替え
+  const q = listQuery.trim().toLowerCase();
+  if (q) {
+    shown = shown.filter((e) => e.slug.toLowerCase().includes(q)
+      || (projects[e.slug] && projects[e.slug].title.toLowerCase().includes(q)));
+  }
+  if (state.listSort === 'name') {
+    shown.sort((a, b) => ((projects[a.slug] && projects[a.slug].title) || a.slug)
+      .localeCompare((projects[b.slug] && projects[b.slug].title) || b.slug, 'ja'));
+  } else if (state.listSort === 'updated') {
+    const tsOf = (e) => {
+      const r = resultFor(e.slug);
+      const p = projects[e.slug];
+      const t = Date.parse((r && r.datePublished) || (p && (p.updated || p.date_modified)) || '');
+      return Number.isFinite(t) ? t : 0;
+    };
+    shown.sort((a, b) => tsOf(b) - tsOf(a));
+  }
   els.grid.innerHTML = shown.map((e, i) => modCard(e, eff, i)).join('');
   els.listEmpty.hidden = shown.length > 0;
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブの「MODの追加・管理」から、名前で検索して追加できます。'
+    : q ? `「${esc(listQuery.trim())}」に合うMODがこのタブにありません。検索の文字を変えるか、上のタブを切り替えてください。`
     : (state.segment === 'supported' ? '対応済みのMODはありません。'
       : state.segment === 'beta' ? `${betaSegmentLabel()}のMODはありません。` : '未対応のMODはありません。'));
+  // 取得エラー分だけ再チェックできるボタン (エラー・再確認エラーがあるときだけ)
+  if (els.recheckErrorsBtn) {
+    const errCount = eff.filter((e) => { const r = resultFor(e.slug); return r && (r.error || r.stale); }).length;
+    els.recheckErrorsBtn.hidden = !errCount || checkingAll;
+    els.recheckErrorsBtn.textContent = '';
+    els.recheckErrorsBtn.innerHTML = icon('refresh') + `取得エラー分だけ再チェック（${errCount}件）`;
+  }
+  if (els.listSort && els.listSort.value !== state.listSort) els.listSort.value = state.listSort;
+  if (els.bundleIncludeDeps) els.bundleIncludeDeps.checked = state.bundleIncludeDeps === true;
+  if (els.bundleOnlyNotInstalled) els.bundleOnlyNotInstalled.checked = state.bundleOnlyNotInstalled === true;
   els.bundleBtn.hidden = false;
   els.bundleBtn.disabled = bundling || checkingAll;
   if (!bundling) els.bundleNote.textContent = '';
@@ -2733,6 +2876,42 @@ els.grid.addEventListener('click', async (e) => {
     }
     return;
   }
+  const addDep = e.target.closest('[data-add-dep]');
+  if (addDep) {
+    const preset = activePreset();
+    if (!preset || addDep.disabled) return;
+    addDep.disabled = true;
+    const slug = addDep.dataset.addDep;
+    const res = await addModToPreset(preset, slug, {});
+    if (res === 'added') {
+      // まだ入れていない前提MODなので「未導入」を付けておく
+      if (preset.mods.includes(slug)) {
+        preset.notInstalled = preset.notInstalled || {};
+        preset.notInstalled[slug] = true;
+      }
+      save(); refreshPresetViews();
+      showModUpdateToast([`前提MOD「${esc(projects[slug] ? projects[slug].title : slug)}」をプリセット「${esc(preset.name)}」に追加しました`]);
+    } else {
+      addDep.disabled = false;
+      if (res === 'exists') showModUpdateToast(['すでに追加されています']);
+      else if (res === 'notfound') showModUpdateToast(['Modrinthで確認できませんでした。通信状態を確認して、もう一度お試しください']);
+      else if (res === 'notmod') showModUpdateToast(['MODではありませんでした']);
+    }
+    return;
+  }
+  const notIns = e.target.closest('[data-not-install]');
+  if (notIns) {
+    const slug = notIns.dataset.notInstall;
+    const preset = activePreset();
+    if (!preset) return;
+    const entry = effectiveMods(preset).find((x) => x.slug === slug);
+    if (entry) {
+      entry.owner.notInstalled = entry.owner.notInstalled || {};
+      entry.owner.notInstalled[slug] = true;
+      save(); refreshPresetViews();
+    }
+    return;
+  }
   const ins = e.target.closest('[data-install]');
   if (ins) {
     const slug = ins.dataset.install;
@@ -2769,7 +2948,176 @@ els.mainAction.addEventListener('click', () => {
   else checkAll();
 });
 
+/* ================= MOD一覧の補助機能 ================= */
+if (els.listSearch) els.listSearch.addEventListener('input', () => {
+  listQuery = els.listSearch.value;
+  renderList();
+});
+if (els.listSort) els.listSort.addEventListener('change', () => {
+  state.listSort = els.listSort.value;
+  save();
+  renderList();
+});
+/* チェック結果をDiscordやSNSに貼れるテキストにする */
+function checkResultsText() {
+  const preset = activePreset();
+  if (!preset) return null;
+  const eff = effectiveMods(preset);
+  const counts = supportCounts(eff);
+  const nameOf = (slug) => (projects[slug] ? projects[slug].title : slug);
+  const linesFor = (cls) => eff.filter((e) => {
+    const c = classify(e.slug, eff);
+    return cls === 'unsupported' ? (c === 'unsupported' || c === 'unchecked') : c === cls;
+  }).map((e) => {
+    const r = resultFor(e.slug);
+    const ver = r && r.supported && r.versionNumber ? ` ${r.versionNumber}` : '';
+    const fresh = e.owner.notInstalled && e.owner.notInstalled[e.slug] ? '（未導入）' : '';
+    return `- ${nameOf(e.slug)}${ver}${fresh}`;
+  });
+  const parts = [
+    `MineModWatch チェック結果`,
+    `プリセット: ${preset.name}`,
+    `対象: Minecraft ${state.version || '…'} / ${state.loader}`,
+    `対応済み ${counts.supported}件・備考あり ${counts.beta}件・未対応 ${counts.unsupported}件（全${eff.length}件）`,
+  ];
+  if (preset.memo) parts.push(`メモ: ${preset.memo}`);
+  for (const [cls, label] of [['supported', '対応済み'], ['beta', '備考あり'], ['unsupported', '未対応']]) {
+    const lines = linesFor(cls);
+    if (lines.length) parts.push('', `【${label}】`, ...lines);
+  }
+  return parts.join('\n');
+}
+if (els.copyResultsBtn) els.copyResultsBtn.addEventListener('click', async () => {
+  const text = checkResultsText();
+  if (!text) { showModUpdateToast(['プリセットを選択してください']); return; }
+  if (await copyTextToClipboard(text)) {
+    showModUpdateToast(['チェック結果をテキストでコピーしました。DiscordやSNSにそのまま貼れます']);
+  } else {
+    await confirmOverlay({
+      title: 'チェック結果',
+      body: `コピーできませんでした。次のテキストを手動でコピーしてください。<br><span class="share-url">${esc(text).replace(/\n/g, '<br>')}</span>`,
+      okLabel: '閉じる', hideCancel: true,
+    });
+  }
+});
+/* 対象を変えずに別のバージョン・ローダーで確認する試しチェック (結果は保存しない) */
+async function trialCheckFlow() {
+  const preset = activePreset();
+  if (!preset) { showModUpdateToast(['プリセットを選択してください']); return; }
+  const eff = effectiveMods(preset);
+  if (!eff.length) { showModUpdateToast(['このプリセットにはMODがありません']); return; }
+  const versions = gameVersions.length ? gameVersions : (state.version ? [state.version] : []);
+  const ov = openOverlay(`
+    <h3>${icon('search')}別のバージョンで試しチェック</h3>
+    <p class="note">プリセット「${esc(preset.name)}」のMODが、選んだ対象に対応しているかだけ確認します。今の対象（Minecraft ${esc(state.version || '…')} / ${esc(state.loader)}）は変わらず、結果も保存されません。</p>
+    <div class="target-selects">
+      <label>${icon('tag', 'ic ic-sm')}Minecraft
+        <select id="trialVersion" aria-label="試すMinecraftバージョン">${versions.map((v) => `<option value="${esc(v)}"${v === state.version ? ' selected' : ''}>${esc(v)}</option>`).join('') || '<option value="" disabled selected>読み込み中…</option>'}</select>
+      </label>
+      <label>${icon('wrench', 'ic ic-sm')}ローダー
+        <select id="trialLoader" aria-label="試すローダー">${LOADERS.map((l) => `<option value="${l}"${l === state.loader ? ' selected' : ''}>${l[0].toUpperCase() + l.slice(1)}</option>`).join('')}</select>
+      </label>
+    </div>
+    <div id="trialResult"><p class="note">対象を選んで「試しチェック」を押してください。</p></div>
+    <div class="overlay-btns">
+      <button type="button" class="btn" id="ovCancel">${icon('cross')}閉じる</button>
+      <button type="button" class="btn btn-green" id="trialRun">${icon('refresh')}試しチェック</button>
+    </div>`);
+  ov.querySelector('#ovCancel').addEventListener('click', closeOverlay);
+  const runBtn = ov.querySelector('#trialRun');
+  runBtn.addEventListener('click', async () => {
+    const version = ov.querySelector('#trialVersion').value;
+    const loader = ov.querySelector('#trialLoader').value;
+    const box = ov.querySelector('#trialResult');
+    if (!version) { box.innerHTML = '<p class="note">Minecraftバージョンを選んでください。</p>'; return; }
+    runBtn.disabled = true;
+    box.innerHTML = `<p class="note">確認中…（全${eff.length}件）</p>`;
+    const target = { version, loader };
+    const results = {};
+    let errors = 0;
+    await runLimited(eff, 6, async (e) => {
+      try { results[e.slug] = await checkOne(e.slug, target); }
+      catch { errors++; results[e.slug] = null; }
+    });
+    if (!document.body.contains(box)) return; // 閉じられていたら描かない
+    const clsOf = (slug) => {
+      const r = results[slug];
+      if (!r) return 'error';
+      if (!r.supported) return 'unsupported';
+      return isBetaResult(r) ? 'beta' : 'supported';
+    };
+    const counts = { supported: 0, beta: 0, unsupported: 0, error: 0 };
+    for (const e of eff) counts[clsOf(e.slug)]++;
+    const rowFor = (e) => {
+      const r = results[e.slug];
+      const name = projects[e.slug] ? projects[e.slug].title : e.slug;
+      const label = !r ? '取得エラー' : supportStatusLabel(r);
+      const ver = r && r.supported && r.versionNumber ? ` ${esc(r.versionNumber)}` : '';
+      return `<div class="preset-import-row"><div class="rname">${esc(name)} <span class="rmeta">${esc(label)}${ver}</span></div></div>`;
+    };
+    box.innerHTML = `<p class="note">Minecraft ${esc(version)} / ${esc(loader)} では、対応済み ${counts.supported}件・備考あり ${counts.beta}件・未対応 ${counts.unsupported}件${counts.error ? `・取得エラー ${counts.error}件` : ''}（全${eff.length}件）です。今の対象は変わっていません。</p>`
+      + `<div class="preset-import-list">${eff.map(rowFor).join('')}</div>`;
+    runBtn.disabled = false;
+  });
+  runBtn.focus({ preventScroll: true });
+}
+if (els.trialCheckBtn) els.trialCheckBtn.addEventListener('click', trialCheckFlow);
+/* 取得エラー・再確認エラーになった分だけを再チェックする */
+let recheckingErrors = false;
+async function recheckErrorMods() {
+  if (recheckingErrors || checkingAll) return;
+  const preset = activePreset();
+  if (!preset) { showModUpdateToast(['プリセットを選択してください']); return; }
+  if (resultsStale()) {
+    showModUpdateToast([`表示中は前回（${resultsTargetLabel()}）の結果です。現在の対象で「チェック」してからお試しください`]);
+    return;
+  }
+  const eff = effectiveMods(preset);
+  const targets = eff.filter((e) => { const r = resultFor(e.slug); return r && (r.error || r.stale); });
+  if (!targets.length) { showModUpdateToast(['取得エラーのMODはありません']); return; }
+  recheckingErrors = true;
+  if (els.recheckErrorsBtn) els.recheckErrorsBtn.disabled = true;
+  const target = { version: state.version, loader: state.loader };
+  let fixed = 0;
+  let stillError = 0;
+  try {
+    await runLimited(targets, 6, async (e) => {
+      try {
+        state.results.bySlug[e.slug] = await checkOne(e.slug, target);
+        fixed++;
+      } catch {
+        const prev = state.results.bySlug[e.slug];
+        if (prev && !prev.error) state.results.bySlug[e.slug] = Object.assign({}, prev, { stale: true });
+        stillError++;
+      }
+    });
+    if (fixed) state.results.checkedAt = Date.now();
+    save();
+    renderList();
+    renderHome();
+    showModUpdateToast([stillError
+      ? `${fixed}件を確認できました。${stillError}件はまだ取得エラーです`
+      : `取得エラーだった${fixed}件を再チェックしました`]);
+  } finally {
+    recheckingErrors = false;
+    if (els.recheckErrorsBtn) els.recheckErrorsBtn.disabled = false;
+  }
+}
+if (els.recheckErrorsBtn) els.recheckErrorsBtn.addEventListener('click', recheckErrorMods);
+
 /* 一括ダウンロード (クライアント側ZIP) */
+let bundleAbort = null; // 中止ボタン用
+if (els.bundleIncludeDeps) els.bundleIncludeDeps.addEventListener('change', () => {
+  state.bundleIncludeDeps = els.bundleIncludeDeps.checked;
+  save();
+});
+if (els.bundleOnlyNotInstalled) els.bundleOnlyNotInstalled.addEventListener('change', () => {
+  state.bundleOnlyNotInstalled = els.bundleOnlyNotInstalled.checked;
+  save();
+});
+if (els.bundleCancelBtn) els.bundleCancelBtn.addEventListener('click', () => {
+  if (bundleAbort) bundleAbort.abort();
+});
 els.bundleBtn.addEventListener('click', async () => {
   if (bundling) return;
   if (checkingAll) { els.bundleNote.textContent = 'チェック中です。終わってからダウンロードしてください。'; return; }
@@ -2792,36 +3140,61 @@ els.bundleBtn.addEventListener('click', async () => {
     const r = resultFor(e.slug);
     return r && r.stale && ['supported', 'beta'].includes(classify(e.slug, eff));
   }).length;
+  const onlyNotInstalled = state.bundleOnlyNotInstalled === true;
+  const isFresh = (e) => !!(e.owner.notInstalled && e.owner.notInstalled[e.slug]);
+  const toTarget = (slug, name, extraNote) => {
+    const r = resultFor(slug);
+    return {
+      slug,
+      name: name || (projects[slug] && projects[slug].title) || slug,
+      projectId: projects[slug] ? projects[slug].id : null,
+      deps: Array.isArray(r.deps) ? r.deps : [],
+      file: r.file,
+      note: (extraNote || '') + (r.parentOnly ? `（親バージョン ${r.parentVersion} 向け）` : (isBetaResult(r) ? '（ベータ版）' : '')),
+    };
+  };
   const targets = eff
     .filter((e) => ['supported', 'beta'].includes(classify(e.slug, eff)) && resultFor(e.slug) && !resultFor(e.slug).stale && resultFor(e.slug).file)
-    .map((e) => {
-      const r = resultFor(e.slug);
-      return {
-        slug: e.slug,
-        name: (projects[e.slug] && projects[e.slug].title) || e.slug,
-        projectId: projects[e.slug] ? projects[e.slug].id : null,
-        deps: Array.isArray(r.deps) ? r.deps : [],
-        file: r.file,
-        note: r.parentOnly ? `（親バージョン ${r.parentVersion} 向け）` : (isBetaResult(r) ? '（ベータ版）' : ''),
-      };
-    });
+    .filter((e) => !onlyNotInstalled || isFresh(e))
+    .map((e) => toTarget(e.slug, null, ''));
+  // 前提MODも含める: プリセット外の前提MOD (チェック済みの分) を足す。
+  // 「未導入だけ」のときは、未導入MODの前提だけを対象にする
+  if (state.bundleIncludeDeps === true) {
+    const baseEff = onlyNotInstalled ? eff.filter(isFresh) : eff;
+    const inTargets = new Set(targets.map((t) => t.slug));
+    for (const pre of prerequisiteMods(baseEff)) {
+      if (inTargets.has(pre.slug)) continue;
+      const r = resultFor(pre.slug);
+      if (!r || r.error || r.stale || !r.supported || !r.file) continue;
+      inTargets.add(pre.slug);
+      targets.push(toTarget(pre.slug, pre.name, '（前提MOD）'));
+    }
+  }
   if (!targets.length) {
-    els.bundleNote.textContent = 'ダウンロードできる対応済み・備考ありMODがありません（先にチェックしてください）。'
+    els.bundleNote.textContent = (onlyNotInstalled
+      ? 'ダウンロードできる「未導入」の対応済み・備考ありMODがありません（先にチェックしてください）。'
+      : 'ダウンロードできる対応済み・備考ありMODがありません（先にチェックしてください）。')
       + (staleExcluded ? `取得エラーで再確認できていない ${staleExcluded} 件は、前回結果のため含めていません。もう一度チェックしてください。` : '');
     return;
   }
   bundling = true;
   els.bundleBtn.disabled = true;
+  bundleAbort = new AbortController();
+  if (els.bundleCancelBtn) els.bundleCancelBtn.hidden = false;
+  let bundleCancelled = false;
   try {
   const entries = [];
   const failed = [];
   const usedNames = new Set(['readme.txt']);
   const enc = new TextEncoder();
   for (let i = 0; i < targets.length; i++) {
+    if (bundleAbort.signal.aborted) { bundleCancelled = true; break; }
     const e = targets[i];
     const f = e.file;
     els.bundleNote.textContent = `取得中 (${i + 1}/${targets.length}): ${f.filename}`;
     const ctrl = new AbortController();
+    const onBundleAbort = () => ctrl.abort();
+    bundleAbort.signal.addEventListener('abort', onBundleAbort, { once: true });
     const timer = setTimeout(() => ctrl.abort(), 60000);
     try {
       const res = await fetch(f.url, { signal: ctrl.signal });
@@ -2839,7 +3212,17 @@ els.bundleBtn.addEventListener('click', async () => {
       }
       usedNames.add(entryName.toLowerCase());
       entries.push({ name: entryName, data: new Uint8Array(await res.arrayBuffer()), note: e.note, projectId: e.projectId, deps: e.deps });
-    } catch { failed.push(e.name); } finally { clearTimeout(timer); }
+    } catch {
+      if (bundleAbort.signal.aborted) { bundleCancelled = true; break; }
+      failed.push(e.name);
+    } finally {
+      clearTimeout(timer);
+      bundleAbort.signal.removeEventListener('abort', onBundleAbort);
+    }
+  }
+  if (bundleCancelled) {
+    els.bundleNote.textContent = '一括ダウンロードを中止しました。ZIPは作っていません。';
+    return;
   }
   if (!entries.length) {
     els.bundleNote.textContent = 'MODを取得できませんでした。通信状態を確認して、もう一度試してください。'
@@ -2881,6 +3264,8 @@ els.bundleBtn.addEventListener('click', async () => {
     els.bundleNote.textContent = 'ZIPを作成できませんでした。もう一度試してください。';
   } finally {
     bundling = false;
+    bundleAbort = null;
+    if (els.bundleCancelBtn) els.bundleCancelBtn.hidden = true;
     els.bundleBtn.disabled = checkingAll;
   }
 });
@@ -2977,7 +3362,8 @@ const recSelectionCache = {}; // dayNum|対象一覧 -> {key, promise, result}
 function ensureRecSelection(dayNum) {
   const { targets, source } = recSelectionTargets();
   const targetKeys = targets.map(recTargetKey);
-  const key = dayNum + '|' + targetKeys.join(',');
+  // 「興味なし」の組み合わせが変わったら選び直す
+  const key = dayNum + '|' + targetKeys.join(',') + '|x:' + (state.notInterested || []).join(',');
   const cached = recSelectionCache[key];
   // 通信エラーで候補を飛ばした結果は固定せず、次に開いたときに再確認する
   if (cached && !(cached.result && cached.result.errors)) return cached;
@@ -2989,7 +3375,8 @@ function ensureRecSelection(dayNum) {
     if (!targets.length) {
       result = { selected: [], checked: 0, errors: 0, targets, targetSource: source, noTarget: true };
     } else {
-      const order = recCandidateOrder(dayNum, targetKeys);
+      const order = recCandidateOrder(dayNum, targetKeys)
+        .filter((cand) => !(state.notInterested || []).includes(cand.slug));
       const resolved = await resolveSupportedRecs(order, (cand) => recEligibleForTargets(cand, targets));
       result = { ...resolved, targets, targetSource: source, noTarget: false };
       // ホーム／カードで正式名を出せるよう、選ばれた分だけプロジェクト情報を取る
@@ -3073,6 +3460,7 @@ function recCard(cand, data, idx) {
   const name = p ? p.title : cand.slug;
   const iconUrl = p && p.icon_url ? `<img src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
   const inLater = state.later.includes(cand.slug);
+  const notInterested = (state.notInterested || []).includes(cand.slug);
   const active = activePreset();
   const inActive = !!(active && effectiveMods(active).some((e) => e.slug === cand.slug));
   return `<article class="card" style="animation-delay:${idx * 40}ms">
@@ -3086,6 +3474,7 @@ function recCard(cand, data, idx) {
       <a class="btn btn-small" href="https://modrinth.com/mod/${esc(cand.slug)}" target="_blank" rel="noopener" aria-label="「${esc(name)}」のModrinthページを開く">${icon('link')}Modrinth</a>
       <button class="btn btn-small ${inLater ? 'active-toggle' : ''}" data-later="${esc(cand.slug)}">${icon('eye')}${inLater ? 'あとで見るを外す' : 'あとで見る'}</button>
       <button class="btn btn-small" data-addrec="${esc(cand.slug)}">${icon('chest')}プリセットに追加</button>
+      <button class="btn btn-small ${notInterested ? 'active-toggle' : ''}" data-not-interested="${esc(cand.slug)}" title="今後のおすすめに出さないようにします">${icon('cross')}${notInterested ? '興味なしを戻す' : '興味なし'}</button>
     </div>
   </article>`;
 }
@@ -3193,6 +3582,24 @@ els.calNext.addEventListener('click', () => {
 
 /* おすすめ・あとで見る・過去 共通のカード操作 */
 async function onRecCardClick(e) {
+  const niBtn = e.target.closest('[data-not-interested]');
+  if (niBtn) {
+    const slug = niBtn.dataset.notInterested;
+    if (state.notInterested.includes(slug)) {
+      state.notInterested = state.notInterested.filter((s) => s !== slug);
+      save();
+      await renderRec();
+      renderHome();
+      showModUpdateToast(['「興味なし」を戻しました。今後のおすすめに出ることがあります']);
+    } else {
+      state.notInterested.push(slug);
+      save();
+      await renderRec();
+      renderHome();
+      showModUpdateToast(['今後のおすすめに出さないようにしました（カードの「興味なしを戻す」で戻せます）']);
+    }
+    return;
+  }
   const laterBtn = e.target.closest('[data-later]');
   if (laterBtn) {
     const slug = laterBtn.dataset.later;
@@ -3326,6 +3733,7 @@ function formatDownloads(n) {
    プリセット切り替えやMOD削除のあとに描き直せるよう最後の候補を覚えておく */
 let lastAddHits = null;
 let lastAddHitsSig = '';
+const addHitBadgeCache = {}; // slug|version|loader -> {result} | {error:true}
 function addCandidatesSig(hits) {
   const preset = activePreset();
   const added = new Set(preset ? effectiveMods(preset).map((e) => e.slug) : []);
@@ -3340,11 +3748,37 @@ function renderAddCandidates(hits) {
     els.searchResults.innerHTML = '<p class="note">該当するMODが見つかりませんでした。名前のつづりを確認するか、ModrinthのページURLで追加してみてください。</p>';
     return;
   }
+  // 候補にも現在の対象への対応バッジを出す (取得は裏で行い、届いたら描き直す)
+  const badgeTarget = { version: state.version, loader: state.loader };
+  const badgeFor = (h) => {
+    if (!badgeTarget.version) return '';
+    const cached = addHitBadgeCache[h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader];
+    if (!cached) return '<span class="badge unknown">' + icon('clock') + '確認中</span>';
+    if (cached.error || !cached.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
+    const r = cached.result;
+    if (!r.supported) return '<span class="badge ng">' + icon('cross') + `${esc(badgeTarget.version)} / ${esc(badgeTarget.loader)} 未対応</span>`;
+    return isBetaResult(r)
+      ? '<span class="badge beta">' + icon('potion') + `${esc(badgeTarget.version)} / ${esc(badgeTarget.loader)} ${supportStatusLabel(r)}</span>`
+      : '<span class="badge ok">' + icon('shield') + `${esc(badgeTarget.version)} / ${esc(badgeTarget.loader)} 対応済み</span>`;
+  };
+  if (badgeTarget.version) {
+    const missing = hits.filter((h) => !addHitBadgeCache[h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader]);
+    if (missing.length) {
+      Promise.all(missing.map(async (h) => {
+        const key = h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader;
+        try { addHitBadgeCache[key] = { result: await checkOne(h.slug, badgeTarget) }; }
+        catch { addHitBadgeCache[key] = { error: true }; }
+      })).then(() => {
+        // 候補が差し替わっていたら描き直さない
+        if (lastAddHits === hits) renderAddCandidates(hits);
+      }).catch(() => { /* ignore */ });
+    }
+  }
   els.searchResults.innerHTML = hits.map((h) => {
     const exists = added.has(h.slug);
     return `<button type="button" class="btn search-hit" data-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
       ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
-      <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span></span>
+      <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span>${badgeFor(h)}</span>
       <span class="search-hit-action">${exists ? '追加済み' : `${icon('plus')} 追加`}</span>
     </button>`;
   }).join('');
@@ -3537,6 +3971,7 @@ if (els.notifyModList) els.notifyModList.addEventListener('change', (e) => {
     if (next) next.focus({ preventScroll: true });
   }
 });
+if (els.notifyHistoryBtn) els.notifyHistoryBtn.addEventListener('click', openNotifyHistory);
 for (const [el, on] of [[els.notifyAllOn, true], [els.notifyAllOff, false]]) {
   if (el) el.addEventListener('click', () => {
     const preset = activePreset();
@@ -3550,7 +3985,44 @@ for (const [el, on] of [[els.notifyAllOn, true], [els.notifyAllOff, false]]) {
   });
 }
 
+/* プリセット行 (メモ表示・並び替えボタンつき)。未選択時と通常時で共通 */
+function presetRowHtml(p, idx, { showSelect = false } = {}) {
+  const effP = effectiveMods(p);
+  const chain = presetChain(p);
+  const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '')
+    + `全 ${effP.length} MOD ・ ${presetSupportSummary(p)} ・ ${presetTargetLabel(p)}`;
+  return `<div class="preset-row">
+    ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}
+    <div class="grow">
+      <div class="rname">${esc(p.name)}${p.id === state.activeId ? ' （使用中）' : ''}</div>
+      <div class="rmeta">${esc(meta)}</div>
+      ${p.memo ? `<div class="rmeta preset-memo">${icon('book', 'ic ic-sm')} ${esc(p.memo)}</div>` : ''}
+    </div>
+    ${derivWarnings(p).length ? '<span class="tag fresh">' + icon('redstone','ic ic-sm') + '派生先で未対応あり</span>' : ''}
+    <span class="preset-reorder">
+      <button class="icon-btn" data-pup="${esc(p.id)}" ${idx === 0 ? 'disabled' : ''} title="「${esc(p.name)}」を上へ" aria-label="「${esc(p.name)}」を上へ移動">${icon('arrow_up')}</button>
+      <button class="icon-btn" data-pdown="${esc(p.id)}" ${idx === state.presets.length - 1 ? 'disabled' : ''} title="「${esc(p.name)}」を下へ" aria-label="「${esc(p.name)}」を下へ移動">${icon('arrow_down')}</button>
+    </span>
+    ${showSelect ? `<button class="btn btn-small" data-pselect="${esc(p.id)}">${icon('check')}選択</button>` : ''}
+    <button class="icon-btn" data-pmenu="${esc(p.id)}" title="「${esc(p.name)}」のメニュー" aria-label="「${esc(p.name)}」のメニュー" aria-haspopup="menu">${icon('dots')}</button>
+  </div>`;
+}
+/* バックアップの促し: 30日以上エクスポート/共有していないときだけ小さく出す */
+function renderBackupNote() {
+  if (!els.backupNote) return;
+  const base = state.lastExportAt || state.backupBaseAt;
+  const days = base ? Math.floor((Date.now() - base) / 86400000) : 0;
+  const show = hasPresets() && days >= 30;
+  els.backupNote.hidden = !show;
+  if (show) {
+    els.backupNote.innerHTML = icon('info', 'ic ic-sm')
+      + (state.lastExportAt
+        ? `最後のバックアップ（エクスポート／共有）から${days}日経っています。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「全プリセットをエクスポート」で保存しておくのがおすすめです。`
+        : 'プリセットのバックアップをまだ取っていないようです。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「全プリセットをエクスポート」で保存しておくのがおすすめです。');
+  }
+}
 function renderSettings() {
+  renderBackupNote();
   renderNotifySettings();
   const preset = activePreset();
   if (els.presetExportAllBtn) els.presetExportAllBtn.disabled = !hasPresets();
@@ -3574,16 +4046,7 @@ function renderSettings() {
     els.presetList.innerHTML = (hasPresets()
       ? '<p class="note check-stale">プリセットが選択されていません。下のプリセットから選択してください。</p>'
       : presetPromptHtml())
-      + state.presets.map((p) => {
-        const effP = effectiveMods(p);
-        const chain = presetChain(p);
-        const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effP.length} MOD ・ ${presetTargetLabel(p)}`;
-        return `<div class="preset-row">
-          ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}</div><div class="rmeta">${esc(meta)}</div></div>
-          <button class="btn btn-small" data-pselect="${esc(p.id)}">${icon('check')}選択</button>
-          <button class="icon-btn" data-pmenu="${esc(p.id)}" title="「${esc(p.name)}」のメニュー" aria-label="「${esc(p.name)}」のメニュー" aria-haspopup="menu">${icon('dots')}</button>
-        </div>`;
-      }).join('');
+      + state.presets.map((p, i) => presetRowHtml(p, i, { showSelect: true })).join('');
     return;
   }
   els.manageToggle.disabled = false;
@@ -3604,21 +4067,14 @@ function renderSettings() {
       <div class="grow"><div class="rname">${esc(name)}</div><div class="rmeta">${esc(e.slug)}</div></div>
       ${inherited ? `<span class="tag" title="派生元プリセット「${esc(e.owner.name)}」のMODです。削除は派生元プリセットで行ってください">${icon('branch','ic ic-sm')}${esc(e.owner.name)} から継承</span>` : ''}
       ${fresh ? '<span class="tag fresh">' + icon('tag','ic ic-sm') + '未導入</span>' : ''}
-      ${fresh ? `<button class="btn btn-small" data-minstall="${esc(e.slug)}" title="実際に導入したら押してください。「未導入」の表示が消えます">${icon('check')}導入した</button>` : ''}
+      ${fresh
+        ? `<button class="btn btn-small" data-minstall="${esc(e.slug)}" title="実際に導入したら押してください。「未導入」の表示が消えます">${icon('check')}導入した</button>`
+        : `<button class="btn btn-small" data-mnotinstall="${esc(e.slug)}" title="まだ入れていないMODに「未導入」の表示を付けます">${icon('tag')}未導入にする</button>`}
       ${inherited ? '' : `<button class="icon-btn icon-btn-danger" data-mremove="${esc(e.slug)}" title="「${esc(name)}」を削除" aria-label="「${esc(name)}」を削除">${icon('trash')}</button>`}
     </div>`;
   }).join('') || '<p class="note">' + icon('compass','ic ic-sm') + 'MODがありません。上の入力欄から名前で検索して追加できます。</p>';
 
-  els.presetList.innerHTML = state.presets.map((p) => {
-    const effP = effectiveMods(p);
-    const chain = presetChain(p);
-    const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '') + `全 ${effP.length} MOD ・ ${presetTargetLabel(p)}`;
-    return `<div class="preset-row">
-      ${icon(p.parentId ? 'branch' : 'chest', 'ic ic-row')}<div class="grow"><div class="rname">${esc(p.name)}${p.id === state.activeId ? ' （使用中）' : ''}</div><div class="rmeta">${esc(meta)}</div></div>
-      ${derivWarnings(p).length ? '<span class="tag fresh">' + icon('redstone','ic ic-sm') + '派生先で未対応あり</span>' : ''}
-      <button class="icon-btn" data-pmenu="${esc(p.id)}" title="「${esc(p.name)}」のメニュー" aria-label="「${esc(p.name)}」のメニュー" aria-haspopup="menu">${icon('dots')}</button>
-    </div>`;
-  }).join('');
+  els.presetList.innerHTML = state.presets.map((p, i) => presetRowHtml(p, i)).join('');
 }
 els.manageList.addEventListener('click', async (e) => {
   const rm = e.target.closest('[data-mremove]');
@@ -3634,6 +4090,19 @@ els.manageList.addEventListener('click', async (e) => {
     if (ok) {
       preset.mods = preset.mods.filter((s) => s !== slug);
       if (preset.notInstalled) delete preset.notInstalled[slug];
+      save(); refreshPresetViews();
+    }
+    return;
+  }
+  const notIns = e.target.closest('[data-mnotinstall]');
+  if (notIns) {
+    const slug = notIns.dataset.mnotinstall;
+    const preset = activePreset();
+    if (!preset) return;
+    const entry = effectiveMods(preset).find((x) => x.slug === slug);
+    if (entry) {
+      entry.owner.notInstalled = entry.owner.notInstalled || {};
+      entry.owner.notInstalled[slug] = true;
       save(); refreshPresetViews();
     }
     return;
@@ -3942,7 +4411,7 @@ function createPresetFlow() {
       bindNav(() => {
         const t = target();
         const p = { id: uid(), name: draft.name, mods: draft.mods.map((m) => m.slug),
-          parentId: draft.baseId || null, notInstalled: {}, version: t.version, loader: t.loader };
+          parentId: draft.baseId || null, memo: '', notInstalled: {}, version: t.version, loader: t.loader };
         state.presets.push(p);
         setActivePreset(p.id);
         save(); refreshPresetViews();
@@ -3981,7 +4450,7 @@ function createPresetFlow() {
       // 前提MODの確認 (作成前なので、仮のプリセットで判定する)
       const t = target();
       const temp = { id: '__wizard__', name: draft.name, mods: draft.mods.map((m) => m.slug),
-        parentId: draft.baseId || null, notInstalled: {}, version: t.version, loader: t.loader };
+        parentId: draft.baseId || null, memo: '', notInstalled: {}, version: t.version, loader: t.loader };
       const missing = await missingDepsFor(mod.slug, temp);
       if (draft.step !== 3) return;
       const stillMissing = missing.filter((d) => !draft.mods.some((m) => m.slug === d.slug) && !inheritedSlugs().has(d.slug));
@@ -4060,11 +4529,31 @@ async function renamePresetFlow(p) {
   p.name = name;
   save(); refreshPresetViews();
 }
+async function editPresetMemoFlow(p) {
+  const memo = await new Promise((resolve) => {
+    const ov = openOverlay(`
+      <h3>${icon('book')}メモを編集</h3>
+      <p class="note">プリセット「${esc(p.name)}」のメモです。用途や注意書きを書いておけます（例: サバイバル用。影MODは重いので切ってある）。共有リンクやJSONエクスポートにも含まれます。空にすると消えます。</p>
+      <label class="overlay-label" for="ovMemo">メモ</label>
+      <textarea id="ovMemo" rows="4" maxlength="1000" placeholder="例: サバイバル用">${esc(p.memo || '')}</textarea>
+      <div class="overlay-btns">
+        <button type="button" class="btn" id="ovCancel">${icon('cross')}やめる</button>
+        <button type="button" class="btn btn-green" id="ovOk">${icon('check')}保存する</button>
+      </div>`, () => resolve(null));
+    const input = ov.querySelector('#ovMemo');
+    input.focus();
+    ov.querySelector('#ovCancel').addEventListener('click', () => { closeOverlay(); resolve(null); });
+    ov.querySelector('#ovOk').addEventListener('click', () => { closeOverlay(); resolve(input.value.trim().slice(0, 1000)); });
+  });
+  if (memo === null) return;
+  p.memo = memo;
+  save(); refreshPresetViews();
+}
 async function duplicatePresetFlow(p) {
   const name = await nameOverlay({ title: 'プリセットを複製', initial: p.name + 'のコピー', okLabel: '複製する', label: '新しいプリセット名', note: '元のプリセットのMODを引き継いだコピーを作ります。',
     validate: (name) => presetNameError(name) });
   if (!name) return;
-  const np = { id: uid(), name, mods: p.mods.slice(), parentId: p.parentId, notInstalled: Object.assign({}, p.notInstalled), version: p.version, loader: p.loader };
+  const np = { id: uid(), name, mods: p.mods.slice(), parentId: p.parentId, memo: p.memo || '', notInstalled: Object.assign({}, p.notInstalled), version: p.version, loader: p.loader };
   state.presets.push(np);
   save(); refreshPresetViews();
 }
@@ -4128,6 +4617,22 @@ async function deletePresetFlow(p) {
   save(); refreshPresetViews();
 }
 els.presetList.addEventListener('click', (e) => {
+  const upBtn = e.target.closest('[data-pup]');
+  const downBtn = e.target.closest('[data-pdown]');
+  if (upBtn || downBtn) {
+    const id = (upBtn || downBtn).dataset.pup || (upBtn || downBtn).dataset.pdown;
+    const idx = state.presets.findIndex((p) => p.id === id);
+    const swapWith = upBtn ? idx - 1 : idx + 1;
+    if (idx < 0 || swapWith < 0 || swapWith >= state.presets.length) return;
+    const hadFocus = document.activeElement === (upBtn || downBtn);
+    [state.presets[idx], state.presets[swapWith]] = [state.presets[swapWith], state.presets[idx]];
+    save(); refreshPresetViews();
+    if (hadFocus) {
+      const next = els.presetList.querySelector(`[data-${upBtn ? 'pup' : 'pdown'}="${CSS.escape(id)}"]`);
+      if (next && !next.disabled) next.focus({ preventScroll: true });
+    }
+    return;
+  }
   const selectBtn = e.target.closest('[data-pselect]');
   if (selectBtn) {
     setActivePreset(selectBtn.dataset.pselect);
@@ -4140,6 +4645,7 @@ els.presetList.addEventListener('click', (e) => {
   if (!p) return;
   const items = [
     { label: '名前を変更', icon: 'edit', onClick: () => renamePresetFlow(p) },
+    { label: 'メモを編集', icon: 'book', onClick: () => editPresetMemoFlow(p) },
     { label: '複製', icon: 'copy', onClick: () => duplicatePresetFlow(p) },
     { label: '派生元を変更', icon: 'branch', onClick: () => changeBaseFlow(p) },
   ];
@@ -4165,13 +4671,15 @@ const PRESET_EXPORT_VERSION = 1;
 
 function presetExportEntry(p) {
   const parent = p.parentId ? presetById(p.parentId) : null;
-  return {
+  const entry = {
     name: p.name,
     base: parent ? parent.name : null,
     version: p.version || '',
     loader: p.loader || 'fabric',
     mods: p.mods.map((slug) => ({ slug, name: projects[slug] ? projects[slug].title : slug })),
   };
+  if (p.memo) entry.memo = p.memo;
+  return entry;
 }
 function buildPresetExport(presets) {
   return {
@@ -4194,6 +4702,9 @@ function exportStamp() {
 function downloadPresetJson(presets, filename) {
   const text = JSON.stringify(buildPresetExport(presets), null, 2);
   downloadBlob(new Blob([text], { type: 'application/json' }), filename);
+  state.lastExportAt = Date.now();
+  save();
+  renderBackupNote();
 }
 function setPresetIoMessage(text) {
   if (els.presetIoMessage) els.presetIoMessage.textContent = text || '';
@@ -4257,6 +4768,13 @@ function shareBytesWriter() {
       if (b.length > 255) throw new Error('プリセット名などが長すぎるため、共有リンクを作れません。名前を短くするか、JSONエクスポートを使ってください。');
       out.push(b.length); out.push(...b);
     },
+    // メモ用: 長さをvarintで表すので255バイトを超えても入る
+    textLong: (s) => {
+      const b = new TextEncoder().encode(s);
+      let n = b.length;
+      do { let x = n % 128; n = Math.floor(n / 128); if (n) x += 128; out.push(x); } while (n);
+      out.push(...b);
+    },
     bytes: () => new Uint8Array(out),
   };
 }
@@ -4279,10 +4797,22 @@ function shareBytesReader(bytes) {
       pos += len;
       return s;
     },
+    textLong: () => {
+      let len = 0; let shift = 1; let b;
+      do { need(1); b = bytes[pos++]; len += (b % 128) * shift; shift *= 128; } while (b >= 128);
+      if (len > 100000) throw new Error('bad share data');
+      need(len);
+      const s = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(pos, pos + len));
+      pos += len;
+      return s;
+    },
     done: () => pos === bytes.length,
   };
 }
 async function encodeShareData(presets) {
+  // メモがあるときだけ新形式 (f./g.) を使う。メモが無ければ従来形式のままなので、
+  // 古いバージョンのアプリでも今まで通り開ける
+  const withMemo = presets.some((p) => p.memo);
   const w = shareBytesWriter();
   w.u8(presets.length);
   presets.forEach((p, i) => {
@@ -4300,19 +4830,21 @@ async function encodeShareData(presets) {
       if (idx !== undefined) w.varint(idx + 1);
       else { w.varint(0); w.text(slug); }
     }
+    if (withMemo) w.textLong(p.memo || '');
   });
   const bytes = w.bytes();
   try {
-    return 'd.' + bytesToBase64Url(await deflateBytes(bytes));
+    return (withMemo ? 'f.' : 'd.') + bytesToBase64Url(await deflateBytes(bytes));
   } catch { /* 圧縮できない環境では無圧縮で出す */ }
-  return 'e.' + bytesToBase64Url(bytes);
+  return (withMemo ? 'g.' : 'e.') + bytesToBase64Url(bytes);
 }
 async function decodeShareData(text) {
   try {
     const raw = String(text || '');
-    if (raw.startsWith('d.') || raw.startsWith('e.')) {
+    if (raw.startsWith('d.') || raw.startsWith('e.') || raw.startsWith('f.') || raw.startsWith('g.')) {
+      const withMemo = raw[0] === 'f' || raw[0] === 'g';
       let bytes = base64UrlToBytes(raw.slice(2));
-      if (raw[0] === 'd') bytes = await inflateBytes(bytes);
+      if (raw[0] === 'd' || raw[0] === 'f') bytes = await inflateBytes(bytes);
       const r = shareBytesReader(bytes);
       const count = r.u8();
       if (!count) throw new Error('bad share data');
@@ -4336,7 +4868,8 @@ async function decodeShareData(text) {
           if (code > SHARE_MOD_DICT.length) throw new Error('bad share data');
           mods.push(code === 0 ? r.text() : SHARE_MOD_DICT[code - 1]);
         }
-        presets.push({ name, base, version, loader, mods });
+        const memo = withMemo ? r.textLong() : '';
+        presets.push({ name, base, version, loader, mods, memo });
       }
       if (!r.done()) throw new Error('bad share data');
       return { presets };
@@ -4348,8 +4881,8 @@ async function decodeShareData(text) {
       if (!compact || !Array.isArray(compact.p)) throw new Error('bad share data');
       return {
         presets: compact.p.map((entry) => {
-          const [name, base, version, loader, mods] = Array.isArray(entry) ? entry : [];
-          return { name, base, version, loader, mods: Array.isArray(mods) ? mods : [] };
+          const [name, base, version, loader, mods, memo] = Array.isArray(entry) ? entry : [];
+          return { name, base, version, loader, mods: Array.isArray(mods) ? mods : [], memo: typeof memo === 'string' ? memo : '' };
         }),
       };
     }
@@ -4396,6 +4929,9 @@ async function sharePresetFlow(p) {
   if (navigator.share) {
     try {
       await navigator.share({ title: `MineModWatch プリセット「${p.name}」`, text: `MineModWatchのプリセット「${p.name}」を共有します`, url });
+      state.lastExportAt = Date.now();
+      save();
+      renderBackupNote();
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return; // ユーザーがキャンセルした
@@ -4403,6 +4939,9 @@ async function sharePresetFlow(p) {
     }
   }
   if (await copyTextToClipboard(url)) {
+    state.lastExportAt = Date.now();
+    save();
+    renderBackupNote();
     setPresetIoMessage(`「${p.name}」の共有リンクをコピーしました。リンクを開くと取り込み確認が表示されます。`);
   } else {
     // コピーできない環境ではリンク自体を見せて手動コピーしてもらう
@@ -4482,7 +5021,8 @@ function parsePresetImportData(data) {
       }
       loader = normalized;
     }
-    return { name, base, mods, version, loader };
+    const memo = typeof raw.memo === 'string' ? raw.memo.trim().slice(0, 1000) : '';
+    return { name, base, mods, version, loader, memo };
   });
 }
 function parsePresetImportText(text) {
@@ -4506,7 +5046,7 @@ function planPresetImport(entries) {
     return {
       name: entry.name, finalName, base: entry.base, mods: entry.mods.slice(),
       parent: null, parentLabel: null, warnings: [],
-      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, notInstalled: {}, version: entry.version || '', loader: entry.loader || '' },
+      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, memo: entry.memo || '', notInstalled: {}, version: entry.version || '', loader: entry.loader || '' },
     };
   });
   // 派生元の解決: ファイル内の同名 (最初の一致) を優先し、無ければ既存プリセットを探す。
@@ -4628,6 +5168,7 @@ function importPreviewOverlay(planned) {
       return `<div class="preset-import-row">
         <div class="rname">${icon(item.parentLabel ? 'branch' : 'chest', 'ic ic-sm')} ${esc(item.finalName)}${renamed ? ` <span class="rmeta">（元の名前: ${esc(item.name)}）</span>` : ''}</div>
         <div class="rmeta">${esc(meta)}</div>
+        ${item.preset.memo ? `<div class="rmeta">${icon('book', 'ic ic-sm')} ${esc(item.preset.memo)}</div>` : ''}
         ${item.warnings.map((w) => `<div class="rmeta warn">${icon('warn', 'ic ic-sm')} ${esc(w)}</div>`).join('')}
       </div>`;
     }).join('');
@@ -4670,6 +5211,7 @@ if (els.presetImportFile) {
 
 /* ================= modsフォルダ取り込み ================= */
 let importFound = []; // [{slug, title, file}]
+let importEstimate = null; // jarから推定した対象 {version, loader} | null
 let importRunSeq = 0; // 照合中に選び直したら、古い照合の結果で上書きしないための通し番号
 async function sha1Hex(buf) {
   const h = await crypto.subtle.digest('SHA-1', buf);
@@ -4738,6 +5280,36 @@ async function handleImportFiles(fileList) {
     }
   }
   importFound = [];
+  // 特定できたjarのバージョン情報から対象を推定する。
+  // ローダーは一番多いもの、Minecraftバージョンは全jarに共通する中で一番新しいもの
+  // (共通が無ければ一番多いもの)
+  importEstimate = (() => {
+    const versions = Object.values(versionMap).filter((v) => v && projectById[v.project_id]
+      && (!projectById[v.project_id].project_type || projectById[v.project_id].project_type === 'mod'));
+    if (!versions.length) return null;
+    const loaderCount = {};
+    for (const v of versions) {
+      for (const l of (v.loaders || [])) {
+        if (LOADERS.includes(l)) loaderCount[l] = (loaderCount[l] || 0) + 1;
+      }
+    }
+    const loader = Object.entries(loaderCount).sort((a, b) => b[1] - a[1])[0];
+    const gvSets = versions.map((v) => new Set(v.game_versions || [])).filter((s) => s.size);
+    let version = null;
+    if (gvSets.length) {
+      const common = [...gvSets[0]].filter((g) => gvSets.every((s) => s.has(g)));
+      const pool = common.length ? common : [...new Set(gvSets.flatMap((s) => [...s]))];
+      // リリース一覧の順 (新しい順) を優先し、無ければバージョン比較で一番新しいもの
+      version = pool.sort((a, b) => {
+        const ia = gameVersions.indexOf(a);
+        const ib = gameVersions.indexOf(b);
+        if (ia !== -1 || ib !== -1) return (ia === -1 ? 9999 : ia) - (ib === -1 ? 9999 : ib);
+        return compareGameVersions(b, a);
+      })[0] || null;
+    }
+    if (!loader && !version) return null;
+    return { version: version || state.version, loader: loader ? loader[0] : state.loader };
+  })();
   const rows = hashes.flatMap((h) => {
     const v = versionMap[h];
     return byHash[h].map((file) => {
@@ -4758,7 +5330,10 @@ async function handleImportFiles(fileList) {
   for (const f of disabledFiles) {
     rows.push(`<div class="import-item"><span class="miss">${esc(displayName(f))} → 無効化されたMOD（.jar.disabled）のため取り込みません</span></div>`);
   }
-  els.importReview.innerHTML = rows.join('') + (importFound.length
+  const estimateNote = importFound.length && importEstimate
+    ? `<p class="note">${icon('info', 'ic ic-sm')}jarの情報から、対象は Minecraft ${esc(importEstimate.version || '…')} / ${esc(importEstimate.loader)} と推定しました。保存するときに確認します。</p>`
+    : '';
+  els.importReview.innerHTML = rows.join('') + estimateNote + (importFound.length
     ? `<div class="overlay-btns" style="justify-content:flex-start"><button class="btn btn-green" id="importSave">${icon('chest')}特定できた ${importFound.length} 件をプリセットとして保存</button></div>`
     : '<p class="note">特定できたMODがありませんでした。Modrinthに登録されていないMODや、Modrinth以外から入手したjarは特定できません。設定タブの「MODの追加・管理」から名前で検索して追加することもできます。</p>');
   const saveBtn = $('importSave');
@@ -4768,10 +5343,21 @@ async function handleImportFiles(fileList) {
       return;
     }
     const found = importFound.slice();
-    const name = await nameOverlay({ title: '取り込んだMODをプリセットとして保存', initial: 'インポートしたMOD', okLabel: '保存する', label: 'プリセット名', placeholder: '例: サバイバル用', note: `特定できた ${found.length} 件のMODを、この名前のプリセットとして保存します。対象は Minecraft ${state.version} / ${state.loader} になります（取り込んだjarのバージョンではなく、今選んでいる対象です。保存後に変更もできます）。`,
+    // jarから推定した対象が今の対象と違う場合は、どちらで保存するか聞く
+    let saveTarget = { version: state.version, loader: state.loader };
+    if (importEstimate && (importEstimate.version !== state.version || importEstimate.loader !== state.loader)) {
+      const useEstimate = await confirmOverlay({
+        title: '対象の確認',
+        body: `取り込んだjarの情報から、対象は Minecraft ${esc(importEstimate.version || '…')} / ${esc(importEstimate.loader)} と推定しました。<br>この対象で保存しますか？（「今の対象で保存」を選ぶと、Minecraft ${esc(state.version)} / ${esc(state.loader)} で保存します）`,
+        okLabel: '推定した対象で保存',
+        cancelLabel: '今の対象で保存',
+      });
+      if (useEstimate) saveTarget = { ...importEstimate };
+    }
+    const name = await nameOverlay({ title: '取り込んだMODをプリセットとして保存', initial: 'インポートしたMOD', okLabel: '保存する', label: 'プリセット名', placeholder: '例: サバイバル用', note: `特定できた ${found.length} 件のMODを、この名前のプリセットとして保存します。対象は Minecraft ${saveTarget.version} / ${saveTarget.loader} になります（保存後に変更もできます）。`,
       validate: (name) => presetNameError(name) });
     if (!name) return;
-    const p = { id: uid(), name, mods: found.map((x) => x.slug), parentId: null, notInstalled: {}, version: state.version, loader: state.loader };
+    const p = { id: uid(), name, mods: found.map((x) => x.slug), parentId: null, memo: '', notInstalled: {}, version: saveTarget.version, loader: saveTarget.loader };
     state.presets.push(p);
     setActivePreset(p.id);
     save(); refreshPresetViews();
@@ -5230,6 +5816,11 @@ async function init() {
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
   });
+  // ホーム画面ショートカット (?tab=list など) で開かれた場合はそのタブから開く
+  try {
+    const tabParam = new URLSearchParams(location.search).get('tab');
+    if (tabParam && TABS.includes(tabParam)) state.tab = tabParam;
+  } catch { /* ignore */ }
   els.loader.value = state.loader || 'fabric';
   els.loaderLink.href = LOADER_LINKS[state.loader] || LOADER_LINKS.fabric;
   els.loader.addEventListener('change', () => { state.loader = els.loader.value; onTargetChanged(); });

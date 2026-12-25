@@ -31,6 +31,47 @@
   "prefer_related_applications": false,
   "scope": ".",
   "short_name": "MineModWatch",
+  "shortcuts": [
+    {
+      "description": "選択中プリセットのMOD対応状況を見る",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "MOD一覧",
+      "short_name": "MOD一覧",
+      "url": "./?tab=list"
+    },
+    {
+      "description": "今日のおすすめMODを見る",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "今日のおすすめ",
+      "short_name": "おすすめ",
+      "url": "./?tab=rec"
+    },
+    {
+      "description": "プリセットの管理や表示設定",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icons/icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "設定",
+      "short_name": "設定",
+      "url": "./?tab=settings"
+    }
+  ],
   "start_url": ".",
   "theme_color": "#7a5230"
 }
