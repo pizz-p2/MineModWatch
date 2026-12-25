@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=0.10-beta-26122516">
+<link rel="stylesheet" href="style.css?v=0.11-beta-26122535">
 </head>
 <body>
 <header class="topbar">
@@ -86,7 +86,7 @@ try {
       <p class="note rec-hint"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。</p>
       <div id="recToday">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✨</span><span id="recDateTitle">今日のおすすめ</span></h2>
-        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。</p>
+        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。気にならないMODはカードの「興味なし」で今後出さないようにできます。</p>
         <div id="recGrid" class="grid"></div>
       </div>
       <div id="recLater" hidden>
@@ -145,6 +145,22 @@ try {
 
       <p class="note">「備考あり」は、ベータ版のみ対応しているMODや、親バージョンには対応しているけれど今のバージョンでは未確認のMODです。使えることが多いですが、正式対応ではない点に注意してください。</p>
       <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">⚔️</span>MOD一覧</h2>
+      <div class="list-tools">
+        <input id="listSearch" type="search" placeholder="一覧内を検索（例: Sodium）" aria-label="MOD一覧内を検索" autocomplete="off">
+        <label class="list-sort-label">並び替え
+          <select id="listSort" aria-label="MOD一覧の並び替え">
+            <option value="added">追加した順</option>
+            <option value="name">名前順</option>
+            <option value="updated">最近更新順</option>
+          </select>
+        </label>
+      </div>
+      <div class="list-actions">
+        <button type="button" id="copyResultsBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📋</span>結果をテキストでコピー</button>
+        <button type="button" id="trialCheckBtn" class="btn btn-small"><span class="ic" aria-hidden="true">🔍</span>別のバージョンで試しチェック</button>
+        <button type="button" id="recheckErrorsBtn" class="btn btn-small" hidden><span class="ic" aria-hidden="true">🔄</span>取得エラー分だけ再チェック</button>
+      </div>
+      <p class="note">「試しチェック」は、今の対象を変えずに別のMinecraftバージョン・ローダーで対応状況だけ確認できます（結果は保存されません）。</p>
       <div id="modGrid" class="grid"></div>
       <div id="listEmpty" class="note" hidden></div>
 
@@ -152,6 +168,11 @@ try {
         <div class="bundle-row">
           <span><span class="ic" aria-hidden="true">📦</span>対応済み・備考ありMODをまとめてダウンロード</span>
           <button type="button" id="bundleBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>一括ダウンロード</button>
+          <button type="button" id="bundleCancelBtn" class="btn btn-danger" hidden><span class="ic" aria-hidden="true">❌</span>中止</button>
+        </div>
+        <div class="bundle-options">
+          <label><input type="checkbox" id="bundleIncludeDeps"> 前提MODも含める（Fabric APIなど、動かすのに必要なMODもZIPに入れます）</label>
+          <label><input type="checkbox" id="bundleOnlyNotInstalled"> 「未導入」のMODだけ（まだ入れていない分だけ落としたいとき）</label>
         </div>
         <p id="bundleNote" class="note" aria-live="polite"></p>
       </section>
@@ -183,7 +204,9 @@ try {
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
         <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
+        <div id="backupNote" class="note" hidden></div>
         <div id="presetList" class="preset-list"></div>
+        <p class="note">プリセットの並び順は、各行の▲▼ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
@@ -246,6 +269,10 @@ try {
           <button type="button" id="notifyAllOff" class="btn btn-small"><span class="ic" aria-hidden="true">❌</span>全部OFF</button>
         </div>
         <div id="notifyModList" class="manage-list"></div>
+        <div class="preset-io-btns">
+          <button type="button" id="notifyHistoryBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>お知らせ履歴を見る</button>
+        </div>
+        <p class="note">チェック時にお知らせした内容は「お知らせ履歴」に残るので、見逃してもあとから見返せます。</p>
       </section>
 
       <section class="panel">
@@ -313,7 +340,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.10 (β) (build:26122516)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v0.11 (β) (build:26122535)</footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -321,7 +348,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=0.10-beta-26122516"></script>
+<script src="app.js?v=0.11-beta-26122535"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
