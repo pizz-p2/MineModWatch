@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.1 (build:26122544)';
+const VERSION_LABEL = 'v1.1 (build:26122545)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1697,15 +1697,30 @@ function updateEntriesSince(lastBuild) {
     .map((entry) => ({ version: entry.version, items: entry.items.filter((item) => compareBuilds(item.build, lastBuild) > 0) }))
     .filter((entry) => entry.items.length);
 }
-function openUpdateNotes(entries) {
+function openIconUpdateInfo() {
   const ov = openOverlay(`
-    <h3>${icon('sparkles')}アップデート内容</h3>
-    <div class="changelog-list">${changelogEntriesHtml(entries)}
-    </div>
+    <h3>${icon('sparkles')}アイコンの更新について</h3>
+    <p class="note">ホーム画面のアイコンを洗練しました。フレームを消してダイヤのツルハシだけのデザインにしたので、iPhone・iPadの角丸でも、Androidの丸やしずく型の切り抜きでも欠けません。</p>
+    <p class="note">新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。</p>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
   const okBtn = ov.querySelector('#ovOk');
   okBtn.addEventListener('click', () => { markBuildSeen(); closeOverlay(); });
+  okBtn.focus({ preventScroll: true });
+}
+function openUpdateNotes(entries) {
+  const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 26122541));
+  const ov = openOverlay(`
+    <h3>${icon('sparkles')}アップデート内容</h3>
+    <div class="changelog-list">${changelogEntriesHtml(entries)}
+    </div>
+    ${hasIconUpdate ? '<p class="note"><a href="#" id="ovIconUpdate">アイコンの更新について</a></p>' : ''}
+    <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
+    markBuildSeen);
+  const okBtn = ov.querySelector('#ovOk');
+  okBtn.addEventListener('click', () => { markBuildSeen(); closeOverlay(); });
+  const iconLink = ov.querySelector('#ovIconUpdate');
+  if (iconLink) iconLink.addEventListener('click', (e) => { e.preventDefault(); openIconUpdateInfo(); });
   okBtn.focus({ preventScroll: true });
 }
 function maybeShowUpdateNotes() {
