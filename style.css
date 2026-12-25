@@ -1783,3 +1783,94 @@ html.light .backup-note { background: var(--row, #e8e8e8); }
 .dep-add-btns { margin-top: 6px; }
 .search-hit-main .badge { align-self: flex-start; margin-top: 4px; }
 #ovMemo { width: 100%; box-sizing: border-box; resize: vertical; }
+
+/* ブラッシュアップ: スキップリンクと選択色 */
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 200; background: var(--panel); color: var(--text); padding: 10px 14px; }
+.skip-link:focus-visible { left: 8px; top: 8px; outline: 2px solid var(--xp); }
+::selection { background: rgba(94, 168, 50, 0.45); }
+
+/* ---------- UI一貫性: Ore UI基準に浮いた要素を揃える ---------- */
+/* 検索欄も他の入力欄と同じダーク入力＋緑フォーカスに */
+input[type="search"] {
+  background: var(--ore-input); color: #fff;
+  border: 2px solid #5a5b5c; box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+  font-family: inherit; padding: 8px 10px; min-height: 40px;
+}
+input[type="search"]:focus { border-color: var(--ore-green); outline: 2px solid rgba(60,133,39,0.55); outline-offset: 0; }
+html.light input[type="search"] { background: #f2f2f2; color: #1e1e1f; border-color: #6b6c6e; box-shadow: inset 0 2px 0 rgba(0,0,0,0.15); }
+@media (max-width: 819px) { input[type="search"] { font-size: 16px; } }
+/* カレンダー日付もOreボタンに */
+.cal-day {
+  background: var(--ore-btn); color: #fff; border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -4px 0 var(--ore-btn-edge);
+  padding-bottom: 10px;
+}
+.cal-day:hover:not(:disabled):not(.empty) { background: var(--ore-btn-hover); }
+.cal-day:active:not(:disabled):not(.empty) { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -2px 0 var(--ore-btn-edge); }
+.cal-day.sel { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -4px 0 var(--ore-green-edge); }
+.cal-day.today { outline-color: var(--ore-green); }
+.cal-day.empty { background: none; border-color: transparent; box-shadow: none; }
+html.light .cal-day { background: #c8c9ca; color: #1e1e1f; border-color: #3a3b3c; box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -4px 0 #9a9b9c; }
+html.light .cal-day.sel { background: var(--ore-green); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -4px 0 var(--ore-green-edge); }
+html.light .cal-day.empty { background: none; border-color: transparent; box-shadow: none; }
+/* 派生警告・ウィザード・バックアップ案内もOreパネルに */
+.deriv-warn {
+  background: #4a3a14; color: #ffd94a; border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 0 #2e2408;
+  padding-bottom: 13px;
+}
+.deriv-warn:hover { background: #57451a; }
+.deriv-warn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), inset 0 -2px 0 #2e2408; }
+.wizard-step, .wizard-pending { background: var(--ore-panel-2); border: 2px solid var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06); }
+.wizard-step.current { border-color: var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06), inset 0 -3px 0 var(--ore-green); }
+.backup-note { background: var(--ore-panel-2); border: 2px solid var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06); color: var(--text); }
+html.light .wizard-step, html.light .wizard-pending, html.light .backup-note { background: #d2d3d4; border-color: #3a3b3c; color: #1e1e1f; }
+/* バッジ・タグの色をセグメント表示と統一 */
+.badge.ok { background: var(--ore-green); }
+.badge.beta, .badge.fresh { background: #8a6d1f; }
+.badge.ng { background: #b02a1e; }
+.badge.unknown { background: var(--ore-btn); }
+.tag { border: 2px solid var(--ore-border); background: var(--ore-panel-2); padding: 1px 6px; }
+.tag.fresh { color: #ffd94a; border-color: var(--ore-border); background: #4a3a14; }
+html.light .tag { background: #d2d3d4; border-color: #3a3b3c; color: #3a3b3c; }
+html.light .tag.fresh { background: #f3e2ac; color: #5c470f; }
+/* チェックボックスもOreの四角チェックに */
+.bundle-options input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 1px 0 0;
+  background: var(--ore-input); border: 2px solid #5a5b5c;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.45); cursor: pointer; position: relative;
+}
+.bundle-options input[type="checkbox"]:checked { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge); }
+.bundle-options input[type="checkbox"]:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+  border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.bundle-options input[type="checkbox"]:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+html.light .bundle-options input[type="checkbox"] { background: #f2f2f2; border-color: #6b6c6e; }
+html.light .bundle-options input[type="checkbox"]:checked { background: var(--ore-green); border-color: #3a3b3c; }
+/* トースト・バナーの閉じるボタンもOreの小ボタンに */
+.supported-toast-close, .update-banner-close {
+  width: 32px; height: 32px; padding: 0 0 3px; color: #fff;
+  background: var(--ore-btn); border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -3px 0 var(--ore-btn-edge);
+}
+.supported-toast-close:hover, .update-banner-close:hover { background: var(--ore-btn-hover); }
+.supported-toast-close:active, .update-banner-close:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--ore-btn-edge); }
+html.light .update-banner-close { background: #c8c9ca; color: #1e1e1f; border-color: #3a3b3c; box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -3px 0 #9a9b9c; }
+/* 見出し・無効状態・リンク色の統一 */
+.section-subtitle { border-bottom: 2px solid var(--ore-border); box-shadow: 0 2px 0 rgba(255,255,255,0.06); padding-bottom: 6px; }
+html.light .section-subtitle { border-bottom-color: #3a3b3c; }
+.preset-reorder .icon-btn:disabled { opacity: 0.5; }
+.loader-link { color: var(--xp); }
+html.light .loader-link { color: var(--ore-green); }
+
+/* 端末の角丸・ノッチ配慮: 画面端に浮く要素は safe-area を下回らない余白を取る */
+:root { --corner-inset: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+@media (max-width: 819px) {
+  .tabs { margin-left: var(--corner-inset); width: min(298px, calc(100% - 86px - var(--corner-inset))); }
+  .main-action { right: var(--corner-inset); }
+  .supported-toast, .update-banner { max-width: calc(100vw - var(--corner-inset) * 2); }
+}
+html.is-ipad .tabbar-shell[data-tab] .tabs { margin-left: var(--corner-inset); width: min(342px, calc(100% - 86px - var(--corner-inset))); }
+html.is-ipad .main-action { right: var(--corner-inset); }
+html.is-ipad .supported-toast, html.is-ipad .update-banner { max-width: calc(100vw - var(--corner-inset) * 2); }

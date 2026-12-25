@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.0 (build:26122537)';
+const VERSION_LABEL = 'v1.1 (build:26122541)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -566,14 +566,22 @@ function presetSubtreeHeight(preset) {
 }
 
 /* ================= Modrinth API ================= */
-async function api(path, opts) {
+async function api(path, opts, retried) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
     const request = Object.assign({}, opts || {}, { signal: ctrl.signal });
     request.headers = Object.assign({ Accept: 'application/json' }, (opts && opts.headers) || {});
     const res = await fetch(API + path, request);
-    if (!res.ok) throw new Error('Modrinth API ' + res.status + ': ' + path);
+    if (!res.ok) {
+      // 一時的な混雑 (429/503) は少し待って1回だけ再試行する
+      if (!retried && (res.status === 429 || res.status === 503)) {
+        clearTimeout(timer);
+        await new Promise((r) => setTimeout(r, 900));
+        return api(path, opts, true);
+      }
+      throw new Error('Modrinth API ' + res.status + ': ' + path);
+    }
     // 応答本文の受信が止まっても、タイムアウトで必ず終わらせる
     return await res.json();
   } finally { clearTimeout(timer); }
@@ -945,6 +953,7 @@ async function checkAll() {
   const preset = activePreset();
   if (!preset) { showModUpdateToast(['プリセットを選択してください']); return; }
   if (!state.version) { showModUpdateToast(['Minecraftバージョンがまだ選択されていません。設定タブの「チェック設定」で選んでください']); return; }
+  if (!navigator.onLine) { showModUpdateToast(['オフラインのためチェックできません。通信できる状態でもう一度押してください（前回の結果はそのまま表示しています）']); return; }
   // 派生先の未対応警告を出すため、派生プリセットの構成も一緒にチェックする
   const slugSet = new Set(effectiveMods(preset).map((e) => e.slug));
   for (const d of descendantsOf(preset.id)) {
@@ -1019,7 +1028,7 @@ async function checkAll() {
   checkingAll = true;
   try {
   syncMainAction(state.tab);
-  els.floatCheck.disabled = true;
+  els.floatCheck.disabled = true; els.floatCheck.setAttribute('aria-busy', 'true'); if (els.mainAction) els.mainAction.setAttribute('aria-busy', 'true');
   els.floatCheck.classList.add('checking');
   els.floatCheck.querySelector('.float-check-label').textContent = 'チェック中…';
   renderList();
@@ -1041,7 +1050,7 @@ async function checkAll() {
   }));
   checkingAll = false;
   syncMainAction(state.tab);
-  els.floatCheck.disabled = false;
+  els.floatCheck.disabled = false; els.floatCheck.removeAttribute('aria-busy'); if (els.mainAction) els.mainAction.removeAttribute('aria-busy');
   els.floatCheck.classList.remove('checking');
   els.floatCheck.querySelector('.float-check-label').textContent = 'チェック';
   // チェック中にプリセットや対象を切り替えていたら、表示中のセグメントは動かさない
@@ -1120,7 +1129,7 @@ async function checkAll() {
     // 描画などで失敗しても「チェック中…」のまま固まらないようにする
     checkingAll = false;
     syncMainAction(state.tab);
-    els.floatCheck.disabled = false;
+    els.floatCheck.disabled = false; els.floatCheck.removeAttribute('aria-busy'); if (els.mainAction) els.mainAction.removeAttribute('aria-busy');
     els.floatCheck.classList.remove('checking');
     els.floatCheck.querySelector('.float-check-label').textContent = 'チェック';
   }
@@ -1448,6 +1457,12 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v1.1', items: [
+    { build: 26122538, text: '細部を磨きました。オフラインでチェックを押したときは理由を表示し、Modrinthが一時的に混雑しているときは自動で1回再試行します。MODアイコンの読み込みも軽くしました' },
+    { build: 26122539, text: 'UIに一貫性を持たせました。検索欄・カレンダー・チェックボックス・バッジ・警告・閉じるボタンなど、画面ごとに少し違っていた見た目をOre UI風に揃えました' },
+    { build: 26122540, text: 'タブバーや右下ボタンなどの配置を、端末の角丸やノッチに配慮した余白にしました' },
+    { build: 26122541, text: 'ホーム画面のアイコンも、角丸で欠けないよう余白を持たせたデザインにしました（反映にはホーム画面への追加し直しが必要です）' },
+  ] },
   { version: 'v1.0', released: '2026年12月25日', items: [
     { build: 26122537, text: 'ホーム画面のアプリのアイコンを新しくしました' },
     { build: 26122536, text: '正式版 v1.0 になりました' },
@@ -2347,7 +2362,7 @@ function modSearchPanelHtml() {
       ? `<div class="deps">${icon('branch')}前提: ${r.deps.map((d) => esc(d.name)).join('、')}</div>` : '';
     return `<article class="card mod-search-card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
       <div class="card-head">
-        ${project.icon_url ? `<img src="${esc(project.icon_url)}" alt="">` : '<img alt="">'}
+        ${project.icon_url ? `<img loading="lazy" decoding="async" src="${esc(project.icon_url)}" alt="">` : '<img alt="">'}
         <div><div class="name">${esc(project.title || project.slug)}</div><div class="slug">${esc(project.slug)}</div></div>
       </div>
       ${modSearchBadge(item, stale)}
@@ -2543,7 +2558,7 @@ function modCard(e, eff, idx) {
   const p = projects[slug];
   const r = resultFor(slug);
   const name = p ? p.title : slug;
-  const iconUrl = p && p.icon_url ? `<img src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
+  const iconUrl = p && p.icon_url ? `<img loading="lazy" decoding="async" src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
   const inherited = e.owner.id !== activePreset().id;
   const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
   const updatedAt = (r && r.datePublished) || (p && (p.updated || p.date_modified)) || null;
@@ -3459,7 +3474,7 @@ function recBadge(data) {
 function recCard(cand, data, idx) {
   const p = data && data.project;
   const name = p ? p.title : cand.slug;
-  const iconUrl = p && p.icon_url ? `<img src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
+  const iconUrl = p && p.icon_url ? `<img loading="lazy" decoding="async" src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
   const inLater = state.later.includes(cand.slug);
   const notInterested = (state.notInterested || []).includes(cand.slug);
   const active = activePreset();
@@ -3778,7 +3793,7 @@ function renderAddCandidates(hits) {
   els.searchResults.innerHTML = hits.map((h) => {
     const exists = added.has(h.slug);
     return `<button type="button" class="btn search-hit" data-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
-      ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
+      ${h.icon_url ? `<img class="search-hit-icon" loading="lazy" decoding="async" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
       <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span>${badgeFor(h)}</span>
       <span class="search-hit-action">${exists ? '追加済み' : `${icon('plus')} 追加`}</span>
     </button>`;
@@ -3943,7 +3958,7 @@ function renderNotifySettings() {
   els.notifyModList.innerHTML = rows.map((row) => {
     const proj = projects[row.slug];
     const name = proj ? proj.title : (row.name || row.slug);
-    const img = proj && proj.icon_url ? `<img src="${esc(proj.icon_url)}" alt="">` : '<img alt="">';
+    const img = proj && proj.icon_url ? `<img loading="lazy" decoding="async" src="${esc(proj.icon_url)}" alt="">` : '<img alt="">';
     const on = !n.muted[row.slug];
     return `<label class="manage-row notify-row">${img}
       <span class="grow"><span class="rname">${esc(name)}</span><span class="rmeta">${esc(row.slug)}</span></span>
@@ -4061,7 +4076,7 @@ function renderSettings() {
   els.manageList.innerHTML = eff.map((e) => {
     const p = projects[e.slug];
     const name = p ? p.title : e.slug;
-    const img = p && p.icon_url ? `<img src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
+    const img = p && p.icon_url ? `<img loading="lazy" decoding="async" src="${esc(p.icon_url)}" alt="">` : '<img alt="">';
     const inherited = e.owner.id !== preset.id;
     const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[e.slug]);
     return `<div class="manage-row">${img}
@@ -4304,14 +4319,14 @@ function createPresetFlow() {
       const hitsHtml = draft.hits.map((h) => {
         const exists = addedSlugs.has(h.slug) || inherited.has(h.slug);
         return `<button type="button" class="btn search-hit" data-wz-add="${esc(h.slug)}" ${exists ? 'disabled' : ''}>
-          ${h.icon_url ? `<img class="search-hit-icon" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
+          ${h.icon_url ? `<img class="search-hit-icon" loading="lazy" decoding="async" src="${esc(h.icon_url)}" alt="">` : `<span class="search-hit-icon" aria-hidden="true">${iconGlyph('box')}</span>`}
           <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span>${hitBadge(h)}</span>
           <span class="search-hit-action">${exists ? '追加済み' : `${icon('plus')} 追加`}</span>
         </button>`;
       }).join('');
       const addedHtml = draft.mods.length ? draft.mods.map((m) => `
         <div class="manage-row">
-          ${m.icon_url ? `<img src="${esc(m.icon_url)}" alt="">` : '<img alt="">'}
+          ${m.icon_url ? `<img loading="lazy" decoding="async" src="${esc(m.icon_url)}" alt="">` : '<img alt="">'}
           <span class="grow"><span class="rname">${esc(m.title || m.slug)}</span><span class="rmeta">${esc(m.slug)}</span></span>
           <button type="button" class="btn btn-small" data-wz-remove="${esc(m.slug)}" aria-label="「${esc(m.title || m.slug)}」を外す">${icon('cross')}外す</button>
         </div>`).join('')
