@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.0-26122537">
+<link rel="stylesheet" href="style.css?v=1.1-26122611">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -94,6 +94,11 @@ try {
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">👀</span>あとで見る</h2>
         <div id="laterGrid" class="grid"></div>
         <p id="laterEmpty" class="note" hidden><span class="ic ic-sm" aria-hidden="true">📖</span>「あとで見る」に入っているMODはありません。おすすめのカードから追加できます。</p>
+        <div id="notInterestedWrap" hidden>
+          <h3 class="section-subtitle"><span class="ic ic-sm" aria-hidden="true">❌</span>興味なしにしたMOD</h3>
+          <p class="note">今後のおすすめに出さないようにしたMODです。カードの「興味なしを戻す」で、またおすすめに出るようになります。</p>
+          <div id="notInterestedGrid" class="grid"></div>
+        </div>
       </div>
       <div id="recPast" hidden>
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🗺️</span>過去のおすすめ</h2>
@@ -186,7 +191,7 @@ try {
         <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
           <div class="control">
-            <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraft バージョン</label>
+            <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraftバージョン</label>
             <select id="gameVersion"><option value="" disabled selected>読み込み中…</option></select>
           </div>
           <div class="control">
@@ -204,10 +209,10 @@ try {
 
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
-        <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
+        <p class="note" id="presetManageNote">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
         <div id="backupNote" class="note" hidden></div>
         <div id="presetList" class="preset-list"></div>
-        <p class="note">プリセットの並び順は、各行の▲▼ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
+        <p class="note" id="presetReorderNote">プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
@@ -254,15 +259,15 @@ try {
         <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）や、派生先プリセットだけに入っているMODも対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
-          <input type="checkbox" id="notifyEnabled" class="notify-toggle" checked aria-label="MOD更新の通知">
+          <input type="checkbox" id="notifyEnabled" class="notify-toggle pixel-switch" checked aria-label="MOD更新の通知">
         </label>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／備考あり、備考あり → 対応済み）</span>
-          <input type="checkbox" id="notifySupported" class="notify-toggle" checked aria-label="対応したときに通知する">
+          <input type="checkbox" id="notifySupported" class="notify-toggle pixel-switch" checked aria-label="対応したときに通知する">
         </label>
         <label class="setting-row notify-setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🔄</span>新しいバージョンが出たとき</span>
-          <input type="checkbox" id="notifyUpdated" class="notify-toggle" checked aria-label="新しいバージョンが出たときに通知する">
+          <input type="checkbox" id="notifyUpdated" class="notify-toggle pixel-switch" checked aria-label="新しいバージョンが出たときに通知する">
         </label>
         <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット・派生先・前提MOD）</h3>
         <div class="preset-io-btns">
@@ -279,7 +284,7 @@ try {
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🗂️</span>表示設定</h2>
         <div class="setting-row">
-          <span class="setting-label" id="themeLabel"><span class="ic" aria-hidden="true">🌙</span>テーマ</span>
+          <span class="setting-label" id="themeLabel"><span class="ic" id="themeLabelIcon" aria-hidden="true">🌙</span>テーマ</span>
           <div class="theme-dropdown" id="themeDropdown">
             <button type="button" id="themeBtn" class="theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="themeLabel themeBtnText">
               <span class="theme-btn-icon" id="themeBtnIcon"><span class="ic" aria-hidden="true">📱</span></span>
@@ -306,15 +311,15 @@ try {
           </div>
         </div>
         <label class="setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示(ベータ)</span>
-          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示(ベータ)">
+          <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示（ベータ）</span>
+          <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示（ベータ）">
         </label>
         <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
           <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
         </label>
-        <p class="note" id="glassNote">タブの切り替えで、iOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します</p>
+        <p class="note" id="glassNote">オンのとき、タブの切り替えでiOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します。</p>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">👀</span>選択中タブの緑の線</span>
           <input type="checkbox" class="pixel-switch" data-green-line-switch aria-label="選択中タブの緑の線">
@@ -337,11 +342,11 @@ try {
           <a class="btn" href="https://www.tiktok.com/@pizz_p2" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>TikTok【マイクラ】</a>
           <a class="btn" href="https://www.instagram.com/pizz_p2" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>Instagram</a>
           <a class="btn" href="https://github.com/pizz-p2" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>GitHubプロフィール</a>
-          <a class="btn" href="https://github.com/pizz-p2/MineModWatch" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔀</span>リポジトリ</a>
+          <a class="btn" href="https://github.com/pizz-p2/MineModWatch" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">📦</span>リポジトリ</a>
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.1 (build:26122545)</footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.1 (build:26122611)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -349,7 +354,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.0-26122537"></script>
+<script src="app.js?v=1.1-26122611"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
