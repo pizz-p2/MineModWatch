@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.1 (build:26122615)';
+const VERSION_LABEL = 'v1.1 (build:26122616)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -214,9 +214,9 @@ function defaultState() {
     theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
     iconStyle: 'emoji', // 'emoji' (絵文字・既定) | 'pixel' (ドット絵。設定のスイッチをオンにするとドット絵)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
-    glassPill: true, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ
+    glassPill: false, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ (既定オフ)
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
-    subHorizontal: false, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は縦)
+    subHorizontal: true, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は横)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
     notInterested: [], // おすすめの「興味なし」にしたMODのslug
@@ -240,9 +240,9 @@ function normalizeState(v) {
   if (!LOADERS.includes(s.loader)) s.loader = 'fabric';
   if (s.iconStyle !== 'pixel') s.iconStyle = 'emoji';
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
-  s.glassPill = s.glassPill !== false;
+  s.glassPill = s.glassPill === undefined ? false : s.glassPill !== false;
   s.tabGreenLine = s.tabGreenLine === true;
-  s.subHorizontal = s.subHorizontal === true;
+  s.subHorizontal = s.subHorizontal === undefined ? true : s.subHorizontal === true;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1539,6 +1539,7 @@ const CHANGELOG = [
     { build: 26122613, text: 'おすすめの候補を16件から43件に増やしました。同じMODが短い周期で繰り返し出にくくなります。あわせて、MODアイコンの読み込み中は頭文字と箱アイコンを表示し、おすすめカードのボタン幅を揃え、パソコン幅では右側の空白を減らしました。ダイアログのボタン配置（やめる・戻るは左、主操作は右）も統一しました' },
     { build: 26122614, text: '派生プリセットのアイコンを若葉に、備考ありバッジのアイコンを注意マークに変え、個別検索のドット絵を虫眼鏡にしました。プリセットのインポートはJSON本文の貼り付けでもできるようになりました' },
     { build: 26122615, text: 'ホームの個別検索でも入力中の候補が出るようになりました。Minecraftバージョンの選択肢は年代ごとにグループ分けし、設定では絞り込み検索もできます。MOD一覧の並び替えに対応順と昇順・降順を追加しました' },
+    { build: 26122616, text: '最初の設定を、タブ切り替えのガラス風エフェクトはオフ、おすすめサブタブは横向き表示にしました（表示設定でいつでも変えられます）' },
     { build: 26122615, text: '対象（バージョン／ローダー）を変えると自動で再チェックするようになりました（一度チェック済みの場合）。未対応の件数には未チェック分の内訳を表示し、0件のタブでは一括ダウンロード欄を畳みます' },
     { build: 26122615, text: 'おすすめへ移った初回はサブタブが自動で開かなくなりました。チェック中はプリセット切替と対象変更を止め、ホームでもチェック完了を件数つきでお知らせします' },
     { build: 26122610, text: '個別検索とキーボード操作の案内を分かりやすくしました。シェーダーやCurseForgeなどMOD以外のURLを入れたときに理由が表示されるようになり、URLの条件が使われないときもその旨が出ます。あわせて、選択中プリセットに入っているMODはボタンが「別のプリセットに追加」になり、試しチェックはバージョン選択から操作できるようになりました' },

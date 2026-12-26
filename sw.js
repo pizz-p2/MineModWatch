@@ -2,15 +2,15 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v1.1-26122615';
+const CACHE_NAME = 'minemodwatch-v1.1-26122616';
 // フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
 const FONT_CACHE = 'minemodwatch-fonts-v1';
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=1.1-26122615',
-  './app.js?v=1.1-26122615',
+  './style.css?v=1.1-26122616',
+  './app.js?v=1.1-26122616',
 ];
 // 無くてもアプリ自体は動くもの。1つでも取得に失敗すると addAll 全体が
 // 失敗してオフライン起動も更新もできなくなるため、個別に保存して失敗を許す
