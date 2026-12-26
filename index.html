@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.1-26122612">
+<link rel="stylesheet" href="style.css?v=1.1-26122615">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -145,7 +145,7 @@ try {
 
       <div class="segment" id="segment">
         <button type="button" class="seg-btn" data-seg="supported" aria-pressed="false"><span class="ic" aria-hidden="true">🛡️</span><span>対応済み</span><span class="seg-count" id="segOkCount"></span></button>
-        <button type="button" class="seg-btn" data-seg="beta" aria-pressed="false"><span class="ic" aria-hidden="true">🧪</span><span id="segBetaLabel">備考あり</span><span class="seg-count" id="segBetaCount"></span></button>
+        <button type="button" class="seg-btn" data-seg="beta" aria-pressed="false"><span class="ic" aria-hidden="true">⚠️</span><span id="segBetaLabel">備考あり</span><span class="seg-count" id="segBetaCount"></span></button>
         <button type="button" class="seg-btn" data-seg="unsupported" aria-pressed="true"><span class="ic" aria-hidden="true">❌</span><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
       </div>
 
@@ -156,8 +156,12 @@ try {
         <label class="list-sort-label">並び替え
           <select id="listSort" aria-label="MOD一覧の並び替え">
             <option value="added">追加した順</option>
-            <option value="name">名前順</option>
+            <option value="support">対応順（対応済み→未対応）</option>
+            <option value="support-rev">対応順の逆（未対応→対応済み）</option>
+            <option value="name">名前順（昇順）</option>
+            <option value="name-desc">名前順（降順）</option>
             <option value="updated">最近更新順</option>
+            <option value="updated-asc">更新が古い順</option>
           </select>
         </label>
       </div>
@@ -192,6 +196,7 @@ try {
         <div class="controls">
           <div class="control">
             <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraftバージョン</label>
+            <input id="versionFilter" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="バージョンを絞り込み（例: 1.21）" aria-label="Minecraftバージョンの選択肢を絞り込む" autocomplete="off">
             <select id="gameVersion"><option value="" disabled selected>読み込み中…</option></select>
           </div>
           <div class="control">
@@ -217,6 +222,11 @@ try {
         <div class="preset-io-btns">
           <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
           <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" class="visually-hidden-file" aria-label="プリセットのJSONファイルを選ぶ"></label>
+        </div>
+        <label class="preset-import-paste-label" for="presetImportText">JSON本文を貼り付けてインポート（スマホで共有された本文をそのまま貼れます）</label>
+        <textarea id="presetImportText" rows="4" placeholder="エクスポートしたJSON本文をここに貼り付け（例: {&quot;format&quot;: ...}）" aria-label="インポートするプリセットのJSON本文"></textarea>
+        <div class="preset-io-btns">
+          <button type="button" id="presetImportTextBtn" class="btn">貼り付けたJSONを取り込む</button>
         </div>
         <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「プリセットを共有」では、デバイスの共有メニュー（使えない環境ではリンクのコピー）で、リンクを開くだけで取り込める共有リンクを渡せます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
         <p id="presetIoMessage" class="message" aria-live="polite"></p>
@@ -321,7 +331,7 @@ try {
         </label>
         <p class="note" id="glassNote">オンのとき、タブの切り替えでiOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します。</p>
         <label class="setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">👀</span>選択中タブの緑の線</span>
+          <span class="setting-label"><span class="ic" aria-hidden="true">🟩</span>選択中タブの緑の線</span>
           <input type="checkbox" class="pixel-switch" data-green-line-switch aria-label="選択中タブの緑の線">
         </label>
         <p class="note">オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします</p>
@@ -346,7 +356,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.1 (build:26122612)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.1 (build:26122615)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -354,7 +364,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.1-26122612"></script>
+<script src="app.js?v=1.1-26122615"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
