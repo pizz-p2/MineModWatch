@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.1 (build:26122616)';
+const VERSION_LABEL = 'v1.1 (build:2612271)';
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -1540,6 +1540,7 @@ const CHANGELOG = [
     { build: 26122614, text: '派生プリセットのアイコンを若葉に、備考ありバッジのアイコンを注意マークに変え、個別検索のドット絵を虫眼鏡にしました。プリセットのインポートはJSON本文の貼り付けでもできるようになりました' },
     { build: 26122615, text: 'ホームの個別検索でも入力中の候補が出るようになりました。Minecraftバージョンの選択肢は年代ごとにグループ分けし、設定では絞り込み検索もできます。MOD一覧の並び替えに対応順と昇順・降順を追加しました' },
     { build: 26122616, text: '最初の設定を、タブ切り替えのガラス風エフェクトはオフ、おすすめサブタブは横向き表示にしました（表示設定でいつでも変えられます）' },
+    { build: 2612271, text: 'タブ切り替えのガラス風エフェクトはPCでは使えなくなりました（スマホ・iPad向けのため）' },
     { build: 26122615, text: '対象（バージョン／ローダー）を変えると自動で再チェックするようになりました（一度チェック済みの場合）。未対応の件数には未チェック分の内訳を表示し、0件のタブでは一括ダウンロード欄を畳みます' },
     { build: 26122615, text: 'おすすめへ移った初回はサブタブが自動で開かなくなりました。チェック中はプリセット切替と対象変更を止め、ホームでもチェック完了を件数つきでお知らせします' },
     { build: 26122610, text: '個別検索とキーボード操作の案内を分かりやすくしました。シェーダーやCurseForgeなどMOD以外のURLを入れたときに理由が表示されるようになり、URLの条件が使われないときもその旨が出ます。あわせて、選択中プリセットに入っているMODはボタンが「別のプリセットに追加」になり、試しチェックはバージョン選択から操作できるようになりました' },
@@ -5769,10 +5770,18 @@ document.querySelectorAll('[data-icon-switch]').forEach((sw) => {
 applyIconStyle();
 /* Liquid Glass風ピルのオンオフ */
 function applyGlassPill() {
-  document.documentElement.classList.toggle('glass-pill', state.glassPill !== false);
-  document.querySelectorAll('[data-glass-switch]').forEach((sw) => { sw.checked = state.glassPill !== false; });
+  /* PCではガラス風エフェクトは使えない (スマホ・iPadのタブバー向けのため)。
+     設定自体は保存したまま、PC表示の間だけ無効にしてスイッチも押せなくする */
+  const pc = isPcLayout();
+  document.documentElement.classList.toggle('glass-pill', !pc && state.glassPill !== false);
+  document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
+    sw.checked = !pc && state.glassPill !== false;
+    sw.disabled = pc;
+  });
   const glassNote = $('glassNote');
-  if (glassNote) glassNote.textContent = 'オンのとき、タブの切り替えでiOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します。';
+  if (glassNote) glassNote.textContent = pc
+    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。'
+    : 'オンのとき、タブの切り替えでiOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します。';
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   sw.addEventListener('change', () => {
@@ -5782,6 +5791,7 @@ document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   });
 });
 applyGlassPill();
+window.addEventListener('resize', applyGlassPill);
 /* 選択中タブの緑の線のオンオフ (アクセシビリティ) */
 function applyTabGreenLine() {
   document.documentElement.classList.toggle('green-line', state.tabGreenLine === true);
