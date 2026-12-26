@@ -37,7 +37,7 @@ body {
 
 h1, h2, h3, .section-title, .summary-count, .cal-title {
   font-family: "DotGothic16", "Courier New", monospace;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.07em;
 }
 
 /* ドット絵アイコン */
@@ -852,7 +852,7 @@ html.is-ipad .tabs .tab-btn[data-tab="settings"] { margin-top: 0; }
 .seg-btn[disabled], .manage-toggle[disabled], input[type="text"][disabled] {
   opacity: 0.55; cursor: default;
 }
-.tabbar-shell[data-tab="list"] .mod-search-form { display: flex; gap: 10px; margin-top: 10px; }
+.mod-search-form { display: flex; gap: 10px; margin-top: 10px; }
 .mod-search-form input { flex: 1; min-width: 0; }
 .mod-search-message { margin-top: 8px; }
 .mod-search-results { margin-top: 12px; }
@@ -895,7 +895,7 @@ select:focus-visible, input[type="text"]:focus-visible, a:focus-visible,
 
 /* ---------- 変更履歴 ---------- */
 .changelog-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding-bottom: 10px; }
-.changelog-list { max-height: 62vh; overflow-y: auto; padding-right: 4px; }
+.changelog-list { max-height: 62vh; overflow-y: auto; padding-right: 12px; }
 .changelog-entry { padding: 10px 0; border-bottom: 2px solid var(--border-mid); }
 .changelog-entry:first-child { padding-top: 2px; }
 .changelog-entry:last-child { border-bottom: none; }
@@ -1683,7 +1683,7 @@ html.light .update-banner-close { color: #3d3d3d; }
 .main-action-label { white-space: nowrap; font-size: 10px; letter-spacing: -0.5px; }
 
 /* 狭い画面でおすすめサブタブの文字がパネルからはみ出さないようにする */
-.sub-btn { font-size: clamp(8px, 2.5vw, 10px); }
+html.is-not-pc .sub-btn { font-size: clamp(8px, 2.5vw, 10px); }
 .sub-btn span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
 /* safe-areaが小さい環境ではオフライン表示をタブバーの下の隙間に入れず、
@@ -1783,3 +1783,395 @@ html.light .backup-note { background: var(--row, #e8e8e8); }
 .dep-add-btns { margin-top: 6px; }
 .search-hit-main .badge { align-self: flex-start; margin-top: 4px; }
 #ovMemo { width: 100%; box-sizing: border-box; resize: vertical; }
+
+/* ブラッシュアップ: スキップリンクと選択色 */
+.skip-link { position: absolute; left: -9999px; top: 0; z-index: 200; background: var(--panel); color: var(--text); padding: 10px 14px; }
+.skip-link:focus-visible { left: 8px; top: 8px; outline: 2px solid var(--xp); }
+::selection { background: rgba(94, 168, 50, 0.45); }
+
+/* ---------- UI一貫性: Ore UI基準に浮いた要素を揃える ---------- */
+/* 検索欄も他の入力欄と同じダーク入力＋緑フォーカスに */
+input[type="search"] {
+  background: var(--ore-input); color: #fff;
+  border: 2px solid #5a5b5c; box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+  font-family: inherit; padding: 8px 10px; min-height: 40px;
+}
+input[type="search"]:focus { border-color: var(--ore-green); outline: 2px solid rgba(60,133,39,0.55); outline-offset: 0; }
+html.light input[type="search"] { background: #f2f2f2; color: #1e1e1f; border-color: #6b6c6e; box-shadow: inset 0 2px 0 rgba(0,0,0,0.15); }
+@media (max-width: 819px) { input[type="search"] { font-size: 16px; } }
+/* カレンダー日付もOreボタンに */
+.cal-day {
+  background: var(--ore-btn); color: #fff; border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -4px 0 var(--ore-btn-edge);
+  padding-bottom: 10px;
+}
+.cal-day:hover:not(:disabled):not(.empty) { background: var(--ore-btn-hover); }
+.cal-day:active:not(:disabled):not(.empty) { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -2px 0 var(--ore-btn-edge); }
+.cal-day.sel { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -4px 0 var(--ore-green-edge); }
+.cal-day.today { outline-color: var(--ore-green); }
+.cal-day.empty { background: none; border-color: transparent; box-shadow: none; }
+html.light .cal-day { background: #c8c9ca; color: #1e1e1f; border-color: #3a3b3c; box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -4px 0 #9a9b9c; }
+html.light .cal-day.sel { background: var(--ore-green); color: #fff; box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -4px 0 var(--ore-green-edge); }
+html.light .cal-day.empty { background: none; border-color: transparent; box-shadow: none; }
+/* 派生警告・ウィザード・バックアップ案内もOreパネルに */
+.deriv-warn {
+  background: #4a3a14; color: #ffd94a; border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.12), inset 0 -4px 0 #2e2408;
+  padding-bottom: 13px;
+}
+.deriv-warn:hover { background: #57451a; }
+.deriv-warn:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), inset 0 -2px 0 #2e2408; }
+.wizard-step, .wizard-pending { background: var(--ore-panel-2); border: 2px solid var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06); }
+.wizard-step.current { border-color: var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06), inset 0 -3px 0 var(--ore-green); }
+.backup-note { background: var(--ore-panel-2); border: 2px solid var(--ore-border); box-shadow: inset 0 2px 0 rgba(255,255,255,0.06); color: var(--text); }
+html.light .wizard-step, html.light .wizard-pending, html.light .backup-note { background: #d2d3d4; border-color: #3a3b3c; color: #1e1e1f; }
+/* バッジ・タグの色をセグメント表示と統一 */
+.badge.ok { background: var(--ore-green); }
+.badge.beta, .badge.fresh { background: #8a6d1f; }
+.badge.ng { background: #b02a1e; }
+.badge.unknown { background: var(--ore-btn); }
+.tag { border: 2px solid var(--ore-border); background: var(--ore-panel-2); padding: 1px 6px; }
+.tag.fresh { color: #ffd94a; border-color: var(--ore-border); background: #4a3a14; }
+html.light .tag { background: #d2d3d4; border-color: #3a3b3c; color: #3a3b3c; }
+html.light .tag.fresh { background: #f3e2ac; color: #5c470f; }
+/* チェックボックスもOreの四角チェックに */
+.bundle-options input[type="checkbox"] {
+  appearance: none; -webkit-appearance: none; margin: 1px 0 0;
+  background: var(--ore-input); border: 2px solid #5a5b5c;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.45); cursor: pointer; position: relative;
+}
+.bundle-options input[type="checkbox"]:checked { background: var(--ore-green); border-color: var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge); }
+.bundle-options input[type="checkbox"]:checked::after {
+  content: ''; position: absolute; left: 4px; top: 1px; width: 5px; height: 9px;
+  border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.bundle-options input[type="checkbox"]:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+html.light .bundle-options input[type="checkbox"] { background: #f2f2f2; border-color: #6b6c6e; }
+html.light .bundle-options input[type="checkbox"]:checked { background: var(--ore-green); border-color: #3a3b3c; }
+/* トースト・バナーの閉じるボタンもOreの小ボタンに */
+.supported-toast-close, .update-banner-close {
+  width: 32px; height: 32px; padding: 0 0 3px; color: #fff;
+  background: var(--ore-btn); border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -3px 0 var(--ore-btn-edge);
+}
+.supported-toast-close:hover, .update-banner-close:hover { background: var(--ore-btn-hover); }
+.supported-toast-close:active, .update-banner-close:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--ore-btn-edge); }
+html.light .update-banner-close { background: #c8c9ca; color: #1e1e1f; border-color: #3a3b3c; box-shadow: inset 0 2px 0 rgba(255,255,255,0.85), inset 0 -3px 0 #9a9b9c; }
+/* 見出し・無効状態・リンク色の統一 */
+.section-subtitle { border-bottom: 2px solid var(--ore-border); box-shadow: 0 2px 0 rgba(255,255,255,0.06); padding-bottom: 6px; }
+html.light .section-subtitle { border-bottom-color: #3a3b3c; }
+.preset-reorder .icon-btn:disabled { opacity: 0.5; }
+.loader-link { color: var(--xp); }
+html.light .loader-link { color: var(--ore-green); }
+
+/* 端末の角丸・ノッチ配慮: 画面端に浮く要素は safe-area を下回らない余白を取る */
+:root { --corner-inset: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
+@media (max-width: 819px) {
+  .tabs { margin-left: var(--corner-inset); width: min(298px, calc(100% - 86px - var(--corner-inset))); }
+  .main-action { right: var(--corner-inset); }
+  .supported-toast, .update-banner { max-width: calc(100vw - var(--corner-inset) * 2); }
+}
+html.is-ipad .tabbar-shell[data-tab] .tabs { margin-left: var(--corner-inset); width: min(342px, calc(100% - 86px - var(--corner-inset))); }
+html.is-ipad .main-action { right: var(--corner-inset); }
+html.is-ipad .supported-toast, html.is-ipad .update-banner { max-width: calc(100vw - var(--corner-inset) * 2); }
+
+/* タブ名のはみ出し防止と、右下ボタンをタブバーと同高・同位置に揃える */
+.tab-btn > span:not(.ic):not(.tab-caret) { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 819px) {
+  .tab-label-rec { font-size: 9px; letter-spacing: -1px; }
+  .main-action { height: var(--tab-h); min-height: 0; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+}
+html.is-ipad .main-action { height: var(--tab-h); min-height: 0; bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+
+/* 夜間粗探し 2026-12-26: 見た目の不整合を直す */
+
+/* 右下ボタンとタブバーの下端を影まで揃える。
+   タブバーは box-shadow: 0 4px 0 で下に4pxの影面があり、右下ボタンは
+   inset影だけだったため、ボタンの下だけ隙間からコンテンツが覗いて
+   下端がずれて見えた。ボタンにも同じ外側の影面を付ける */
+.main-action {
+  margin: 0;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset 2px 0 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge),
+    0 4px 0 rgba(0,0,0,0.40);
+}
+.main-action:active {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge),
+    0 4px 0 rgba(0,0,0,0.40);
+}
+
+/* 紹介（ウェルカム）ダイアログが半透明で読みにくく見える問題:
+   背後の暗幕を濃くし、特徴リストの行を他のOre行と同じ色に揃える
+   （ライトでは中灰色 #a8a8a8 が地色に対して重く、ダークでも
+   panel-dark のまま浮いていた） */
+.overlay { background: rgba(0,0,0,0.72); }
+html.light .overlay { background: rgba(32,48,32,0.62); }
+.intro-features li {
+  background: var(--ore-panel-2);
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.06);
+  color: var(--text);
+}
+html.light .intro-features li {
+  background: #d2d3d4;
+  border-color: #3a3b3c;
+  color: #1e1e1f;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.70);
+}
+.intro-desc { color: var(--text); }
+html.light .intro-desc { color: #1e1e1f; }
+
+/* おすすめカードのアイコンが無いときの代替表示（灰色四角のままにしない） */
+.card-head .card-icon-fallback {
+  width: 42px; height: 42px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--slot); border: 2px solid var(--border-dark);
+  font-size: 22px;
+}
+html.light .card-head .card-icon-fallback { background: #d2d3d4; border-color: #3a3b3c; }
+
+/* PC左サイドバーで「今日のおすすめ」が省略表示にならないようにする。
+   バー幅172pxに対してアイコン＋ラベル＋キャレットが収まらなかった */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .tab-btn { gap: 8px; padding: 0 10px; }
+  html:not(.is-ipad) .tab-label-rec { font-size: 13px; letter-spacing: -0.5px; }
+}
+
+/* ライトテーマのXPバーが真っ黒な帯に見えないようにする
+   （Oreの暗い入力欄色がライトでもそのまま使われていた） */
+html.light .xpbar { background: #d2d3d4; border-color: #3a3b3c; }
+html.light .xpbar-ticks i { border-right-color: rgba(0,0,0,0.25); }
+/* ライトテーマでも右下ボタンの外側の影面をタブバーに揃える
+   (html.light .main-action の inset影だけの指定に負けないよう明示) */
+html.light .main-action {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge),
+    0 4px 0 rgba(0,0,0,0.25);
+}
+
+/* 夜間粗探し 2026-12-26 (2回目): 見た目の不整合を直す */
+
+/* アンカー移動 (modsフォルダから取り込む等) で見出しが
+   固定ヘッダーに隠れないようにする */
+main [id] { scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px)); }
+
+/* カレンダーの「今日」が無効日と見分けにくかったので枠を太くし太字に */
+.cal-day.today { outline-width: 3px; font-weight: bold; }
+
+/* PC左タブ列の下端: 設定ボタンが画面下端に張り付いて見えないよう
+   下余白を少し増やす */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .tabs { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* 夜間粗探し3回目 (build:2612263): ダークテーマ中心の見た目修正 */
+/* MOD名とスラッグが span のまま横に並んで「Sodiumsodium」に見える行を縦積みに */
+.manage-row .rname, .manage-row .rmeta,
+.preset-row .rname, .preset-row .rmeta { display: block; }
+/* 削除ボタン: ダークでは白地が浮くため赤みのある暗色に (ライトは従来通り)。
+   カード内のボタン列は中央揃えにして下端のずれをなくす */
+.icon-btn.icon-btn-danger { background: #4a2320; border-color: #7a3a34 #1e1e1f #1e1e1f #7a3a34; }
+.icon-btn.icon-btn-danger:hover { background: #5c2b26; }
+html.light .icon-btn.icon-btn-danger { background: #f4f4f4; border-color: #ffffff #2b2b2b #2b2b2b #ffffff; }
+html.light .icon-btn.icon-btn-danger:hover { background: #ffe3de; }
+.card-actions { align-items: center; }
+/* 一括ダウンロードのチェックボックス: 未チェックでも枠が見えるように */
+.bundle-options input[type="checkbox"] { width: 20px; height: 20px; border-color: #9a9b9c; }
+.bundle-options input[type="checkbox"]:checked::after { left: 5px; top: 2px; }
+/* 無効な並び替え・カレンダー矢印: 押せないことが分かる淡さに */
+.preset-reorder .icon-btn:disabled, #calPrev:disabled, #calNext:disabled {
+  opacity: 0.35; filter: grayscale(1); cursor: default;
+}
+/* 検索候補の「追加」: 対応済みバッジと同じ緑地＋白文字で読みやすく */
+.search-hit-action {
+  background: var(--ore-green); color: #fff; padding: 4px 8px;
+  border: 2px solid var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge);
+}
+html.light .search-hit-action { background: var(--ore-green); color: #fff; }
+.search-hit[disabled] .search-hit-action {
+  background: transparent; color: var(--muted); border-color: transparent; box-shadow: none;
+}
+/* カード列: ボタン列を下端に揃えて横並びカード間のずれをなくす */
+.grid .card { display: flex; flex-direction: column; }
+.grid .card .card-btns { margin-top: auto; padding-top: 12px; }
+/* キーボードフォーカス: 枠だけでなく背景でも分かるように */
+.pop-menu button:focus-visible, .choice-item:focus-visible,
+.theme-menu-item:focus-visible { background: var(--ore-btn-hover); }
+html.light .pop-menu button:focus-visible, html.light .choice-item:focus-visible,
+html.light .theme-menu-item:focus-visible { background: #dbd3a0; }
+
+/* 夜間粗探し4回目 (build:2612264): ダイアログ・おすすめ・案内文の見た目修正 */
+/* 試しチェック等の対象選択: 「ローダー」が2行に折り返さないように */
+.target-selects label { white-space: nowrap; flex: none; }
+/* 「あとで見る」等の選択中ボタン: 押した直後（ホバー中）も緑のままに
+   (.btn:hover が後置で選択色を上書きしていた) */
+.btn.active-toggle, .btn.active-toggle:hover, .btn.active-toggle:focus-visible {
+  background: var(--ore-green); color: #fff;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -5px 0 var(--ore-green-edge);
+}
+html.light .btn.active-toggle, html.light .btn.active-toggle:hover,
+html.light .btn.active-toggle:focus-visible { background: var(--ore-green); color: #fff; }
+/* 案内文（共有リンクをコピーしました等）: ライトでも読みやすい濃さ＋太字に */
+.message { font-weight: bold; }
+html.light .message { color: #5f3f00; }
+/* メモ入力欄: 他の入力欄と文字サイズ・余白を揃える
+   (textareaだけブラウザ既定の小さい等幅フォントになっていた) */
+#ovMemo { padding: 8px 10px; font-size: 14px; font-family: inherit; line-height: 1.6; margin-bottom: 12px; }
+@media (max-width: 520px) { #ovMemo { font-size: 16px; } }
+/* 過去のおすすめ見出しと変更履歴の版表記: 字間で空白が入って見えないように */
+#pastDateTitle { letter-spacing: 0.02em; }
+.changelog-entry h4 { letter-spacing: 0; }
+/* 変更履歴: 内側とパネルの二重スクロールをやめ、見出しと閉じるボタンを
+   不透明な背景で固定して本文が透けて重ならないようにする */
+.changelog-list { max-height: none; overflow: visible; }
+.changelog-panel h3 {
+  position: sticky; top: -18px; z-index: 2;
+  background: var(--panel); margin: 0 -18px 12px; padding: 18px 18px 8px;
+}
+.changelog-panel .overlay-btns {
+  position: sticky; bottom: -18px; z-index: 2;
+  background: var(--panel); margin: 14px -18px -18px; padding: 10px 18px 18px;
+}
+/* 通知のON/OFFも表示設定と同じトグルスイッチに統一 (pixel-switch併用) */
+.notify-toggle.pixel-switch { background: var(--ore-btn); border-color: var(--ore-border); }
+.notify-toggle.pixel-switch:checked { background: var(--ore-green); }
+.notify-toggle.pixel-switch:checked::after { content: ''; }
+.notify-toggle.pixel-switch:disabled { opacity: 0.45; cursor: default; }
+/* テーマメニューの境界をはっきりさせる (下の行と混ざって見えないように) */
+.theme-menu { border-color: var(--border-light); box-shadow: 0 14px 32px rgba(0,0,0,0.65), 0 0 0 2px rgba(0,0,0,0.35); }
+/* ファイル選択欄の標準表示 (No file chosen等) がはみ出さないように完全に隠す */
+.visually-hidden-file {
+  clip: rect(0 0 0 0); clip-path: inset(50%);
+  white-space: nowrap; border: 0; padding: 0; margin: -1px;
+}
+/* 個別検索で見つからなかったときの空表示 (素の1行にしない) */
+.mod-search-message {
+  border: 2px solid var(--border-mid); background: var(--panel-dark);
+  padding: 14px 12px; text-align: center; color: var(--text); font-size: 13px;
+}
+/* 一括ダウンロード完了の案内を見落としにくくする */
+#bundleNote.bundle-done { font-weight: bold; color: var(--text); font-size: 14px; }
+/* プリセット一覧のメモは改行を活かして最大3行まで表示 (1行省略にしない) */
+.preset-row .preset-memo {
+  white-space: pre-wrap; overflow: hidden; text-overflow: clip;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  word-break: break-word;
+}
+/* トーストは中身の幅に合わせ、閉じる×を大きくする */
+.supported-toast { width: fit-content; max-width: min(520px, calc(100vw - 24px)); }
+.supported-toast-text { overflow-wrap: break-word; }
+.supported-toast-close { font-size: 22px; padding: 4px 8px; }
+/* ウィザードの候補・追加リストが伸びても戻る/作成ボタンに届くようにする */
+.wizard-hits { max-height: 38vh; overflow-y: auto; }
+.wizard-added { max-height: 30vh; overflow-y: auto; }
+
+/* 夜間粗探し7回目 (build:2612267) */
+/* 選択ダイアログ: 長いプリセット名が枠からはみ出さないように省略する */
+.choice-item .choice-label {
+  flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.choice-item .rmeta {
+  flex: none; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* プリセット一覧: 名前が長くても「使用中」タグが見えるようにする */
+.preset-row .rname { display: flex; align-items: center; gap: 6px; }
+.preset-row .rname-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preset-active-tag { flex: none; }
+/* PC左タブ: 「過去のおすすめ」(7文字) が省略されないよう余白と字間を詰める */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .tab-btn[data-tab="rec"] { gap: 6px; padding: 0 8px; }
+  html:not(.is-ipad) .tab-label-rec { letter-spacing: -0.5px; }
+}
+.preset-active-tag { color: #b7f0a0; border-color: var(--ore-green-edge, #2c5f1c); background: #24401a; font-weight: bold; }
+html.light .preset-active-tag { color: #1e4d12; border-color: #3c8527; background: #cdeebc; }
+
+/* 夜間粗探し8回目 (build:2612268) */
+/* 一覧行のアイコンが無いMODの代替表示（灰色四角のままにしない） */
+.row-icon-fallback {
+  width: 26px; height: 26px; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--slot); font-size: 15px;
+}
+html.light .row-icon-fallback { background: #d2d3d4; }
+/* 読み込めなかったMODアイコンは壊れた画像マークを出さず枠だけ残す */
+img.icon-broken { visibility: hidden; }
+/* 開発者情報のリンク: 最終行に1つだけ残って右が大きく空かないよう幅を分け合う */
+.dev-info-links a.btn { flex: 1 1 140px; justify-content: center; }
+
+/* 夜間粗探し 2026-12-26 (9回目): ショートカット一覧の余白とフッター出典 */
+.shortcut-list { max-width: 420px; }
+.footer-credit { font-size: 12px; opacity: 0.8; }
+
+/* 夜間粗探し10回目 (build:26122610) */
+/* プリセット切替メニュー: キーボードで選んでいる項目をはっきり見せる */
+.preset-menu-item:focus-visible { background: var(--ore-btn-hover); box-shadow: inset 0 0 0 2px var(--xp); outline: none; }
+html.light .preset-menu-item:focus-visible { background: #dbd3a0; }
+/* スキップリンク: ロゴに重ならないよう不透明＋枠付きで左上に置く */
+.skip-link:focus-visible { background: var(--panel); border: 2px solid var(--xp); box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+
+/* 横向きサブタブ: 行をタブバーの上に隙間を空けて置き、選択中ボタンが行からはみ出さないようにする */
+html.is-not-pc.sub-horizontal .sub-panel,
+html.is-not-pc.sub-horizontal .sub-column { bottom: 66px !important; }
+html.is-not-pc.sub-horizontal .sub-column { align-items: center; padding: 2px 4px !important; }
+html.is-not-pc.sub-horizontal .sub-btn { height: 48px !important; }
+
+/* 新機能候補 (build:26122613〜): アイコンプレースホルダ・ボタン幅・PC余白・ダイアログ統一 */
+/* MODアイコン読み込み中・失敗時は頭文字＋箱アイコンを見せる (灰色四角にしない) */
+.mod-icon-wrap {
+  position: relative; flex: none; overflow: hidden;
+  width: 42px; height: 42px;
+  background: var(--slot); border: 2px solid var(--border-dark);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.mod-icon-wrap.row-icon { width: 26px; height: 26px; border: none; }
+.mod-icon-wrap.search-hit-icon { width: 32px; height: 32px; border: none; }
+.mod-icon-placeholder {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 20px; opacity: 0.75;
+}
+.mod-icon-wrap.row-icon .mod-icon-placeholder { font-size: 13px; }
+.mod-icon-wrap.search-hit-icon .mod-icon-placeholder { font-size: 16px; }
+.mod-icon-initial {
+  position: absolute; right: 1px; bottom: 0;
+  font-size: 11px; font-weight: bold; line-height: 1; color: var(--text); opacity: 0.85;
+}
+.mod-icon-wrap.row-icon .mod-icon-initial { font-size: 8px; }
+.mod-icon-wrap img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; image-rendering: pixelated;
+  opacity: 0; transition: opacity 0.15s ease;
+}
+.mod-icon-wrap img.icon-loaded { opacity: 1; }
+.mod-icon-wrap img.icon-broken { display: none; }
+html.light .mod-icon-wrap { background: #d2d3d4; border-color: #3a3b3c; }
+/* おすすめカードのボタンは2列で幅を揃え、2行目に1つだけ落ちないようにする */
+#recGrid .card-btns, #laterGrid .card-btns, #pastGrid .card-btns, #notInterestedGrid .card-btns {
+  display: grid; grid-template-columns: 1fr 1fr;
+}
+#recGrid .card-btns .btn, #laterGrid .card-btns .btn,
+#pastGrid .card-btns .btn, #notInterestedGrid .card-btns .btn {
+  justify-content: center; text-align: center; min-width: 0;
+}
+/* PC幅では本文の最大幅を広げ、右半分が空かないようにする (左タブ列はそのまま) */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .layout { max-width: 1440px; }
+  html:not(.is-ipad) main { max-width: 1180px; margin: 0 auto; width: 100%; }
+}
+/* ダイアログのボタン配置を統一: 戻る／やめる／閉じるは左、主操作は右 */
+.overlay-btns { justify-content: flex-end; }
+.overlay-btns > .btn:first-child:not(:only-child) { margin-right: auto; }
+.overlay-btns > .btn:only-child { margin-left: auto; }
+.preset-import-paste-label { display: block; font-size: 13px; font-weight: bold; margin: 12px 0 6px; }
+#presetImportText { width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; }
+@media (max-width: 520px) { #presetImportText { font-size: 16px; } }
+.mod-icon-wrap img { border: none; box-shadow: none; }
+.overlay-btns.intro-btns > .btn:only-child { margin-left: 0; }
