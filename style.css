@@ -2116,3 +2116,9 @@ img.icon-broken { visibility: hidden; }
 html.light .preset-menu-item:focus-visible { background: #dbd3a0; }
 /* スキップリンク: ロゴに重ならないよう不透明＋枠付きで左上に置く */
 .skip-link:focus-visible { background: var(--panel); border: 2px solid var(--xp); box-shadow: 0 4px 0 rgba(0,0,0,0.45); }
+
+/* 横向きサブタブ: 行をタブバーの上に隙間を空けて置き、選択中ボタンが行からはみ出さないようにする */
+html.is-not-pc.sub-horizontal .sub-panel,
+html.is-not-pc.sub-horizontal .sub-column { bottom: 66px !important; }
+html.is-not-pc.sub-horizontal .sub-column { align-items: center; padding: 2px 4px !important; }
+html.is-not-pc.sub-horizontal .sub-btn { height: 48px !important; }
