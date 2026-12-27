@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.2-2612279">
+<link rel="stylesheet" href="style.css?v=1.2-26122710">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -220,7 +220,12 @@ try {
         <p class="note" id="presetReorderNote">プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <div class="preset-io-block">
-          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">💾</span>プリセットの書き出し・取り込み（JSON）</h3>
+          <button type="button" id="presetIoToggle" class="manage-toggle" aria-expanded="false">
+            <span class="ic" aria-hidden="true">💾</span>
+            <span>プリセットの書き出し・取り込み（JSON）</span>
+            <span class="manage-caret" aria-hidden="true">▶</span>
+          </button>
+          <div id="presetIoBody" hidden>
           <div class="preset-io-btns">
             <button type="button" id="presetExportAllBtn" class="btn"><span class="ic" aria-hidden="true">⬇️</span>全プリセットをエクスポート</button>
             <label class="btn"><span class="ic" aria-hidden="true">⬆️</span>ファイルからインポート<input id="presetImportFile" type="file" accept=".json,application/json" class="visually-hidden-file" aria-label="プリセットのJSONファイルを選ぶ"></label>
@@ -232,6 +237,7 @@ try {
           </div>
           <p class="note">エクスポートはJSONファイル（.json）で保存されます。1つだけ書き出す場合は、各プリセットの「…」メニューから「エクスポート」を選んでください。同じメニューの「プリセットを共有」では、デバイスの共有メニュー（使えない環境ではリンクのコピー）で、リンクを開くだけで取り込める共有リンクを渡せます。インポートでは既存プリセットを上書きせず、名前が重なったら「名前 (2)」のように変えて追加します。</p>
           <p id="presetIoMessage" class="message" aria-live="polite"></p>
+          </div>
         </div>
       </section>
 
@@ -359,7 +365,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.2 (build:2612279)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.2 (build:26122710)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -367,7 +373,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.2-2612279"></script>
+<script src="app.js?v=1.2-26122710"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

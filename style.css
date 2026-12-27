@@ -2192,3 +2192,6 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: defa
 /* トーストは幅を確保して、文の途中で細かく改行しないようにする */
 .supported-toast { width: min(520px, calc(100vw - 24px)); }
 .supported-toast-text { word-break: normal; overflow-wrap: break-word; line-break: strict; }
+
+.preset-io-block .manage-toggle { width: 100%; }
+#presetIoBody { margin-top: 10px; }

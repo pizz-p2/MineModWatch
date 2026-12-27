@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:2612279)';
+const VERSION_LABEL = 'v1.2 (build:26122710)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1557,6 +1557,7 @@ const CHANGELOG = [
     { build: 2612277, text: '動きと読み上げの配慮を加えました。端末の「動きを減らす」設定がオンのときは、画面内の滑らかなスクロールを即時移動にします。あわせて、MOD検索の候補が出たことがスクリーンリーダーにも伝わるようにしました' },
     { build: 2612278, text: '設定のプリセット管理で、JSONの書き出し・取り込みまわりをひとつの枠にまとめました' },
     { build: 2612279, text: 'チェック完了などの通知（トースト）の幅を広げて、文の途中で細かく改行しないようにしました' },
+    { build: 26122710, text: 'JSONの書き出し・取り込みは、ボタンを押すまで畳んで隠すようにしました' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -5068,6 +5069,20 @@ function exportAllPresetsFlow() {
   if (!hasPresets()) return;
   downloadPresetJson(state.presets, `minemodwatch-presets-${exportStamp()}.json`);
   setPresetIoMessage(`全 ${state.presets.length} プリセットをエクスポートしました。`);
+}
+/* JSONの書き出し・取り込みはボタンで開閉 (普段は畳んでおく) */
+const presetIoToggle = $('presetIoToggle');
+const presetIoBody = $('presetIoBody');
+if (presetIoToggle && presetIoBody) {
+  presetIoBody.inert = true;
+  presetIoToggle.addEventListener('click', () => {
+    const open = presetIoBody.hidden;
+    presetIoBody.hidden = !open;
+    presetIoBody.inert = !open;
+    presetIoToggle.setAttribute('aria-expanded', String(open));
+    const caret = presetIoToggle.querySelector('.manage-caret');
+    if (caret) caret.textContent = open ? '▼' : '▶';
+  });
 }
 if (els.presetExportAllBtn) els.presetExportAllBtn.addEventListener('click', exportAllPresetsFlow);
 
