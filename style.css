@@ -2204,21 +2204,21 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: defa
    対象はタブバー・上部バー・ダイアログ・メニュー・トースト等
    「浮いている要素」だけに絞り、パネルやカード等の常時表示要素は
    現状維持にする (ぼかしは描画コストが高いため)。
-   下地は文字が読める濃さを保ち、背景がうっすら透けてぼける程度。
+   下地は文字が読める濃さを保ち、背景がほんのり透けてぼける程度 (build:26122720で透け・ぼかしとも弱めた)。
    Ore UIの厚い下影・四角い角はそのまま */
 :root {
-  --float-bg: rgba(38, 39, 40, 0.82);        /* タブバー・サブタブ (#262728) */
-  --float-panel: rgba(49, 50, 51, 0.88);     /* メニュー・バナー (Oreパネル) */
-  --float-dialog: rgba(49, 50, 51, 0.93);    /* ダイアログは読みやすさ優先で濃いめ */
-  --float-green: rgba(60, 133, 39, 0.92);    /* 右下ボタン・トースト */
-  --float-green-hover: rgba(71, 143, 49, 0.95);
-  --float-topbar: rgba(38, 39, 40, 0.86);
+  --float-bg: rgba(38, 39, 40, 0.91);        /* タブバー・サブタブ (#262728) */
+  --float-panel: rgba(49, 50, 51, 0.94);     /* メニュー・バナー (Oreパネル) */
+  --float-dialog: rgba(49, 50, 51, 0.96);    /* ダイアログは読みやすさ優先で濃いめ */
+  --float-green: rgba(60, 133, 39, 0.96);    /* 右下ボタン・トースト */
+  --float-green-hover: rgba(71, 143, 49, 0.98);
+  --float-topbar: rgba(38, 39, 40, 0.93);
 }
 html.light {
-  --float-bg: rgba(185, 186, 188, 0.82);
-  --float-panel: rgba(227, 228, 229, 0.88);
-  --float-dialog: rgba(227, 228, 229, 0.94);
-  --float-topbar: rgba(122, 82, 48, 0.88);   /* 土色ヘッダー */
+  --float-bg: rgba(185, 186, 188, 0.91);
+  --float-panel: rgba(227, 228, 229, 0.94);
+  --float-dialog: rgba(227, 228, 229, 0.97);
+  --float-topbar: rgba(122, 82, 48, 0.94);   /* 土色ヘッダー */
 }
 /* ぼかし未対応環境では、透けすぎて読みにくくならないよう濃くする */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2239,56 +2239,56 @@ html.light {
 /* 上部バー・タブバー・サブタブ */
 .topbar {
   background: var(--float-topbar);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
 }
 .tabs, .sub-panel {
   background: var(--float-bg);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
 }
 /* ダイアログ: 背後の暗幕も少しぼかして、パネル自体は濃いめの半透明に */
 .overlay {
   background: rgba(0, 0, 0, 0.62);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 html.light .overlay { background: rgba(32, 48, 32, 0.52); }
 .overlay-panel, .intro-panel {
   background: var(--float-dialog);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
-  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
 }
 /* 変更履歴の固定見出し・ボタン列はパネル色に合わせて透けを揃える
    (本文が透けて重ならないよう、ぼかしで下を隠す) */
 .changelog-panel h3, .changelog-panel .overlay-btns {
   background: var(--float-dialog);
-  -webkit-backdrop-filter: blur(12px) saturate(1.1);
-  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
 }
 /* ポップメニュー・プリセット/テーマメニュー */
 .pop-menu, .preset-menu, .theme-menu {
   background: var(--float-panel);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: blur(12px) saturate(1.15);
+  -webkit-backdrop-filter: blur(6px) saturate(1.07);
+  backdrop-filter: blur(6px) saturate(1.07);
 }
 /* トースト・更新バナー・オフライン表示 */
 .supported-toast {
   background: var(--float-green);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
 }
 .update-banner, .offline-indicator {
   background: var(--float-panel);
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-  backdrop-filter: blur(10px) saturate(1.15);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
 }
 html.light .update-banner, html.light .offline-indicator { background: var(--float-panel); }
 /* 右下メインアクション・フローティングチェック (緑ボタン) */
 .main-action, .float-check {
   background: var(--float-green);
-  -webkit-backdrop-filter: blur(8px) saturate(1.15);
-  backdrop-filter: blur(8px) saturate(1.15);
+  -webkit-backdrop-filter: blur(4px) saturate(1.07);
+  backdrop-filter: blur(4px) saturate(1.07);
 }
 .main-action:hover, .float-check:hover { background: var(--float-green-hover); }
 /* 透けない状態 (html.no-float-blur) では、不透明＋ぼかしなしに戻す。
