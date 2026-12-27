@@ -2183,3 +2183,12 @@ html.light .mod-icon-wrap { background: #d2d3d4; border-color: #3a3b3c; }
 .cal-day:disabled { opacity: 0.45; }
 /* 無効な入力欄・セレクトは押せそうに見えないように淡くする */
 input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: default; }
+
+
+/* プリセットの書き出し・取り込み (JSON) をひとまとめの枠に */
+.preset-io-block { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 12px; margin-top: 14px; }
+.preset-io-block .section-subtitle { margin-top: 0; }
+
+/* トーストは幅を確保して、文の途中で細かく改行しないようにする */
+.supported-toast { width: min(520px, calc(100vw - 24px)); }
+.supported-toast-text { word-break: normal; overflow-wrap: break-word; line-break: strict; }
