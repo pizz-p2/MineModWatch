@@ -547,10 +547,10 @@ html.is-not-pc .pc-only { display: none !important; }
 .overlay {
   position: fixed; inset: 0; z-index: 80;
   background: rgba(0,0,0,0.62);
-  /* 全オーバーレイ共通で中央寄せ（下余白を多めにして少し上寄り） */
-  display: flex; align-items: center; justify-content: center;
+  /* 全オーバーレイ共通で上揃え */
+  display: flex; align-items: flex-start; justify-content: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
-           calc(16px + 4vh + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+           calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   animation: fadeIn 0.16s ease both;
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
