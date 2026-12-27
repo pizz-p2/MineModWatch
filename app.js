@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122715)';
+const VERSION_LABEL = 'v1.2 (build:26122719)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -231,9 +231,10 @@ function defaultState() {
     iconStyle: 'emoji', // 'emoji' (絵文字・既定) | 'pixel' (ドット絵。設定のスイッチをオンにするとドット絵)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: false, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ (既定オフ)
-    liquidGlass: false, // Liquid Glass風表示 (ベータ): 全体へのガラス適用 (既定オフ。オフなら従来の見た目)
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
     subHorizontal: true, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は横)
+    floatSyncDevice: true, // 半透明＋ぼかしを端末の視差効果/透明度設定に連動 (既定オン)
+    floatBlur: true, // 連動オフのときの手動設定: 半透明＋ぼかしを使うか (既定は透ける)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
     notInterested: [], // おすすめの「興味なし」にしたMODのslug
@@ -258,9 +259,11 @@ function normalizeState(v) {
   if (s.iconStyle !== 'pixel') s.iconStyle = 'emoji';
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill === undefined ? false : s.glassPill !== false;
-  s.liquidGlass = s.liquidGlass === true;
+  delete s.liquidGlass; // 撤回したベータ機能の設定が残っていても読み捨てる
   s.tabGreenLine = s.tabGreenLine === true;
   s.subHorizontal = s.subHorizontal === undefined ? true : s.subHorizontal === true;
+  s.floatSyncDevice = s.floatSyncDevice !== false;
+  s.floatBlur = s.floatBlur !== false;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
@@ -1561,7 +1564,8 @@ const CHANGELOG = [
     { build: 2612279, text: 'チェック完了などの通知（トースト）の幅を広げて、文の途中で細かく改行しないようにしました' },
     { build: 26122710, text: 'JSONの書き出し・取り込みは、ボタンを押すまで畳んで隠すようにしました' },
     { build: 26122711, text: 'プリセット追加の画面の端に、JSONインポートへ飛べる小さなリンクを付けました' },
-    { build: 26122715, text: '表示設定に「Liquid Glass風表示（ベータ）」を追加しました。オンにすると、パネルやカード、ボタン、入力欄など全体が、iOSのLiquid Glassをマイクラ風にした半透明ガラスになります（PCではタブバー（左のメニュー）だけ通常の見た目のままです）。オフのときは今までの見た目のままです' },
+    { build: 26122718, text: '見た目を少し整えました。タブバーや上部バー、ダイアログ、メニュー、通知など、画面に浮いている要素の背景がうっすら透けてぼけるようになりました（文字の読みやすさはそのままです）。端末で「視差効果を減らす」や「透明度を減らす」をオンにしている場合は、透けずに今までの見た目になります' },
+    { build: 26122719, text: '表示設定で、半透明＋ぼかしを端末の設定に連動するかどうかを選べるようにしました。連動をオフにすると、下の「半透明＋ぼかし」スイッチで透けるかどうかを自分で決められます' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -5890,7 +5894,7 @@ function applyGlassPill() {
   });
   const glassNote = $('glassNote');
   if (glassNote) glassNote.textContent = pc
-    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。全体をガラス風にしたいときは、下の「Liquid Glass風表示（ベータ）」をオンにしてください。'
+    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。'
     : 'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
@@ -5902,29 +5906,6 @@ document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
 });
 applyGlassPill();
 window.addEventListener('resize', applyGlassPill);
-/* Liquid Glass風表示 (ベータ) のオンオフ: 全体へのガラス適用。
-   オフのときは従来の見た目のまま (タブ演出は上のスイッチの管轄)。
-   PCではタブバー (左ナビ) だけガラスなしで、他の要素に適用する (CSS側で is-not-pc のときだけタブバーに適用) */
-function applyLiquidGlass() {
-  const pc = isPcLayout();
-  document.documentElement.classList.toggle('liquid-glass', state.liquidGlass === true);
-  document.querySelectorAll('[data-liquid-glass-switch]').forEach((sw) => {
-    sw.checked = state.liquidGlass === true;
-  });
-  const note = $('liquidGlassNote');
-  if (note) note.textContent = pc
-    ? 'ベータ機能です。オンにすると、パネルやカード、ボタン、入力欄などが、iOSのLiquid Glassをマイクラ風にした半透明ガラス（背景が透けて、縁で光が屈折するようなハイライト付き）になります。PCではタブバー（左のメニュー）だけは通常の見た目のままです。オフのときは今までの見た目のままです。'
-    : 'ベータ機能です。オンにすると、パネルやカード、ボタン、入力欄など全体が、iOSのLiquid Glassをマイクラ風にした半透明ガラス（背景が透けて、縁で光が屈折するようなハイライト付き）になります。オフのときは今までの見た目のままです。';
-}
-document.querySelectorAll('[data-liquid-glass-switch]').forEach((sw) => {
-  sw.addEventListener('change', () => {
-    state.liquidGlass = sw.checked;
-    save();
-    applyLiquidGlass();
-  });
-});
-applyLiquidGlass();
-window.addEventListener('resize', applyLiquidGlass);
 /* 選択中タブの緑の線のオンオフ (アクセシビリティ) */
 function applyTabGreenLine() {
   document.documentElement.classList.toggle('green-line', state.tabGreenLine === true);
@@ -5951,6 +5932,56 @@ document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => {
   });
 });
 applySubHorizontal();
+/* 半透明＋ぼかし (浮いている要素) のオンオフ。
+   連動オン (既定) では端末の「視差効果を減らす」(prefers-reduced-motion) /
+   「透明度を減らす」(prefers-reduced-transparency) に合わせ、どちらかオンなら透けない。
+   連動オフでは手動スイッチ (state.floatBlur) で決める。手動スイッチは連動オンの間は無効表示 */
+const reducedMotionQuery = window.matchMedia
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null;
+const reducedTransparencyQuery = window.matchMedia
+  ? window.matchMedia('(prefers-reduced-transparency: reduce)')
+  : null;
+function floatBlurEnabled() {
+  if (state.floatSyncDevice !== false) {
+    return !((reducedMotionQuery && reducedMotionQuery.matches)
+      || (reducedTransparencyQuery && reducedTransparencyQuery.matches));
+  }
+  return state.floatBlur !== false;
+}
+function applyFloatBlur() {
+  const sync = state.floatSyncDevice !== false;
+  document.documentElement.classList.toggle('no-float-blur', !floatBlurEnabled());
+  document.querySelectorAll('[data-float-sync-switch]').forEach((sw) => { sw.checked = sync; });
+  document.querySelectorAll('[data-float-blur-switch]').forEach((sw) => {
+    sw.checked = state.floatBlur !== false;
+    sw.disabled = sync;
+  });
+  const note = $('floatBlurNote');
+  if (note) note.textContent = sync
+    ? '上の「端末の設定に連動」がオンの間は、このスイッチは使えません。連動をオフにすると、ここで透けるかどうかを選べます。'
+    : 'オンにすると、タブバーやダイアログなどの背景がうっすら透けてぼけます。オフにすると透けず、今までの見た目になります。';
+}
+document.querySelectorAll('[data-float-sync-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.floatSyncDevice = sw.checked;
+    save();
+    applyFloatBlur();
+  });
+});
+document.querySelectorAll('[data-float-blur-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.floatBlur = sw.checked;
+    save();
+    applyFloatBlur();
+  });
+});
+for (const q of [reducedMotionQuery, reducedTransparencyQuery]) {
+  if (!q) continue;
+  if (q.addEventListener) q.addEventListener('change', applyFloatBlur);
+  else if (q.addListener) q.addListener(applyFloatBlur);
+}
+applyFloatBlur();
 /* 別のタブ・ウィンドウで変更された保存内容を取り込む。
    取り込まないと、古いタブで何か操作したときに新しいタブの変更
    (プリセット作成など) を丸ごと上書きして消してしまう。
@@ -5982,6 +6013,7 @@ window.addEventListener('storage', (e) => {
   applyGlassPill();
   applyTabGreenLine();
   applySubHorizontal();
+  applyFloatBlur();
   refreshPresetViews();
   syncRecTabLabel();
   if (keepInput) {

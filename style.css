@@ -2199,135 +2199,124 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: defa
 .wizard-json-link { text-align: right; margin: 8px 0 0; }
 .text-link { background: none; border: none; padding: 2px; font: inherit; font-size: 12px; color: var(--green-hi, #7ac74f); text-decoration: underline; cursor: pointer; }
 
-/* Liquid Glass風表示 (ベータ) (表示設定でオンのときだけ。PCではタブバー周りだけ適用しない):
-   iOSのLiquid Glassのマイクラ版。半透明の下地で背景が透け、縁で光が屈折するような
-   ハイライトと浮遊感のある影でガラスの層として浮いて見せつつ、四角い角・白い縁取り・
-   斜めの筋・Ore UIの厚い下影といったマイクラ要素は残す。
-   文字が読める濃さは保ち、ぼかしは浮いている要素だけに絞って重くならないようにする */
-html.liquid-glass {
-  --glass-streak: repeating-linear-gradient(135deg,
-    rgba(255,255,255,0.05) 0 2px, transparent 2px 14px,
-    rgba(255,255,255,0.03) 14px 15px, transparent 15px 34px);
-  /* 左上から差す光の面 (Liquid Glassの艶) */
-  --glass-sheen: linear-gradient(135deg,
-    rgba(255,255,255,0.16), rgba(255,255,255,0.05) 38%, transparent 62%);
-  /* 縁の屈折: 上・左は明るく、下・右は暗く沈む。内側にもう一段、白い板ガラスの縁取り */
-  --glass-edge:
-    inset 0 2px 0 rgba(255,255,255,0.45),
-    inset 2px 0 0 rgba(255,255,255,0.22),
-    inset 0 -2px 0 rgba(0,0,0,0.35),
-    inset -2px 0 0 rgba(0,0,0,0.18),
-    inset 0 0 0 4px rgba(205,235,245,0.10);
-  --glass-panel-bg: rgba(42,44,46,0.80);
-  --glass-row-bg: rgba(34,36,38,0.78);
-  --glass-float-bg: rgba(44,47,50,0.72);
-  --glass-input-bg: rgba(18,19,20,0.72);
+/* 浮いている要素に控えめな半透明＋ぼかし (build:26122717)。
+   β機能ではなくデフォルトの見た目として常時適用する。
+   対象はタブバー・上部バー・ダイアログ・メニュー・トースト等
+   「浮いている要素」だけに絞り、パネルやカード等の常時表示要素は
+   現状維持にする (ぼかしは描画コストが高いため)。
+   下地は文字が読める濃さを保ち、背景がうっすら透けてぼける程度。
+   Ore UIの厚い下影・四角い角はそのまま */
+:root {
+  --float-bg: rgba(38, 39, 40, 0.82);        /* タブバー・サブタブ (#262728) */
+  --float-panel: rgba(49, 50, 51, 0.88);     /* メニュー・バナー (Oreパネル) */
+  --float-dialog: rgba(49, 50, 51, 0.93);    /* ダイアログは読みやすさ優先で濃いめ */
+  --float-green: rgba(60, 133, 39, 0.92);    /* 右下ボタン・トースト */
+  --float-green-hover: rgba(71, 143, 49, 0.95);
+  --float-topbar: rgba(38, 39, 40, 0.86);
 }
-html.light.liquid-glass {
-  --glass-streak: repeating-linear-gradient(135deg,
-    rgba(255,255,255,0.30) 0 2px, transparent 2px 14px,
-    rgba(255,255,255,0.18) 14px 15px, transparent 15px 34px);
-  --glass-sheen: linear-gradient(135deg,
-    rgba(255,255,255,0.45), rgba(255,255,255,0.16) 38%, transparent 62%);
-  --glass-edge:
-    inset 0 2px 0 rgba(255,255,255,0.90),
-    inset 2px 0 0 rgba(255,255,255,0.55),
-    inset 0 -2px 0 rgba(60,80,90,0.35),
-    inset -2px 0 0 rgba(60,80,90,0.18),
-    inset 0 0 0 4px rgba(255,255,255,0.22);
-  --glass-panel-bg: rgba(214,220,222,0.78);
-  --glass-row-bg: rgba(198,205,208,0.76);
-  --glass-float-bg: rgba(222,228,230,0.70);
-  --glass-input-bg: rgba(240,244,245,0.78);
+html.light {
+  --float-bg: rgba(185, 186, 188, 0.82);
+  --float-panel: rgba(227, 228, 229, 0.88);
+  --float-dialog: rgba(227, 228, 229, 0.94);
+  --float-topbar: rgba(122, 82, 48, 0.88);   /* 土色ヘッダー */
 }
-/* パネル・カード・行もの: 半透明にして背景を透かす (流れの中の要素はぼかしなし) */
-html.liquid-glass .panel,
-html.liquid-glass .card,
-html.liquid-glass .summary-panel,
-html.liquid-glass .preset-io-block,
-html.liquid-glass .bundle-panel,
-html.liquid-glass .wizard-pending,
-html.liquid-glass .backup-note,
-html.liquid-glass .manage-collapse,
-html.liquid-glass .home-shortcut {
-  background-color: var(--glass-panel-bg);
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow: var(--glass-edge), 0 10px 24px rgba(0,0,0,0.35);
+/* ぼかし未対応環境では、透けすぎて読みにくくならないよう濃くする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --float-bg: rgba(38, 39, 40, 0.96);
+    --float-panel: rgba(49, 50, 51, 0.97);
+    --float-dialog: rgba(49, 50, 51, 0.98);
+    --float-green: rgba(60, 133, 39, 0.97);
+    --float-topbar: rgba(38, 39, 40, 0.97);
+  }
+  html.light {
+    --float-bg: rgba(185, 186, 188, 0.96);
+    --float-panel: rgba(227, 228, 229, 0.97);
+    --float-dialog: rgba(227, 228, 229, 0.98);
+    --float-topbar: rgba(122, 82, 48, 0.97);
+  }
 }
-html.liquid-glass .preset-row,
-html.liquid-glass .setting-row,
-html.liquid-glass .search-hit {
-  background-color: var(--glass-row-bg);
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow: var(--glass-edge), 0 4px 12px rgba(0,0,0,0.25);
+/* 上部バー・タブバー・サブタブ */
+.topbar {
+  background: var(--float-topbar);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
 }
-/* 浮いている要素: 背景をぼかして透かす (Liquid Glassの核)。未対応環境では半透明の下地だけになる */
-html.liquid-glass .overlay-panel,
-html.liquid-glass .pop-menu,
-html.liquid-glass.is-not-pc .sub-panel,
-html.liquid-glass.is-not-pc .tabs,
-html.liquid-glass .supported-toast,
-html.liquid-glass .update-banner,
-html.liquid-glass .offline-indicator,
-html.liquid-glass .topbar {
-  background-color: var(--glass-float-bg);
-  background-image: var(--glass-sheen), var(--glass-streak);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5);
-  backdrop-filter: blur(14px) saturate(1.5);
-  box-shadow: var(--glass-edge), 0 14px 34px rgba(0,0,0,0.45);
+.tabs, .sub-panel {
+  background: var(--float-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
 }
-html.liquid-glass .overlay-panel { box-shadow: var(--glass-edge), 0 20px 48px rgba(0,0,0,0.55); }
-html.liquid-glass .topbar { box-shadow: inset 0 -2px 0 rgba(235,248,252,0.35), 0 6px 18px rgba(0,0,0,0.30); }
-/* ボタン: 艶と屈折ハイライトを足しつつ、Ore UIの厚い下影は残す */
-html.liquid-glass .btn,
-html.liquid-glass .main-action,
-html.liquid-glass .seg-btn,
-html.liquid-glass .manage-toggle,
-html.liquid-glass .preset-switch-btn {
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow:
-    inset 0 2px 0 rgba(255,255,255,0.40),
-    inset 2px 0 0 rgba(255,255,255,0.18),
-    inset 0 -4px 0 rgba(0,0,0,0.30),
-    0 4px 12px rgba(0,0,0,0.30);
+/* ダイアログ: 背後の暗幕も少しぼかして、パネル自体は濃いめの半透明に */
+.overlay {
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
 }
-html.liquid-glass .btn:active,
-html.liquid-glass .main-action:active {
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.30),
-    inset 0 -1px 0 rgba(0,0,0,0.30),
-    0 1px 4px rgba(0,0,0,0.30);
+html.light .overlay { background: rgba(32, 48, 32, 0.52); }
+.overlay-panel, .intro-panel {
+  background: var(--float-dialog);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
 }
-/* 入力欄・セレクト: 少し透ける暗いガラス */
-html.liquid-glass input[type="text"],
-html.liquid-glass input[type="search"],
-html.liquid-glass input[type="number"],
-html.liquid-glass input[type="date"],
-html.liquid-glass textarea,
-html.liquid-glass select {
-  background-color: var(--glass-input-bg);
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow:
-    inset 0 2px 0 rgba(255,255,255,0.22),
-    inset 0 0 0 2px rgba(205,235,245,0.16);
+/* 変更履歴の固定見出し・ボタン列はパネル色に合わせて透けを揃える
+   (本文が透けて重ならないよう、ぼかしで下を隠す) */
+.changelog-panel h3, .changelog-panel .overlay-btns {
+  background: var(--float-dialog);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
 }
-/* バッジ・タグ・サブタブ選択中 */
-html.liquid-glass .badge,
-html.liquid-glass .tag,
-html.liquid-glass.is-not-pc .sub-btn.sel,
-html.liquid-glass .wizard-step.current {
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.45),
-    inset 0 0 0 1px rgba(235,248,252,0.45),
-    0 2px 6px rgba(0,0,0,0.25);
+/* ポップメニュー・プリセット/テーマメニュー */
+.pop-menu, .preset-menu, .theme-menu {
+  background: var(--float-panel);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
 }
-/* スイッチのつまみ・進捗バーにも光を */
-html.liquid-glass .pixel-switch::after { box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset -2px 0 0 rgba(255,255,255,0.25); }
-html.liquid-glass .xpbar-fill { background-image: linear-gradient(180deg, rgba(255,255,255,0.35), transparent 55%); }
-
-html.liquid-glass .segment {
-  background-color: var(--glass-row-bg);
-  background-image: var(--glass-sheen), var(--glass-streak);
-  box-shadow: var(--glass-edge), 0 4px 12px rgba(0,0,0,0.25);
+/* トースト・更新バナー・オフライン表示 */
+.supported-toast {
+  background: var(--float-green);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
 }
+.update-banner, .offline-indicator {
+  background: var(--float-panel);
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  backdrop-filter: blur(10px) saturate(1.15);
+}
+html.light .update-banner, html.light .offline-indicator { background: var(--float-panel); }
+/* 右下メインアクション・フローティングチェック (緑ボタン) */
+.main-action, .float-check {
+  background: var(--float-green);
+  -webkit-backdrop-filter: blur(8px) saturate(1.15);
+  backdrop-filter: blur(8px) saturate(1.15);
+}
+.main-action:hover, .float-check:hover { background: var(--float-green-hover); }
+/* 透けない状態 (html.no-float-blur) では、不透明＋ぼかしなしに戻す。
+   このクラスは表示設定の「半透明＋ぼかしを端末の設定に連動」と
+   手動スイッチ「半透明＋ぼかし」からJSで付け外しする (build:26122719)。
+   連動オンのときは端末の「視差効果を減らす」(prefers-reduced-motion) /
+   「透明度を減らす」(prefers-reduced-transparency) を見て判定する */
+html.no-float-blur .topbar, html.no-float-blur .tabs, html.no-float-blur .sub-panel,
+html.no-float-blur .overlay, html.no-float-blur .overlay-panel, html.no-float-blur .intro-panel,
+html.no-float-blur .changelog-panel h3, html.no-float-blur .changelog-panel .overlay-btns,
+html.no-float-blur .pop-menu, html.no-float-blur .preset-menu, html.no-float-blur .theme-menu,
+html.no-float-blur .supported-toast, html.no-float-blur .update-banner, html.no-float-blur .offline-indicator,
+html.no-float-blur .main-action, html.no-float-blur .float-check {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.no-float-blur {
+  --float-bg: #262728; --float-panel: #313233; --float-dialog: #313233;
+  --float-green: #3c8527; --float-green-hover: #478f31; --float-topbar: #262728;
+}
+html.light.no-float-blur {
+  --float-bg: #b9babc; --float-panel: #e3e4e5; --float-dialog: #e3e4e5;
+  --float-topbar: #7a5230;
+}
+html.no-float-blur .overlay { background: rgba(0, 0, 0, 0.72); }
+html.light.no-float-blur .overlay { background: rgba(32, 48, 32, 0.62); }
+/* ライトテーマの個別指定 (html.light .tabs 等) に負けないよう明示する */
+html.light .topbar { background: var(--float-topbar); }
+html.light .tabs, html.light .sub-panel { background: var(--float-bg); }
+html.light .overlay-panel, html.light .intro-panel { background: var(--float-dialog); }
+html.light .pop-menu, html.light .preset-menu, html.light .theme-menu { background: var(--float-panel); }
