@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122710)';
+const VERSION_LABEL = 'v1.2 (build:26122711)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1558,6 +1558,7 @@ const CHANGELOG = [
     { build: 2612278, text: '設定のプリセット管理で、JSONの書き出し・取り込みまわりをひとつの枠にまとめました' },
     { build: 2612279, text: 'チェック完了などの通知（トースト）の幅を広げて、文の途中で細かく改行しないようにしました' },
     { build: 26122710, text: 'JSONの書き出し・取り込みは、ボタンを押すまで畳んで隠すようにしました' },
+    { build: 26122711, text: 'プリセット追加の画面の端に、JSONインポートへ飛べる小さなリンクを付けました' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -4515,10 +4516,21 @@ function createPresetFlow() {
         <button class="btn" id="wzCancel">${icon('cross')}やめる</button>
         ${draft.step > 1 ? `<button class="btn" id="wzBack">${icon('arrow_left')}戻る</button>` : ''}
         <button class="btn btn-green" id="wzNext">${icon(draft.step === 3 ? 'check' : 'arrow_right')}${nextLabel}</button>
-      </div>`;
+      </div>
+      <p class="wizard-json-link"><button type="button" class="text-link" id="wzJsonImport">JSONファイル／本文から取り込む場合はこちら</button></p>`;
     }
     function bindNav(onNext) {
       root.querySelector('#wzCancel').addEventListener('click', () => finish(null));
+      const jsonLink = root.querySelector('#wzJsonImport');
+      if (jsonLink) jsonLink.addEventListener('click', () => {
+        finish(null);
+        setTab('settings');
+        const body = $('presetIoBody');
+        const toggle = $('presetIoToggle');
+        if (body && body.hidden && toggle) toggle.click();
+        const block = document.querySelector('.preset-io-block');
+        if (block) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
       const back = root.querySelector('#wzBack');
       if (back) back.addEventListener('click', () => { draft.step--; render(); });
       root.querySelector('#wzNext').addEventListener('click', onNext);

@@ -2195,3 +2195,6 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: defa
 
 .preset-io-block .manage-toggle { width: 100%; }
 #presetIoBody { margin-top: 10px; }
+
+.wizard-json-link { text-align: right; margin: 8px 0 0; }
+.text-link { background: none; border: none; padding: 2px; font: inherit; font-size: 12px; color: var(--green-hi, #7ac74f); text-decoration: underline; cursor: pointer; }
