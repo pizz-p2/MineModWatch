@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122726)';
+const VERSION_LABEL = 'v1.2 (build:26122727)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -94,6 +94,18 @@ const REC_CANDIDATES = [
   { slug: 'c2me-fabric', desc: 'チャンク生成を並列化して高速化する。', merit: '新しい土地の探索で地形生成が追いつきやすくなる。' },
   { slug: 'visuality', desc: 'クリティカルやスライムなどに小さな粒子演出を足す。', merit: '戦闘や移動の手応えが見た目にも伝わる。' },
   { slug: 'fallingleaves', desc: '木の葉が舞い落ちる演出を追加する。', merit: '森や拠点周りの景色が生き生きする。' },
+  { slug: 'lighty', desc: '湧き潰しの範囲や明るさの目安を表示する。', merit: '拠点周りのモブ湧き対策がしやすくなる。' },
+  { slug: 'chat-heads', desc: 'チャットの名前の横にプレイヤーの顔を表示する。', merit: 'マルチで誰の発言かひと目で分かる。' },
+  { slug: 'spark', desc: '重さの原因を調べる性能プロファイラー。', merit: 'カクつくときに何が重いのか特定しやすくなる。' },
+  { slug: 'chunky', desc: '指定範囲の地形をあらかじめ生成しておける。', merit: '探索中の地形生成待ちが減って移動が快適になる。' },
+  { slug: 'exordium', desc: '画面表示の描画負荷を下げて軽くする。', merit: 'メニューやインベントリ表示でもFPSが安定しやすい。' },
+  { slug: '3dskinlayers', desc: 'スキンの上着レイヤーを立体的に表示する。', merit: '自分のスキンの見た目がぐっと立体的になる。' },
+  { slug: 'lambdynamiclights', desc: '松明などを手に持つと周りが明るくなる動的ライト。', merit: '洞窟探索で明かりを持ち歩けるようになる。' },
+  { slug: 'extrasounds', desc: 'アイテム操作などに細かい効果音を足す。', merit: 'インベントリ操作の手応えが音でも伝わる。' },
+  { slug: 'trade-cycling', desc: '村人の取引内容をボタンで切り替え直せる。', merit: '目当ての取引が出るまで村人を置き直す手間が減る。' },
+  { slug: 'carry-on', desc: 'チェストやモブを持ち上げて運べるようにする。', merit: '中身入りのまま引っ越しや配置換えができる。' },
+  { slug: 'durability-tooltip', desc: '道具の残り耐久値をツールチップに表示する。', merit: '大事な道具が壊れる前に気付ける。' },
+  { slug: 'ambient-sounds', desc: '森や洞窟など場所ごとの環境音を追加する。', merit: '景色に合わせた音で没入感が増す。' },
 ];
 
 const LOADER_LINKS = {
@@ -1561,7 +1573,7 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
-  { version: 'v1.2', items: [
+  { version: 'v1.2', released: '2026年12月27日', items: [
     { build: 2612277, text: '端末の「動きを減らす」がオンのときは画面の動きを控えめにし、検索候補が出たことを読み上げでも伝えるようにしました' },
     { build: 2612278, text: '設定のプリセット管理で、JSONの書き出し・取り込みをひとつの枠にまとめました' },
     { build: 2612279, text: 'チェック完了などの通知が読みやすくなりました' },
@@ -1580,6 +1592,7 @@ const CHANGELOG = [
     { build: 2612273, text: 'チェック中に使っているプリセットを消せてしまうなど、細かい不具合を直しました' },
     { build: 26122725, text: '変更履歴を、使う人にとって何が変わるかが分かる書き方に直しました' },
     { build: 26122726, text: 'アップデート後の更新内容を「今後は表示しない」で止められるようになりました（表示設定で戻せます）' },
+    { build: 26122727, text: 'おすすめの候補が12件増えました' },
   ] },
   { version: 'v1.1', released: '2026年12月27日', items: [
     { build: 26122611, text: '別のプリセットのチェック結果が出ているときは、そのことが分かるようになりました' },
