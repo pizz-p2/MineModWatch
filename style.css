@@ -1428,7 +1428,7 @@ html.is-ipad .main-action {
 html.is-ipad .main-action .ic { font-size: 20px; }
 
 /* マイクラの板ガラス風: ドラッグ中だけピルが浮き上がって、ほぼ透明で白い縁取りと斜めの筋が入った板ガラスになる */
-html.glass-pill .tab-pill.is-dragging .pill-stone {
+html.glass-pill.is-not-pc .tab-pill.is-dragging .pill-stone {
   transform: scale(1.1) translateY(-1px);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='24' height='16' fill='%23bee1eb' fill-opacity='0.14'/%3E%3Crect x='0.5' y='0.5' width='23' height='15' fill='none' stroke='%23ebf8fc' stroke-opacity='0.95'/%3E%3Crect x='2' y='2' width='20' height='12' fill='none' stroke='%23afd7e4' stroke-opacity='0.45'/%3E%3Cg fill='%23ffffff'%3E%3Crect x='3' y='6' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='4' y='5' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='4' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='6' y='3' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='7' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='6' y='6' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='7' y='5' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='16' y='12' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='17' y='11' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='10' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='19' y='9' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='13' width='1' height='1' fill-opacity='0.35'/%3E%3Crect x='19' y='12' width='1' height='1' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
   image-rendering: pixelated;
@@ -1439,7 +1439,7 @@ html.glass-pill .tab-pill.is-dragging .pill-stone {
 }
 
 /* タップ切り替え: 移動の真ん中あたりで一番浮き上がる */
-html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+html.glass-pill.is-not-pc .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes pillPop {
   0%, 100% { transform: scale(1) translateY(0); border-radius: 0; }
   45% {
@@ -1454,8 +1454,8 @@ html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-b
 }
 
 /* ガラス風オン時はピルの滑りも少しバネっぽく滑らかに */
-html.glass-pill .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
-html.glass-pill .tab-pill.is-dragging { transition: opacity 0.25s ease; }
+html.glass-pill.is-not-pc .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
+html.glass-pill.is-not-pc .tab-pill.is-dragging { transition: opacity 0.25s ease; }
 
 /* ---------- Ore UI風 (Minecraft Bedrock Edition) ----------
    フラットなダークパネル＋下辺に厚い影面のあるベベルボタン。
@@ -2198,3 +2198,136 @@ input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: defa
 
 .wizard-json-link { text-align: right; margin: 8px 0 0; }
 .text-link { background: none; border: none; padding: 2px; font: inherit; font-size: 12px; color: var(--green-hi, #7ac74f); text-decoration: underline; cursor: pointer; }
+
+/* Liquid Glass風表示 (ベータ) (表示設定でオンのときだけ。PCではタブバー周りだけ適用しない):
+   iOSのLiquid Glassのマイクラ版。半透明の下地で背景が透け、縁で光が屈折するような
+   ハイライトと浮遊感のある影でガラスの層として浮いて見せつつ、四角い角・白い縁取り・
+   斜めの筋・Ore UIの厚い下影といったマイクラ要素は残す。
+   文字が読める濃さは保ち、ぼかしは浮いている要素だけに絞って重くならないようにする */
+html.liquid-glass {
+  --glass-streak: repeating-linear-gradient(135deg,
+    rgba(255,255,255,0.05) 0 2px, transparent 2px 14px,
+    rgba(255,255,255,0.03) 14px 15px, transparent 15px 34px);
+  /* 左上から差す光の面 (Liquid Glassの艶) */
+  --glass-sheen: linear-gradient(135deg,
+    rgba(255,255,255,0.16), rgba(255,255,255,0.05) 38%, transparent 62%);
+  /* 縁の屈折: 上・左は明るく、下・右は暗く沈む。内側にもう一段、白い板ガラスの縁取り */
+  --glass-edge:
+    inset 0 2px 0 rgba(255,255,255,0.45),
+    inset 2px 0 0 rgba(255,255,255,0.22),
+    inset 0 -2px 0 rgba(0,0,0,0.35),
+    inset -2px 0 0 rgba(0,0,0,0.18),
+    inset 0 0 0 4px rgba(205,235,245,0.10);
+  --glass-panel-bg: rgba(42,44,46,0.80);
+  --glass-row-bg: rgba(34,36,38,0.78);
+  --glass-float-bg: rgba(44,47,50,0.72);
+  --glass-input-bg: rgba(18,19,20,0.72);
+}
+html.light.liquid-glass {
+  --glass-streak: repeating-linear-gradient(135deg,
+    rgba(255,255,255,0.30) 0 2px, transparent 2px 14px,
+    rgba(255,255,255,0.18) 14px 15px, transparent 15px 34px);
+  --glass-sheen: linear-gradient(135deg,
+    rgba(255,255,255,0.45), rgba(255,255,255,0.16) 38%, transparent 62%);
+  --glass-edge:
+    inset 0 2px 0 rgba(255,255,255,0.90),
+    inset 2px 0 0 rgba(255,255,255,0.55),
+    inset 0 -2px 0 rgba(60,80,90,0.35),
+    inset -2px 0 0 rgba(60,80,90,0.18),
+    inset 0 0 0 4px rgba(255,255,255,0.22);
+  --glass-panel-bg: rgba(214,220,222,0.78);
+  --glass-row-bg: rgba(198,205,208,0.76);
+  --glass-float-bg: rgba(222,228,230,0.70);
+  --glass-input-bg: rgba(240,244,245,0.78);
+}
+/* パネル・カード・行もの: 半透明にして背景を透かす (流れの中の要素はぼかしなし) */
+html.liquid-glass .panel,
+html.liquid-glass .card,
+html.liquid-glass .summary-panel,
+html.liquid-glass .preset-io-block,
+html.liquid-glass .bundle-panel,
+html.liquid-glass .wizard-pending,
+html.liquid-glass .backup-note,
+html.liquid-glass .manage-collapse,
+html.liquid-glass .home-shortcut {
+  background-color: var(--glass-panel-bg);
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow: var(--glass-edge), 0 10px 24px rgba(0,0,0,0.35);
+}
+html.liquid-glass .preset-row,
+html.liquid-glass .setting-row,
+html.liquid-glass .search-hit {
+  background-color: var(--glass-row-bg);
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow: var(--glass-edge), 0 4px 12px rgba(0,0,0,0.25);
+}
+/* 浮いている要素: 背景をぼかして透かす (Liquid Glassの核)。未対応環境では半透明の下地だけになる */
+html.liquid-glass .overlay-panel,
+html.liquid-glass .pop-menu,
+html.liquid-glass.is-not-pc .sub-panel,
+html.liquid-glass.is-not-pc .tabs,
+html.liquid-glass .supported-toast,
+html.liquid-glass .update-banner,
+html.liquid-glass .offline-indicator,
+html.liquid-glass .topbar {
+  background-color: var(--glass-float-bg);
+  background-image: var(--glass-sheen), var(--glass-streak);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--glass-edge), 0 14px 34px rgba(0,0,0,0.45);
+}
+html.liquid-glass .overlay-panel { box-shadow: var(--glass-edge), 0 20px 48px rgba(0,0,0,0.55); }
+html.liquid-glass .topbar { box-shadow: inset 0 -2px 0 rgba(235,248,252,0.35), 0 6px 18px rgba(0,0,0,0.30); }
+/* ボタン: 艶と屈折ハイライトを足しつつ、Ore UIの厚い下影は残す */
+html.liquid-glass .btn,
+html.liquid-glass .main-action,
+html.liquid-glass .seg-btn,
+html.liquid-glass .manage-toggle,
+html.liquid-glass .preset-switch-btn {
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.40),
+    inset 2px 0 0 rgba(255,255,255,0.18),
+    inset 0 -4px 0 rgba(0,0,0,0.30),
+    0 4px 12px rgba(0,0,0,0.30);
+}
+html.liquid-glass .btn:active,
+html.liquid-glass .main-action:active {
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.30),
+    inset 0 -1px 0 rgba(0,0,0,0.30),
+    0 1px 4px rgba(0,0,0,0.30);
+}
+/* 入力欄・セレクト: 少し透ける暗いガラス */
+html.liquid-glass input[type="text"],
+html.liquid-glass input[type="search"],
+html.liquid-glass input[type="number"],
+html.liquid-glass input[type="date"],
+html.liquid-glass textarea,
+html.liquid-glass select {
+  background-color: var(--glass-input-bg);
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.22),
+    inset 0 0 0 2px rgba(205,235,245,0.16);
+}
+/* バッジ・タグ・サブタブ選択中 */
+html.liquid-glass .badge,
+html.liquid-glass .tag,
+html.liquid-glass.is-not-pc .sub-btn.sel,
+html.liquid-glass .wizard-step.current {
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.45),
+    inset 0 0 0 1px rgba(235,248,252,0.45),
+    0 2px 6px rgba(0,0,0,0.25);
+}
+/* スイッチのつまみ・進捗バーにも光を */
+html.liquid-glass .pixel-switch::after { box-shadow: inset 0 2px 0 rgba(255,255,255,0.55), inset -2px 0 0 rgba(255,255,255,0.25); }
+html.liquid-glass .xpbar-fill { background-image: linear-gradient(180deg, rgba(255,255,255,0.35), transparent 55%); }
+
+html.liquid-glass .segment {
+  background-color: var(--glass-row-bg);
+  background-image: var(--glass-sheen), var(--glass-streak);
+  box-shadow: var(--glass-edge), 0 4px 12px rgba(0,0,0,0.25);
+}

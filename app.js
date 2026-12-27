@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122711)';
+const VERSION_LABEL = 'v1.2 (build:26122715)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -231,6 +231,7 @@ function defaultState() {
     iconStyle: 'emoji', // 'emoji' (絵文字・既定) | 'pixel' (ドット絵。設定のスイッチをオンにするとドット絵)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: false, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ (既定オフ)
+    liquidGlass: false, // Liquid Glass風表示 (ベータ): 全体へのガラス適用 (既定オフ。オフなら従来の見た目)
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
     subHorizontal: true, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は横)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
@@ -257,6 +258,7 @@ function normalizeState(v) {
   if (s.iconStyle !== 'pixel') s.iconStyle = 'emoji';
   if (typeof s.dismissedLatestPrompt !== 'string') s.dismissedLatestPrompt = '';
   s.glassPill = s.glassPill === undefined ? false : s.glassPill !== false;
+  s.liquidGlass = s.liquidGlass === true;
   s.tabGreenLine = s.tabGreenLine === true;
   s.subHorizontal = s.subHorizontal === undefined ? true : s.subHorizontal === true;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
@@ -1559,6 +1561,7 @@ const CHANGELOG = [
     { build: 2612279, text: 'チェック完了などの通知（トースト）の幅を広げて、文の途中で細かく改行しないようにしました' },
     { build: 26122710, text: 'JSONの書き出し・取り込みは、ボタンを押すまで畳んで隠すようにしました' },
     { build: 26122711, text: 'プリセット追加の画面の端に、JSONインポートへ飛べる小さなリンクを付けました' },
+    { build: 26122715, text: '表示設定に「Liquid Glass風表示（ベータ）」を追加しました。オンにすると、パネルやカード、ボタン、入力欄など全体が、iOSのLiquid Glassをマイクラ風にした半透明ガラスになります（PCではタブバー（左のメニュー）だけ通常の見た目のままです）。オフのときは今までの見た目のままです' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -2072,8 +2075,8 @@ let suppressSubClickUntil = 0;
 async function handleTabTap(tab) {
   if (tab !== state.tab) {
     setTab(tab);
-    if (state.glassPill !== false) {
-      // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風)
+    if (!IS_PC && state.glassPill !== false) {
+      // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風。PCのタブバーはガラスなし)
       els.tabPill.classList.remove('pill-pop');
       void els.tabPill.offsetWidth;
       els.tabPill.classList.add('pill-pop');
@@ -5875,10 +5878,10 @@ document.querySelectorAll('[data-icon-switch]').forEach((sw) => {
   });
 });
 applyIconStyle();
-/* Liquid Glass風ピルのオンオフ */
+/* Liquid Glass風ピルのオンオフ (タブ切り替えの演出。スマホ・iPad向け) */
 function applyGlassPill() {
-  /* PCではガラス風エフェクトは使えない (スマホ・iPadのタブバー向けのため)。
-     設定自体は保存したまま、PC表示の間だけ無効にしてスイッチも押せなくする */
+  /* PCではタブ切り替えの演出は使えない (スマホ・iPadのタブバー向けのため)。
+     スイッチは無効にしてオフ表示にし、保存済みの設定自体は残す */
   const pc = isPcLayout();
   document.documentElement.classList.toggle('glass-pill', !pc && state.glassPill !== false);
   document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
@@ -5887,8 +5890,8 @@ function applyGlassPill() {
   });
   const glassNote = $('glassNote');
   if (glassNote) glassNote.textContent = pc
-    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。'
-    : 'オンのとき、タブの切り替えでiOSのLiquid Glassのタブバーを意識しつつマイクラ要素を融合したエフェクトを表示します。';
+    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。全体をガラス風にしたいときは、下の「Liquid Glass風表示（ベータ）」をオンにしてください。'
+    : 'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   sw.addEventListener('change', () => {
@@ -5899,6 +5902,29 @@ document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
 });
 applyGlassPill();
 window.addEventListener('resize', applyGlassPill);
+/* Liquid Glass風表示 (ベータ) のオンオフ: 全体へのガラス適用。
+   オフのときは従来の見た目のまま (タブ演出は上のスイッチの管轄)。
+   PCではタブバー (左ナビ) だけガラスなしで、他の要素に適用する (CSS側で is-not-pc のときだけタブバーに適用) */
+function applyLiquidGlass() {
+  const pc = isPcLayout();
+  document.documentElement.classList.toggle('liquid-glass', state.liquidGlass === true);
+  document.querySelectorAll('[data-liquid-glass-switch]').forEach((sw) => {
+    sw.checked = state.liquidGlass === true;
+  });
+  const note = $('liquidGlassNote');
+  if (note) note.textContent = pc
+    ? 'ベータ機能です。オンにすると、パネルやカード、ボタン、入力欄などが、iOSのLiquid Glassをマイクラ風にした半透明ガラス（背景が透けて、縁で光が屈折するようなハイライト付き）になります。PCではタブバー（左のメニュー）だけは通常の見た目のままです。オフのときは今までの見た目のままです。'
+    : 'ベータ機能です。オンにすると、パネルやカード、ボタン、入力欄など全体が、iOSのLiquid Glassをマイクラ風にした半透明ガラス（背景が透けて、縁で光が屈折するようなハイライト付き）になります。オフのときは今までの見た目のままです。';
+}
+document.querySelectorAll('[data-liquid-glass-switch]').forEach((sw) => {
+  sw.addEventListener('change', () => {
+    state.liquidGlass = sw.checked;
+    save();
+    applyLiquidGlass();
+  });
+});
+applyLiquidGlass();
+window.addEventListener('resize', applyLiquidGlass);
 /* 選択中タブの緑の線のオンオフ (アクセシビリティ) */
 function applyTabGreenLine() {
   document.documentElement.classList.toggle('green-line', state.tabGreenLine === true);
