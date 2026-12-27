@@ -5,7 +5,11 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.1 (build:2612272)';
+const VERSION_LABEL = 'v1.2 (build:2612277)';
+/* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
+function scrollBehavior() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
 
 /* iPad判定 (一括ダウンロード可否判定と同じ方式):
    iPadのSafariは Macintosh と名乗るがタッチポイントが複数ある。
@@ -259,7 +263,7 @@ function normalizeState(v) {
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
     name: typeof p.name === 'string' && p.name ? p.name : 'プリセット',
-    mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m))] : [],
+    mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m).map((m) => m.toLowerCase()))] : [],
     parentId: typeof p.parentId === 'string' ? p.parentId : null,
     memo: typeof p.memo === 'string' ? p.memo.slice(0, 1000) : '',
     notInstalled: (p.notInstalled && typeof p.notInstalled === 'object' && !Array.isArray(p.notInstalled)) ? p.notInstalled : {},
@@ -567,13 +571,13 @@ document.addEventListener('click', async (e) => {
     setTab('settings');
     requestAnimationFrame(() => {
       const target = $('importSection');
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     });
   } else if (action === 'search') {
     setTab('home');
     requestAnimationFrame(() => {
       const input = $('modSearchInput');
-      if (input) { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); input.focus(); }
+      if (input) { input.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }); input.focus(); }
     });
   }
 });
@@ -642,7 +646,11 @@ async function api(path, opts, retried) {
       // 一時的な混雑 (429/503) は少し待って1回だけ再試行する
       if (!retried && (res.status === 429 || res.status === 503)) {
         clearTimeout(timer);
-        await new Promise((r) => setTimeout(r, 900));
+        // Retry-Afterがあれば尊重し、無ければ少しばらして再試行する
+        // (並行チェック全員が同じ瞬間に再試行して混雑を長引かせないため)
+        const ra = Number(res.headers.get('Retry-After'));
+        const wait = Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 5000) : 900 + Math.random() * 600;
+        await new Promise((r) => setTimeout(r, wait));
         return api(path, opts, true);
       }
       throw new Error('Modrinth API ' + res.status + ': ' + path);
@@ -868,7 +876,7 @@ function supportStatusLabel(r) {
 /* 対応通知の接尾辞: 親バージョン対応とベータ版対応を区別する */
 function supportNotifySuffix(r) {
   if (isParentOnlyResult(r)) return '（親バージョン対応）';
-  return isBetaResult(r) ? '（ベータ版）' : '';
+  return isBetaResult(r) ? `（${versionTypeLabel(r.versionType)}）` : '';
 }
 function classify(slug, eff) {
   const r = resultFor(slug);
@@ -1328,7 +1336,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { dismissOverlay(); return; }
   if (e.key !== 'Tab') return;
   // Tabでオーバーレイの外（後ろの画面）へフォーカスが移らないようにする
-  const focusables = [...ov.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]')]
+  const focusables = [...ov.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary')]
     .filter((el) => el.offsetParent !== null);
   if (!focusables.length) return;
   const first = focusables[0];
@@ -1545,6 +1553,13 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v1.2', items: [
+    { build: 2612277, text: '動きと読み上げの配慮を加えました。端末の「動きを減らす」設定がオンのときは、画面内の滑らかなスクロールを即時移動にします。あわせて、MOD検索の候補が出たことがスクリーンリーダーにも伝わるようにしました' },
+    { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
+    { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
+    { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
+    { build: 2612273, text: '細かい不具合を直しました。チェック中に使用中のプリセットを削除できて選択が壊れる問題、MODのIDの大文字・小文字違いで同じMODが2件入る問題、派生元を変えたときに重複MODが残る問題を直しました。あわせて、設定のMOD一覧を閉じている間は中身にキーボードで触れないようにし、アップデート内容の画面で見出しとOKボタンが常に見えるようにし、PCのおすすめサブタブで文字が切れる問題も直しました' },
+  ] },
   { version: 'v1.1', released: '2026年12月27日', items: [
     { build: 26122611, text: '細かい表示を整えました。プリセット一覧で、別のプリセットでチェックした結果の件数が表示されているときはその旨が分かるようになり、並び替えボタンの説明文を実際のボタンに合わせました。あわせて、ホーム画面から起動したときの背景色をアプリの色に合わせました' },
     { build: 26122612, text: '横向きのおすすめサブタブがタブバーに重なって選択中ボタンがはみ出して見える問題を直しました' },
@@ -1813,6 +1828,7 @@ function openIconUpdateInfo() {
     <p class="note">新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。</p>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
+  ov.querySelector('.overlay-panel').classList.add('changelog-panel');
   const okBtn = ov.querySelector('#ovOk');
   okBtn.addEventListener('click', () => { markBuildSeen(); closeOverlay(); });
   okBtn.focus({ preventScroll: true });
@@ -2552,10 +2568,10 @@ function modSearchPanelHtml() {
     <p class="note">プリセットが未選択でも、MOD名・ModrinthのURL（またはURL末尾の英字ID「スラッグ」、例: sodium）から調べられます。上のMinecraftバージョンとローダー（Fabricなど、MODを動かす土台の種類）を変えると、結果もその場で再判定します。ここで変えた対象は選択中プリセットのチェック対象にもなります（対象を変えずに試すだけなら、MOD一覧の「別のバージョンで試しチェック」を使ってください）。</p>
     ${targetSelectsHtml('modSearch')}
     <form id="modSearchForm" class="mod-search-form">
-      <input id="modSearchInput" type="text" value="${esc(modSearch.query)}" placeholder="例: Sodium / sodium / https://modrinth.com/mod/sodium" autocomplete="off">
+      <input id="modSearchInput" type="text" aria-label="MOD名・ModrinthのURL・スラッグ" value="${esc(modSearch.query)}" placeholder="例: Sodium / sodium / https://modrinth.com/mod/sodium" autocomplete="off">
       <button type="submit" class="btn btn-green" ${modSearch.searching ? 'disabled' : ''}>${icon('search')}${modSearch.searching ? '検索中…' : '調べる'}</button>
     </form>
-    <div id="modSearchSuggest" class="search-results"></div>
+    <div id="modSearchSuggest" class="search-results" role="group" aria-label="検索候補" aria-live="polite"></div>
     ${modSearch.message ? `<p class="note mod-search-message">${esc(modSearch.message)}</p>` : ''}
     ${stale ? '<p class="note check-stale">対象が変わりました。再判定中です…</p>' : ''}
     ${results ? `<div class="grid mod-search-results">${results}</div>` : ''}
@@ -3109,7 +3125,7 @@ els.derivWarn.addEventListener('click', (e) => {
   setTab('list');
   renderSettings();
   const seg = $('segment');
-  seg.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  seg.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
   for (const el of [seg, els.grid]) {
     el.classList.remove('flash-highlight');
     void el.offsetWidth;
@@ -3214,7 +3230,7 @@ function syncMainAction(tab) {
 }
 els.mainAction.addEventListener('click', () => {
   if (state.tab === 'rec') toggleSubColumn(true);
-  else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); els.addInput.focus({ preventScroll: true }); }
+  else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }); els.addInput.focus({ preventScroll: true }); }
   else checkAll();
 });
 
@@ -3423,7 +3439,7 @@ els.bundleBtn.addEventListener('click', async () => {
       projectId: projects[slug] ? projects[slug].id : null,
       deps: Array.isArray(r.deps) ? r.deps : [],
       file: r.file,
-      note: (extraNote || '') + (r.parentOnly ? `（親バージョン ${r.parentVersion} 向け）` : (isBetaResult(r) ? '（ベータ版）' : '')),
+      note: (extraNote || '') + (r.parentOnly ? `（親バージョン ${r.parentVersion} 向け）` : (isBetaResult(r) ? `（${versionTypeLabel(r.versionType)}）` : '')),
     };
   };
   const targets = eff
@@ -3519,7 +3535,7 @@ els.bundleBtn.addEventListener('click', async () => {
   const readme = [
     'MineModWatch 一括ダウンロード',
     `プリセット: ${bundlePresetName}`,
-    `対象: Minecraft ${bundleVersion} / ${bundleLoader}`,
+    `対象: Minecraft ${bundleVersion} / ${loaderLabel(bundleLoader)}`,
     `作成日時: ${new Date().toLocaleString('ja-JP')}`,
     '',
     '含まれるMOD:',
@@ -3849,19 +3865,28 @@ function renderCalendar() {
   els.calPrev.disabled = y < minMonth.y || (y === minMonth.y && m <= minMonth.m);
   els.calNext.disabled = y > t.y || (y === t.y && m >= t.m);
 }
-els.calGrid.addEventListener('click', (e) => {
+els.calGrid.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-day]');
   if (!b || b.disabled) return;
+  const hadFocus = document.activeElement === b;
   pastSel = { y: pastMonth.y, m: pastMonth.m, d: Number(b.dataset.day) };
-  renderRec();
+  await renderRec();
+  // 再描画でボタンごと消えて操作位置が外れないよう、選んだ日へ戻す
+  if (hadFocus) {
+    const sel = els.calGrid.querySelector(`[data-day="${pastSel.d}"]`);
+    if (sel) sel.focus({ preventScroll: true });
+  }
 });
-els.calPrev.addEventListener('click', () => {
+els.calPrev.addEventListener('click', async () => {
   pastMonth = pastMonth.m === 1 ? { y: pastMonth.y - 1, m: 12 } : { y: pastMonth.y, m: pastMonth.m - 1 };
-  renderRec();
+  await renderRec();
+  // 境界で無効化されてフォーカスが落ちたら、反対側のボタンへ移す
+  if (els.calPrev.disabled && document.activeElement === document.body) els.calNext.focus({ preventScroll: true });
 });
-els.calNext.addEventListener('click', () => {
+els.calNext.addEventListener('click', async () => {
   pastMonth = pastMonth.m === 12 ? { y: pastMonth.y + 1, m: 1 } : { y: pastMonth.y, m: pastMonth.m + 1 };
-  renderRec();
+  await renderRec();
+  if (els.calNext.disabled && document.activeElement === document.body) els.calPrev.focus({ preventScroll: true });
 });
 
 /* おすすめ・あとで見る・過去 共通のカード操作 */
@@ -3882,6 +3907,14 @@ async function onRecCardClick(e) {
       renderHome();
       showModUpdateToast(['今後のおすすめに出さないようにしました（「あとで見る」画面の「興味なしにしたMOD」から戻せます）']);
     }
+    // 再描画でボタンごと消えて操作位置が外れないよう、同じカードか
+    // 次のカードのボタンへ戻す
+    const niGrid = state.recView === 'later' ? els.laterGrid
+      : state.recView === 'past' ? els.pastGrid : els.recGrid;
+    const niSame = niGrid.querySelector(`[data-not-interested="${CSS.escape(slug)}"]`)
+      || document.querySelector(`[data-not-interested="${CSS.escape(slug)}"]`);
+    const niNext = niSame || niGrid.querySelector('[data-not-interested]');
+    if (niNext) niNext.focus({ preventScroll: true });
     return;
   }
   const laterBtn = e.target.closest('[data-later]');
@@ -4170,6 +4203,10 @@ let manageOpenFor = null;
 function applyManageCollapse() {
   els.manageCollapse.classList.toggle('open', !!manageOpen);
   els.manageToggle.setAttribute('aria-expanded', String(!!manageOpen));
+  // 閉じている間は中身をキーボード・スクリーンリーダーからも触れないようにする
+  // (見た目だけ畳むと、見えない削除ボタンにフォーカスが入ってしまうため)
+  const body = els.manageCollapse.querySelector('.manage-collapse-body');
+  if (body) body.inert = !manageOpen;
 }
 els.manageToggle.addEventListener('click', () => {
   manageOpen = !manageOpen;
@@ -4415,6 +4452,7 @@ els.manageList.addEventListener('click', async (e) => {
 /* ================= プリセット管理 ================= */
 /* 同じ名前のプリセットがあると、選択や派生元の指定で見分けが付かなくなるため作らせない */
 function presetNameError(name, excludeId) {
+  if (name.length > 100) return 'プリセット名が長すぎます（100文字まで）。短くしてください。';
   return state.presets.some((x) => x.id !== excludeId && x.name === name)
     ? `「${name}」という名前のプリセットがすでにあります。別の名前を付けてください。`
     : null;
@@ -4458,6 +4496,7 @@ function createPresetFlow() {
     };
     const finish = (preset) => { closeOverlay(); resolve(preset); };
     const ov = openOverlay('<div id="wizardRoot"></div>', () => resolve(null));
+    ov.querySelector('.overlay-panel').setAttribute('aria-label', 'プリセットを追加');
     const root = ov.querySelector('#wizardRoot');
 
     function stepHead(title) {
@@ -4533,7 +4572,7 @@ function createPresetFlow() {
       const versionOptions = versions.includes(t.version) || !t.version ? versions : [t.version, ...versions];
       root.innerHTML = `${stepHead('チェックする対象を選ぶ')}
         <p class="note" style="font-size:13px;margin-bottom:12px">このプリセットのMODが対応しているか確認する対象です。遊ぶMinecraftのバージョンと、ローダー（Fabricなど、MODを動かす土台の種類）を、使っているものに合わせてください。あとから変更もできます。</p>
-        ${b ? `<p class="note check-stale" style="margin-bottom:12px">派生元「${esc(b.name)}」と対象を共有するため、ここでは変更できません（Minecraft ${esc(b.version || '…')} / ${esc(b.loader)}）。</p>` : ''}
+        ${b ? `<p class="note check-stale" style="margin-bottom:12px">派生元「${esc(b.name)}」と対象を共有するため、ここでは変更できません（Minecraft ${esc(b.version || '…')} / ${esc(loaderLabel(b.loader))}）。</p>` : ''}
         <label class="overlay-label" for="wzVersion">Minecraftバージョン</label>
         <select id="wzVersion" aria-label="Minecraftバージョン" ${b ? 'disabled' : ''}>${versionOptionsHtml(versionOptions, t.version)}</select>
         <label class="overlay-label" for="wzLoader">ローダー</label>
@@ -4581,10 +4620,10 @@ function createPresetFlow() {
     function hitBadge(hit) {
       const t = target();
       if (hit.error || !hit.result) return '<span class="badge unknown">' + icon('warn') + '確認できませんでした</span>';
-      if (!hit.result.supported) return '<span class="badge ng">' + icon('cross') + `${esc(t.version)} / ${esc(t.loader)} 未対応</span>`;
+      if (!hit.result.supported) return '<span class="badge ng">' + icon('cross') + `${esc(t.version)} / ${esc(loaderLabel(t.loader))} 未対応</span>`;
       return isBetaResult(hit.result)
-        ? '<span class="badge beta">' + icon('warn') + `${esc(t.version)} / ${esc(t.loader)} ${supportStatusLabel(hit.result)}</span>`
-        : '<span class="badge ok">' + icon('shield') + `${esc(t.version)} / ${esc(t.loader)} 対応済み</span>`;
+        ? '<span class="badge beta">' + icon('warn') + `${esc(t.version)} / ${esc(loaderLabel(t.loader))} ${supportStatusLabel(hit.result)}</span>`
+        : '<span class="badge ok">' + icon('shield') + `${esc(t.version)} / ${esc(loaderLabel(t.loader))} 対応済み</span>`;
     }
     function renderStep3() {
       const b = base();
@@ -4859,6 +4898,12 @@ async function changeBaseFlow(p) {
     return;
   }
   p.parentId = baseId;
+  // 新しい派生元から継承するMODと重なる自前MODは除く
+  // (残すと継承側に隠れて削除できず、エクスポート往復で構成が変わるため)
+  if (baseId) {
+    const inherited = new Set(effectiveMods(presetById(baseId)).map((e) => e.slug));
+    p.mods = p.mods.filter((slug) => !inherited.has(slug));
+  }
   // 対象は新しい派生元チェーンに連動させる (派生先の子孫も含む)
   const root = rootPreset(p);
   for (const member of [p, ...descendantsOf(p.id)]) {
@@ -4884,6 +4929,10 @@ async function materializeFlow(p) {
   save(); refreshPresetViews();
 }
 async function deletePresetFlow(p) {
+  if (checkingAll && state.activeId === p.id) {
+    showModUpdateToast(['チェック中は使用中のプリセットを削除できません。終わってからもう一度お試しください']);
+    return;
+  }
   const children = state.presets.filter((c) => c.parentId === p.id);
   // 付け替えで、このプリセットから引き継いでいたMODは派生先からも外れる。
   // 一段上の派生元や派生先自身にも入っている分は残るので、それを除いて数える
@@ -5043,8 +5092,22 @@ async function deflateBytes(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 async function inflateBytes(bytes) {
+  // 展開後サイズに上限を付ける (細工した共有リンクでタブを落とされないように)
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+  const reader = stream.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > 2 * 1024 * 1024) { await reader.cancel(); throw new Error('共有リンクのデータが大きすぎます。'); }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const c of chunks) { out.set(c, pos); pos += c.length; }
+  return out;
 }
 /* 共有リンク短縮用のMOD辞書: Modrinthの人気MOD上位1000件 (2026-12-24時点) + 追加分。
    辞書にあるMODは番号だけで表せるのでリンクが大幅に短くなる。
@@ -5290,6 +5353,7 @@ function parsePresetImportData(data) {
       throw new Error(`${i + 1}件目のプリセットの形式が違います。`);
     }
     const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `インポートしたプリセット${i + 1}`;
+    if (name.length > 100) throw new Error(`${i + 1}件目のプリセット名が長すぎます（100文字まで）。`);
     const base = typeof raw.base === 'string' && raw.base.trim() ? raw.base.trim() : null;
     const rawMods = Array.isArray(raw.mods) ? raw.mods : [];
     if (rawMods.length > 1000) throw new Error(`「${name}」のMODが多すぎます（上限1000件）。`);
@@ -5299,8 +5363,9 @@ function parsePresetImportData(data) {
       const slug = typeof m === 'string' ? m.trim()
         : (m && typeof m === 'object' && typeof m.slug === 'string' ? m.slug.trim() : '');
       if (!slug) continue; // 欠けは許容して飛ばす
-      if (!SLUG_RE.test(slug)) throw new Error(`「${name}」に正しくないMODのID（スラッグ）「${slug}」が含まれています。`);
-      if (!seen.has(slug)) { seen.add(slug); mods.push(slug); }
+      if (slug.length > 128 || !SLUG_RE.test(slug)) throw new Error(`「${name}」に正しくないMODのID（スラッグ）「${slug.slice(0, 40)}」が含まれています。`);
+      const lower = slug.toLowerCase();
+      if (!seen.has(lower)) { seen.add(lower); mods.push(lower); }
     }
     const version = typeof raw.version === 'string' ? raw.version.trim() : '';
     if (version && !/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(version)) {

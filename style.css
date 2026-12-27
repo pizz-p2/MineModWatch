@@ -279,7 +279,7 @@ main { padding: 16px 14px 20px; }
      幅はタブボタン実幅 (100% - 16px) に合わせ、左の隙間はホバー判定の橋渡しで埋める */
   .sub-panel, .sub-column {
     left: calc(100% + 6px); bottom: auto; top: 66px; /* おすすめタブ (2段目) の横 */
-    width: calc(100% - 16px); height: 172px;
+    width: 188px; height: 172px; /* 「今日のおすすめ」が切れない幅 */
     transform: translate3d(-10px, 0, 0) scale(0.97);
     transform-origin: 0% 50%;
   }
@@ -696,10 +696,10 @@ html.is-not-pc .pc-only { display: none !important; }
 .manage-caret { margin-left: auto; font-size: 11px; color: var(--muted); transition: transform 0.24s ease; }
 .manage-collapse.open .manage-caret { transform: rotate(180deg); }
 .manage-collapse-body {
-  display: grid; grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.28s;
 }
-.manage-collapse.open .manage-collapse-body { grid-template-rows: 1fr; }
+.manage-collapse.open .manage-collapse-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .manage-collapse-inner { overflow: hidden; min-height: 0; }
 .manage-collapse .manage-list { margin-top: 6px; }
 
@@ -2175,3 +2175,11 @@ html.light .mod-icon-wrap { background: #d2d3d4; border-color: #3a3b3c; }
 @media (max-width: 520px) { #presetImportText { font-size: 16px; } }
 .mod-icon-wrap img { border: none; box-shadow: none; }
 .overlay-btns.intro-btns > .btn:only-child { margin-left: 0; }
+/* 開発者情報のリンクボタンで最後の1文字だけ2行目に落ちないようにする */
+.dev-info-links a.btn { white-space: nowrap; }
+/* 説明文の行末で単語が割れにくいようにする (対応ブラウザのみ) */
+.note { text-wrap: pretty; }
+/* カレンダーの選べない日: 薄すぎて読めないため少し濃くする */
+.cal-day:disabled { opacity: 0.45; }
+/* 無効な入力欄・セレクトは押せそうに見えないように淡くする */
+input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: default; }

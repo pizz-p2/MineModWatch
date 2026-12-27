@@ -42,7 +42,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.1-2612272">
+<link rel="stylesheet" href="style.css?v=1.2-2612277">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -87,7 +87,7 @@ try {
       <p class="note rec-hint"><span class="ic ic-sm" aria-hidden="true">ℹ️</span>おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。</p>
       <div id="recToday">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✨</span><span id="recDateTitle">今日のおすすめ</span></h2>
-        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。気にならないMODはカードの「興味なし」で今後出さないようにできます。</p>
+        <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。気にならないMODはカードの「興味なし」で今後出さないようにできます。カードの対応表示は今選択中の対象基準なので、別のプリセットの対象で対応しているMODは「未対応」と表示されることがあります。</p>
         <div id="recGrid" class="grid"></div>
       </div>
       <div id="recLater" hidden>
@@ -149,7 +149,7 @@ try {
         <button type="button" class="seg-btn" data-seg="unsupported" aria-pressed="true"><span class="ic" aria-hidden="true">❌</span><span>未対応</span><span class="seg-count" id="segNgCount"></span></button>
       </div>
 
-      <p class="note">「備考あり」は、ベータ版のみ対応しているMODや、親バージョンには対応しているけれど今のバージョンでは未確認のMODです。使えることが多いですが、正式対応ではない点に注意してください。</p>
+      <p class="note">「備考あり」は、ベータ版・アルファ版のみ対応しているMODや、親バージョンには対応しているけれど今のバージョンでは未確認のMODです。使えることが多いですが、正式対応ではない点に注意してください（アルファ版は特に不安定なことがあります）。</p>
       <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">⚔️</span>MOD一覧</h2>
       <div class="list-tools">
         <input id="listSearch" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="一覧内を検索（例: Sodium）" aria-label="MOD一覧内を検索" autocomplete="off">
@@ -192,11 +192,11 @@ try {
     <section id="view-settings" class="view" hidden>
       <section class="panel">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🛠️</span>チェック設定</h2>
-        <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
+        <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります（派生関係にあるプリセットにも同じ対象が反映されます。プリセットが無いときは、個別検索やおすすめの判定に使われます）。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
           <div class="control">
             <label for="gameVersion"><span class="ic ic-sm" aria-hidden="true">🏷️</span>Minecraftバージョン</label>
-            <input id="versionFilter" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="バージョンを絞り込み（例: 1.21）" aria-label="Minecraftバージョンの選択肢を絞り込む" autocomplete="off">
+            <input id="versionFilter" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="絞り込み（例: 1.21）" aria-label="Minecraftバージョンの選択肢を絞り込む" autocomplete="off">
             <select id="gameVersion"><option value="" disabled selected>読み込み中…</option></select>
           </div>
           <div class="control">
@@ -239,7 +239,7 @@ try {
           <button type="submit" class="btn"><span class="ic" aria-hidden="true">➕</span>追加</button>
         </form>
         <p class="note">MOD名の一部を入力すると候補が出るので、押して追加できます。ModrinthのページURLや、URL末尾の英字ID（スラッグ、例: sodium）でも追加できます。追加先は選択中のプリセットです。</p>
-        <div id="searchResults" class="search-results"></div>
+        <div id="searchResults" class="search-results" role="group" aria-label="検索候補" aria-live="polite"></div>
         <p id="message" class="message" aria-live="polite"></p>
         <div class="manage-collapse" id="manageCollapse">
           <button type="button" id="manageToggle" class="manage-toggle" aria-expanded="true">
@@ -256,7 +256,7 @@ try {
         </div>
 
         <h3 class="section-subtitle" id="importSection"><span class="ic" aria-hidden="true">📁</span> modsフォルダから取り込む</h3>
-        <p class="note" id="importNote">.jar ファイル（または mods フォルダ）を選ぶと、ファイルの指紋のような値（ハッシュ）で Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。フォルダごとの取り込みはパソコンのみです。</p>
+        <p class="note" id="importNote">.jarファイル（またはmodsフォルダ）を選ぶと、ファイルの指紋のような値（ハッシュ）でModrinthと照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。フォルダごとの取り込みはパソコンのみです。</p>
         <div class="import-btns">
           <label class="btn"><span class="ic" aria-hidden="true">📁</span>ファイルを選ぶ<input id="importFiles" type="file" accept=".jar" multiple class="visually-hidden-file" aria-label=".jarファイルを選ぶ"></label>
           <label class="btn pc-only"><span class="ic" aria-hidden="true">📁</span>フォルダを選ぶ<input id="importFolder" type="file" webkitdirectory class="visually-hidden-file" aria-label="modsフォルダを選ぶ"></label>
@@ -324,7 +324,7 @@ try {
           <span class="setting-label"><span class="ic" aria-hidden="true">⛏️</span>ドット絵アイコン表示（ベータ）</span>
           <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示（ベータ）">
         </label>
-        <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です</p>
+        <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です。</p>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
           <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
@@ -334,12 +334,12 @@ try {
           <span class="setting-label"><span class="ic" aria-hidden="true">🟩</span>選択中タブの緑の線</span>
           <input type="checkbox" class="pixel-switch" data-green-line-switch aria-label="選択中タブの緑の線">
         </label>
-        <p class="note">オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします</p>
+        <p class="note">オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします。</p>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">⭐</span>おすすめサブタブを横向きに表示</span>
           <input type="checkbox" class="pixel-switch" data-sub-horizontal-switch aria-label="おすすめサブタブを横向きに表示">
         </label>
-        <p class="note">オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます</p>
+        <p class="note">オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます。</p>
       </section>
 
       <section class="panel">
@@ -356,7 +356,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.1 (build:2612272)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.2 (build:2612277)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -364,7 +364,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.1-2612272"></script>
+<script src="app.js?v=1.2-2612277"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
