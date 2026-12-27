@@ -2322,14 +2322,28 @@ html.light .tabs, html.light .sub-panel { background: var(--float-bg); }
 html.light .overlay-panel, html.light .intro-panel { background: var(--float-dialog); }
 html.light .pop-menu, html.light .preset-menu, html.light .theme-menu { background: var(--float-panel); }
 
-/* 設定タブの整理: 目次と小グループ */
-.settings-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+/* 設定タブ: 一覧 → 詳細の階層型 (iOSの「設定」アプリ風。見た目はOre UIの四角さ維持) */
 .settings-panel { scroll-margin-top: 76px; }
+.settings-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.settings-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 14px 14px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--text); background: var(--panel);
+  border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+  box-shadow: 0 4px 0 var(--border-dark);
+}
+.settings-row:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border-dark); }
+.settings-row-icon { font-size: 22px; width: 28px; text-align: center; }
+.settings-row-name { font-weight: bold; font-size: 15px; }
+.settings-row-summary {
+  margin-left: auto; color: var(--muted); font-size: 13px;
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.settings-row-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex: none; }
+.settings-back { margin-bottom: 12px; }
 .settings-subgroup { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 4px 12px 10px; }
 .settings-subgroup .note:last-child { margin-bottom: 0; }
 
 .settings-category { font-size: 18px; margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--ore-border, var(--border-mid)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .settings-category:first-of-type { margin-top: 4px; }
 .settings-category-desc { font-size: 12px; font-weight: normal; color: var(--muted); }
-#view-settings .settings-panel { margin-left: 10px; }
-@media (max-width: 520px) { #view-settings .settings-panel { margin-left: 6px; } }

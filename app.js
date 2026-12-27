@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122723)';
+const VERSION_LABEL = 'v1.2 (build:26122724)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -574,6 +574,7 @@ document.addEventListener('click', async (e) => {
   else if (action === 'select') await selectPresetFlow();
   else if (action === 'import') {
     setTab('settings');
+    openSettingsPage('settingsMod', { noFocus: true });
     requestAnimationFrame(() => {
       const target = $('importSection');
       if (target) target.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
@@ -1569,7 +1570,8 @@ const CHANGELOG = [
     { build: 26122720, text: 'タブバーやダイアログなどの半透明＋ぼかしの効きを全体的に弱めて、透け具合を控えめにしました' },
     { build: 26122721, text: '一部環境で紹介画面の「はじめる」ボタンが右寄せになってしまう問題を直しました' },
     { build: 26122722, text: '全てのオーバーレイを上揃えで表示するようにしました' },
-    { build: 26122723, text: '設定タブを整理しました。上に目次を付け、「よく使う設定」「見た目とお知らせ」「その他」の階層に分けて、表示設定も「基本の見た目」「タブまわり」「透け具合」に分けて、探しやすくしました' },
+    { build: 26122723, text: '設定タブを整理しました。「よく使う設定」「見た目とお知らせ」「その他」の階層に分けて、表示設定も「基本の見た目」「タブまわり」「透け具合」に分けて、探しやすくしました' },
+    { build: 26122724, text: '設定タブを、スマホの「設定」アプリのような階層型にしました。最初にカテゴリ一覧が出て、押すとその設定画面に進み、「‹ 設定」で一覧に戻れます。一覧には現在の値（対象バージョンやテーマなど）も表示されます' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -1963,7 +1965,7 @@ function setTab(tab) {
   if (tab === 'home') renderHome();
   if (tab === 'rec') renderRec();
   if (tab === 'list') renderList();
-  if (tab === 'settings') renderSettings();
+  if (tab === 'settings') { resetSettingsPage(); renderSettings(); }
 }
 /* PC左タブ列でのピルY位置は上の3タブ (ホーム/おすすめ/MOD一覧) のみ。
    設定は一番下に分離し、ピルを滑らせずフェードで選択表示する */
@@ -3245,7 +3247,7 @@ function syncMainAction(tab) {
 }
 els.mainAction.addEventListener('click', () => {
   if (state.tab === 'rec') toggleSubColumn(true);
-  else if (state.tab === 'settings') { els.addInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }); els.addInput.focus({ preventScroll: true }); }
+  else if (state.tab === 'settings') { openSettingsPage('settingsMod', { noFocus: true, keepScroll: true }); els.addInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' }); els.addInput.focus({ preventScroll: true }); }
   else checkAll();
 });
 
@@ -4358,7 +4360,72 @@ function renderBackupNote() {
         : 'プリセットのバックアップをまだ取っていないようです。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「全プリセットをエクスポート」で保存しておくのがおすすめです。');
   }
 }
+/* 設定タブ: iOSの「設定」アプリ風の階層型。一覧 (settingsHome) から
+   カテゴリを選ぶと詳細画面 (各 settings-panel) に進み、「‹ 設定」で戻る */
+const SETTINGS_PAGES = ['settingsCheck', 'settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsDev'];
+let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
+let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
+function applySettingsPage() {
+  const home = $('settingsHome');
+  if (home) home.hidden = !!settingsPage;
+  for (const id of SETTINGS_PAGES) {
+    const panel = $(id);
+    if (panel) panel.hidden = settingsPage !== id;
+  }
+}
+function openSettingsPage(id, opts) {
+  if (!SETTINGS_PAGES.includes(id)) return;
+  if (!settingsPage) settingsHomeScroll = window.scrollY || 0;
+  settingsPage = id;
+  applySettingsPage();
+  updateSettingsSummaries();
+  if (!(opts && opts.keepScroll)) {
+    const mainEl = $('mainContent');
+    if (mainEl) mainEl.scrollTop = 0;
+    window.scrollTo(0, 0);
+  }
+  if (!(opts && opts.noFocus)) {
+    const back = document.querySelector('#' + id + ' [data-settings-back]');
+    if (back) back.focus({ preventScroll: true });
+  }
+}
+function closeSettingsPage() {
+  const prev = settingsPage;
+  settingsPage = null;
+  applySettingsPage();
+  updateSettingsSummaries();
+  window.scrollTo(0, settingsHomeScroll);
+  if (prev) {
+    const row = document.querySelector('[data-settings-open="' + prev + '"]');
+    if (row) row.focus({ preventScroll: true });
+  }
+}
+/* 設定タブを開き直したら一覧から表示する */
+function resetSettingsPage() {
+  settingsPage = null;
+  settingsHomeScroll = 0;
+  applySettingsPage();
+  updateSettingsSummaries();
+}
+/* 一覧行の右側に出す現在の値の要約 */
+function updateSettingsSummaries() {
+  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  set('settingsSummaryCheck', (state.version || 'バージョン未選択') + ' / ' + loaderLabel(state.loader));
+  const preset = activePreset();
+  set('settingsSummaryPreset', preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'));
+  set('settingsSummaryMod', preset ? effectiveMods(preset).length + ' MOD' : 'プリセット未選択');
+  set('settingsSummaryDisplay', { light: 'ライト', dark: 'ダーク', system: 'デバイスに合わせる' }[state.theme] || 'デバイスに合わせる');
+  set('settingsSummaryNotify', state.notify && state.notify.enabled ? 'オン' : 'オフ');
+  set('settingsSummaryDev', 'ぴっつ (pizz-p2)');
+}
+document.querySelectorAll('[data-settings-open]').forEach((btn) => {
+  btn.addEventListener('click', () => openSettingsPage(btn.dataset.settingsOpen));
+});
+document.querySelectorAll('[data-settings-back]').forEach((btn) => {
+  btn.addEventListener('click', closeSettingsPage);
+});
 function renderSettings() {
+  updateSettingsSummaries();
   renderBackupNote();
   renderNotifySettings();
   const preset = activePreset();
@@ -4536,6 +4603,7 @@ function createPresetFlow() {
       if (jsonLink) jsonLink.addEventListener('click', () => {
         finish(null);
         setTab('settings');
+        openSettingsPage('settingsPreset', { noFocus: true });
         const body = $('presetIoBody');
         const toggle = $('presetIoToggle');
         if (body && body.hidden && toggle) toggle.click();
@@ -5093,13 +5161,6 @@ function exportAllPresetsFlow() {
   downloadPresetJson(state.presets, `minemodwatch-presets-${exportStamp()}.json`);
   setPresetIoMessage(`全 ${state.presets.length} プリセットをエクスポートしました。`);
 }
-/* 設定タブの目次: 押した項目までスクロールする (URLハッシュは共有リンク用なので使わない) */
-document.querySelectorAll('[data-settings-jump]').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const target = $(btn.dataset.settingsJump);
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-});
 /* JSONの書き出し・取り込みはボタンで開閉 (普段は畳んでおく) */
 const presetIoToggle = $('presetIoToggle');
 const presetIoBody = $('presetIoBody');
