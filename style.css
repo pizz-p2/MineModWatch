@@ -2321,3 +2321,15 @@ html.light .topbar { background: var(--float-topbar); }
 html.light .tabs, html.light .sub-panel { background: var(--float-bg); }
 html.light .overlay-panel, html.light .intro-panel { background: var(--float-dialog); }
 html.light .pop-menu, html.light .preset-menu, html.light .theme-menu { background: var(--float-panel); }
+
+/* 設定タブの整理: 目次と小グループ */
+.settings-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.settings-panel { scroll-margin-top: 76px; }
+.settings-subgroup { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 4px 12px 10px; }
+.settings-subgroup .note:last-child { margin-bottom: 0; }
+
+.settings-category { font-size: 18px; margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--ore-border, var(--border-mid)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.settings-category:first-of-type { margin-top: 4px; }
+.settings-category-desc { font-size: 12px; font-weight: normal; color: var(--muted); }
+#view-settings .settings-panel { margin-left: 10px; }
+@media (max-width: 520px) { #view-settings .settings-panel { margin-left: 6px; } }

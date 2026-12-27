@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122722)';
+const VERSION_LABEL = 'v1.2 (build:26122723)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1569,6 +1569,7 @@ const CHANGELOG = [
     { build: 26122720, text: 'タブバーやダイアログなどの半透明＋ぼかしの効きを全体的に弱めて、透け具合を控えめにしました' },
     { build: 26122721, text: '一部環境で紹介画面の「はじめる」ボタンが右寄せになってしまう問題を直しました' },
     { build: 26122722, text: '全てのオーバーレイを上揃えで表示するようにしました' },
+    { build: 26122723, text: '設定タブを整理しました。上に目次を付け、「よく使う設定」「見た目とお知らせ」「その他」の階層に分けて、表示設定も「基本の見た目」「タブまわり」「透け具合」に分けて、探しやすくしました' },
     { build: 2612276, text: 'キーボード操作と安定性を整えました。過去のおすすめのカレンダーや「興味なし」ボタンをキーボードで操作したときに操作位置が画面先頭へ戻ってしまう問題を直しました。あわせて、Modrinthが混雑しているときの再試行のタイミングを少しばらし、極端に長いプリセット名やMODのIDを取り込めないようにしました' },
     { build: 2612275, text: '見た目の細部を直しました。開発者情報のリンクボタンで最後の1文字だけ次の行に落ちる問題、バージョン絞り込み欄の案内が切れる問題、カレンダーで選べない日の数字が薄すぎる問題、使えない入力欄が押せそうに見える問題を直しました' },
     { build: 2612274, text: '表記と説明を整えました。アルファ版のみ対応のMODを通知やZIPの説明で「ベータ版」と表示していたのを直し、ローダーの名前が小文字で出る場所（プリセット追加・ZIPの説明）を他と揃えました。あわせて、「備考あり」の説明にアルファ版を加え、おすすめカードの対応表示が今の対象基準であることと、チェック設定が派生プリセットにも反映されることを説明に書き加えました' },
@@ -5092,6 +5093,13 @@ function exportAllPresetsFlow() {
   downloadPresetJson(state.presets, `minemodwatch-presets-${exportStamp()}.json`);
   setPresetIoMessage(`全 ${state.presets.length} プリセットをエクスポートしました。`);
 }
+/* 設定タブの目次: 押した項目までスクロールする (URLハッシュは共有リンク用なので使わない) */
+document.querySelectorAll('[data-settings-jump]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const target = $(btn.dataset.settingsJump);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
 /* JSONの書き出し・取り込みはボタンで開閉 (普段は畳んでおく) */
 const presetIoToggle = $('presetIoToggle');
 const presetIoBody = $('presetIoBody');

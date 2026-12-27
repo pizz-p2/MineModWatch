@@ -49,7 +49,7 @@ try {
   if (!floatBlurOn) document.documentElement.classList.add('no-float-blur');
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.2-26122722">
+<link rel="stylesheet" href="style.css?v=1.2-26122723">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -197,7 +197,16 @@ try {
 
     <!-- 設定 -->
     <section id="view-settings" class="view" hidden>
-      <section class="panel">
+      <nav class="settings-nav" aria-label="設定の目次">
+        <button type="button" class="btn btn-small" data-settings-jump="settingsCheck">チェック設定</button>
+        <button type="button" class="btn btn-small" data-settings-jump="settingsPreset">プリセット管理</button>
+        <button type="button" class="btn btn-small" data-settings-jump="settingsMod">MODの追加・管理</button>
+        <button type="button" class="btn btn-small" data-settings-jump="settingsDisplay">表示設定</button>
+        <button type="button" class="btn btn-small" data-settings-jump="settingsNotify">アプリ内通知</button>
+        <button type="button" class="btn btn-small" data-settings-jump="settingsDev">開発者情報</button>
+      </nav>
+      <h2 class="settings-category">よく使う設定<span class="settings-category-desc">対象の選択、プリセット、MODの追加・管理</span></h2>
+      <section class="panel settings-panel" id="settingsCheck">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🛠️</span>チェック設定</h2>
         <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります（派生関係にあるプリセットにも同じ対象が反映されます。プリセットが無いときは、個別検索やおすすめの判定に使われます）。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
@@ -219,7 +228,7 @@ try {
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel settings-panel" id="settingsPreset">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
         <p class="note" id="presetManageNote">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
         <div id="backupNote" class="note" hidden></div>
@@ -248,8 +257,9 @@ try {
         </div>
       </section>
 
-      <section class="panel">
+      <section class="panel settings-panel" id="settingsMod">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔨</span>MODの追加・管理</h2>
+        <h3 class="section-subtitle">MODを追加</h3>
         <form id="addForm" class="add-form">
           <input id="addInput" type="text" enterkeyhint="search" autocapitalize="off" spellcheck="false" aria-label="追加するMODのスラッグ、または検索する名前" placeholder="MOD名で検索（例: Sodium）" autocomplete="off">
           <button type="submit" class="btn"><span class="ic" aria-hidden="true">➕</span>追加</button>
@@ -280,35 +290,10 @@ try {
         <div id="importReview"></div>
       </section>
 
-      <section class="panel">
-        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
-        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）や、派生先プリセットだけに入っているMODも対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
-        <label class="setting-row notify-setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
-          <input type="checkbox" id="notifyEnabled" class="notify-toggle pixel-switch" checked aria-label="MOD更新の通知">
-        </label>
-        <label class="setting-row notify-setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／備考あり、備考あり → 対応済み）</span>
-          <input type="checkbox" id="notifySupported" class="notify-toggle pixel-switch" checked aria-label="対応したときに通知する">
-        </label>
-        <label class="setting-row notify-setting-row">
-          <span class="setting-label"><span class="ic" aria-hidden="true">🔄</span>新しいバージョンが出たとき</span>
-          <input type="checkbox" id="notifyUpdated" class="notify-toggle pixel-switch" checked aria-label="新しいバージョンが出たときに通知する">
-        </label>
-        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット・派生先・前提MOD）</h3>
-        <div class="preset-io-btns">
-          <button type="button" id="notifyAllOn" class="btn btn-small"><span class="ic" aria-hidden="true">✅</span>全部ON</button>
-          <button type="button" id="notifyAllOff" class="btn btn-small"><span class="ic" aria-hidden="true">❌</span>全部OFF</button>
-        </div>
-        <div id="notifyModList" class="manage-list"></div>
-        <div class="preset-io-btns">
-          <button type="button" id="notifyHistoryBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>お知らせ履歴を見る</button>
-        </div>
-        <p class="note">チェック時にお知らせした内容は「お知らせ履歴」に残るので、見逃してもあとから見返せます。</p>
-      </section>
-
-      <section class="panel">
+      <h2 class="settings-category">見た目とお知らせ<span class="settings-category-desc">表示のしかたと、MOD更新のお知らせ</span></h2>
+      <section class="panel settings-panel" id="settingsDisplay">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🗂️</span>表示設定</h2>
+        <h3 class="section-subtitle">基本の見た目</h3>
         <div class="setting-row">
           <span class="setting-label" id="themeLabel"><span class="ic" id="themeLabelIcon" aria-hidden="true">🌙</span>テーマ</span>
           <div class="theme-dropdown" id="themeDropdown">
@@ -341,6 +326,7 @@ try {
           <input type="checkbox" class="pixel-switch" data-icon-switch aria-label="ドット絵アイコン表示（ベータ）">
         </label>
         <p class="note">ドット絵はAIで絵文字をもとに一気に生成したもので表示が崩れている場合があります。今後調整予定です。</p>
+        <h3 class="section-subtitle">タブまわり</h3>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">💎</span>タブ切り替えのガラス風エフェクト</span>
           <input type="checkbox" class="pixel-switch" data-glass-switch aria-label="タブ切り替えのガラス風エフェクト">
@@ -356,6 +342,8 @@ try {
           <input type="checkbox" class="pixel-switch" data-sub-horizontal-switch aria-label="おすすめサブタブを横向きに表示">
         </label>
         <p class="note">オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます。</p>
+        <h3 class="section-subtitle">透け具合（半透明＋ぼかし）</h3>
+        <div class="settings-subgroup">
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">🪟</span>半透明＋ぼかしを端末の設定に連動</span>
           <input type="checkbox" class="pixel-switch" data-float-sync-switch aria-label="半透明＋ぼかしを端末の設定に連動">
@@ -366,9 +354,39 @@ try {
           <input type="checkbox" class="pixel-switch" data-float-blur-switch aria-label="半透明＋ぼかし">
         </label>
         <p class="note" id="floatBlurNote">オンにすると、タブバーやダイアログなどの背景がうっすら透けてぼけます。オフにすると透けず、今までの見た目になります。</p>
+        </div>
       </section>
 
-      <section class="panel">
+      <section class="panel settings-panel" id="settingsNotify">
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔔</span>アプリ内通知</h2>
+        <p class="note">チェックしたときに前回の結果と比べて、MODの更新をお知らせします。プリセットの前提MOD（Fabric APIなど）や、派生先プリセットだけに入っているMODも対象です。全体・種類・MODごとにON／OFFできます（同じMODは他のプリセットでも共通です）。スマホへのプッシュ通知ではなく、アプリを開いてチェックしたときに表示されます。</p>
+        <h3 class="section-subtitle">通知の種類</h3>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🔔</span>MOD更新の通知</span>
+          <input type="checkbox" id="notifyEnabled" class="notify-toggle pixel-switch" checked aria-label="MOD更新の通知">
+        </label>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🎉</span>対応したとき（未対応 → 対応／備考あり、備考あり → 対応済み）</span>
+          <input type="checkbox" id="notifySupported" class="notify-toggle pixel-switch" checked aria-label="対応したときに通知する">
+        </label>
+        <label class="setting-row notify-setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🔄</span>新しいバージョンが出たとき</span>
+          <input type="checkbox" id="notifyUpdated" class="notify-toggle pixel-switch" checked aria-label="新しいバージョンが出たときに通知する">
+        </label>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span> MODごとに決める（現在のプリセット・派生先・前提MOD）</h3>
+        <div class="preset-io-btns">
+          <button type="button" id="notifyAllOn" class="btn btn-small"><span class="ic" aria-hidden="true">✅</span>全部ON</button>
+          <button type="button" id="notifyAllOff" class="btn btn-small"><span class="ic" aria-hidden="true">❌</span>全部OFF</button>
+        </div>
+        <div id="notifyModList" class="manage-list"></div>
+        <div class="preset-io-btns">
+          <button type="button" id="notifyHistoryBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>お知らせ履歴を見る</button>
+        </div>
+        <p class="note">チェック時にお知らせした内容は「お知らせ履歴」に残るので、見逃してもあとから見返せます。</p>
+      </section>
+
+      <h2 class="settings-category">その他<span class="settings-category-desc">開発者情報と、紹介・変更履歴</span></h2>
+      <section class="panel settings-panel" id="settingsDev">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔧</span>開発者情報</h2>
         <p class="dev-info-row"><span class="dev-info-label">開発者</span>ぴっつ (pizz-p2)</p>
         <p class="dev-info-bio">ゲームしてる人。ブロスタとかマイクラやってる人です</p>
@@ -382,7 +400,7 @@ try {
         </div>
       </section>
 
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.2 (build:26122722)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.2 (build:26122723)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
     </section>
   </main>
@@ -390,7 +408,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.2-26122722"></script>
+<script src="app.js?v=1.2-26122723"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
