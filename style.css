@@ -2174,7 +2174,8 @@ html.light .mod-icon-wrap { background: #d2d3d4; border-color: #3a3b3c; }
 #presetImportText { width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; }
 @media (max-width: 520px) { #presetImportText { font-size: 16px; } }
 .mod-icon-wrap img { border: none; box-shadow: none; }
-.overlay-btns.intro-btns > .btn:only-child { margin-left: 0; }
+.overlay-btns.intro-btns { justify-content: center; }
+.overlay-btns.intro-btns > .btn:only-child { margin-left: auto; margin-right: auto; }
 /* 開発者情報のリンクボタンで最後の1文字だけ2行目に落ちないようにする */
 .dev-info-links a.btn { white-space: nowrap; }
 /* 説明文の行末で単語が割れにくいようにする (対応ブラウザのみ) */
