@@ -279,7 +279,7 @@ main { padding: 16px 14px 20px; }
      幅はタブボタン実幅 (100% - 16px) に合わせ、左の隙間はホバー判定の橋渡しで埋める */
   .sub-panel, .sub-column {
     left: calc(100% + 6px); bottom: auto; top: 66px; /* おすすめタブ (2段目) の横 */
-    width: calc(100% - 16px); height: 172px;
+    width: 188px; height: 172px; /* 「今日のおすすめ」が切れない幅 */
     transform: translate3d(-10px, 0, 0) scale(0.97);
     transform-origin: 0% 50%;
   }
@@ -547,10 +547,10 @@ html.is-not-pc .pc-only { display: none !important; }
 .overlay {
   position: fixed; inset: 0; z-index: 80;
   background: rgba(0,0,0,0.62);
-  /* 全オーバーレイ共通で中央寄せ（下余白を多めにして少し上寄り） */
-  display: flex; align-items: center; justify-content: center;
+  /* 全オーバーレイ共通で上揃え */
+  display: flex; align-items: flex-start; justify-content: center;
   padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px))
-           calc(16px + 4vh + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+           calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   animation: fadeIn 0.16s ease both;
 }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -696,10 +696,10 @@ html.is-not-pc .pc-only { display: none !important; }
 .manage-caret { margin-left: auto; font-size: 11px; color: var(--muted); transition: transform 0.24s ease; }
 .manage-collapse.open .manage-caret { transform: rotate(180deg); }
 .manage-collapse-body {
-  display: grid; grid-template-rows: 0fr;
-  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 0.28s;
 }
-.manage-collapse.open .manage-collapse-body { grid-template-rows: 1fr; }
+.manage-collapse.open .manage-collapse-body { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
 .manage-collapse-inner { overflow: hidden; min-height: 0; }
 .manage-collapse .manage-list { margin-top: 6px; }
 
@@ -1428,7 +1428,7 @@ html.is-ipad .main-action {
 html.is-ipad .main-action .ic { font-size: 20px; }
 
 /* マイクラの板ガラス風: ドラッグ中だけピルが浮き上がって、ほぼ透明で白い縁取りと斜めの筋が入った板ガラスになる */
-html.glass-pill .tab-pill.is-dragging .pill-stone {
+html.glass-pill.is-not-pc .tab-pill.is-dragging .pill-stone {
   transform: scale(1.1) translateY(-1px);
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' preserveAspectRatio='none' shape-rendering='crispEdges'%3E%3Crect width='24' height='16' fill='%23bee1eb' fill-opacity='0.14'/%3E%3Crect x='0.5' y='0.5' width='23' height='15' fill='none' stroke='%23ebf8fc' stroke-opacity='0.95'/%3E%3Crect x='2' y='2' width='20' height='12' fill='none' stroke='%23afd7e4' stroke-opacity='0.45'/%3E%3Cg fill='%23ffffff'%3E%3Crect x='3' y='6' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='4' y='5' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='4' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='6' y='3' width='1' height='1' fill-opacity='0.75'/%3E%3Crect x='5' y='7' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='6' y='6' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='7' y='5' width='1' height='1' fill-opacity='0.45'/%3E%3Crect x='16' y='12' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='17' y='11' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='10' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='19' y='9' width='1' height='1' fill-opacity='0.55'/%3E%3Crect x='18' y='13' width='1' height='1' fill-opacity='0.35'/%3E%3Crect x='19' y='12' width='1' height='1' fill-opacity='0.35'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
   image-rendering: pixelated;
@@ -1439,7 +1439,7 @@ html.glass-pill .tab-pill.is-dragging .pill-stone {
 }
 
 /* タップ切り替え: 移動の真ん中あたりで一番浮き上がる */
-html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+html.glass-pill.is-not-pc .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes pillPop {
   0%, 100% { transform: scale(1) translateY(0); border-radius: 0; }
   45% {
@@ -1454,8 +1454,8 @@ html.glass-pill .tab-pill.pill-pop .pill-stone { animation: pillPop 0.5s cubic-b
 }
 
 /* ガラス風オン時はピルの滑りも少しバネっぽく滑らかに */
-html.glass-pill .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
-html.glass-pill .tab-pill.is-dragging { transition: opacity 0.25s ease; }
+html.glass-pill.is-not-pc .tab-pill { transition: transform 0.38s cubic-bezier(0.22, 1.15, 0.36, 1), opacity 0.25s ease; }
+html.glass-pill.is-not-pc .tab-pill.is-dragging { transition: opacity 0.25s ease; }
 
 /* ---------- Ore UI風 (Minecraft Bedrock Edition) ----------
    フラットなダークパネル＋下辺に厚い影面のあるベベルボタン。
@@ -2174,4 +2174,176 @@ html.light .mod-icon-wrap { background: #d2d3d4; border-color: #3a3b3c; }
 #presetImportText { width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit; font-size: 13px; line-height: 1.5; padding: 8px 10px; }
 @media (max-width: 520px) { #presetImportText { font-size: 16px; } }
 .mod-icon-wrap img { border: none; box-shadow: none; }
-.overlay-btns.intro-btns > .btn:only-child { margin-left: 0; }
+.overlay-btns.intro-btns { justify-content: center; }
+.overlay-btns.intro-btns > .btn:only-child { margin-left: auto; margin-right: auto; }
+/* 開発者情報のリンクボタンで最後の1文字だけ2行目に落ちないようにする */
+.dev-info-links a.btn { white-space: nowrap; }
+/* 説明文の行末で単語が割れにくいようにする (対応ブラウザのみ) */
+.note { text-wrap: pretty; }
+/* カレンダーの選べない日: 薄すぎて読めないため少し濃くする */
+.cal-day:disabled { opacity: 0.45; }
+/* 無効な入力欄・セレクトは押せそうに見えないように淡くする */
+input:disabled, select:disabled, textarea:disabled { opacity: 0.55; cursor: default; }
+
+
+/* プリセットの書き出し・取り込み (JSON) をひとまとめの枠に */
+.preset-io-block { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 12px; margin-top: 14px; }
+.preset-io-block .section-subtitle { margin-top: 0; }
+
+/* トーストは幅を確保して、文の途中で細かく改行しないようにする */
+.supported-toast { width: min(520px, calc(100vw - 24px)); }
+.supported-toast-text { word-break: normal; overflow-wrap: break-word; line-break: strict; }
+
+.preset-io-block .manage-toggle { width: 100%; }
+#presetIoBody { margin-top: 10px; }
+
+.wizard-json-link { text-align: right; margin: 8px 0 0; }
+.text-link { background: none; border: none; padding: 2px; font: inherit; font-size: 12px; color: var(--green-hi, #7ac74f); text-decoration: underline; cursor: pointer; }
+
+/* 浮いている要素に控えめな半透明＋ぼかし (build:26122717)。
+   β機能ではなくデフォルトの見た目として常時適用する。
+   対象はタブバー・上部バー・ダイアログ・メニュー・トースト等
+   「浮いている要素」だけに絞り、パネルやカード等の常時表示要素は
+   現状維持にする (ぼかしは描画コストが高いため)。
+   下地は文字が読める濃さを保ち、背景がほんのり透けてぼける程度 (build:26122720で透け・ぼかしとも弱めた)。
+   Ore UIの厚い下影・四角い角はそのまま */
+:root {
+  --float-bg: rgba(38, 39, 40, 0.91);        /* タブバー・サブタブ (#262728) */
+  --float-panel: rgba(49, 50, 51, 0.94);     /* メニュー・バナー (Oreパネル) */
+  --float-dialog: rgba(49, 50, 51, 0.96);    /* ダイアログは読みやすさ優先で濃いめ */
+  --float-green: rgba(60, 133, 39, 0.96);    /* 右下ボタン・トースト */
+  --float-green-hover: rgba(71, 143, 49, 0.98);
+  --float-topbar: rgba(38, 39, 40, 0.93);
+}
+html.light {
+  --float-bg: rgba(185, 186, 188, 0.91);
+  --float-panel: rgba(227, 228, 229, 0.94);
+  --float-dialog: rgba(227, 228, 229, 0.97);
+  --float-topbar: rgba(122, 82, 48, 0.94);   /* 土色ヘッダー */
+}
+/* ぼかし未対応環境では、透けすぎて読みにくくならないよう濃くする */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --float-bg: rgba(38, 39, 40, 0.96);
+    --float-panel: rgba(49, 50, 51, 0.97);
+    --float-dialog: rgba(49, 50, 51, 0.98);
+    --float-green: rgba(60, 133, 39, 0.97);
+    --float-topbar: rgba(38, 39, 40, 0.97);
+  }
+  html.light {
+    --float-bg: rgba(185, 186, 188, 0.96);
+    --float-panel: rgba(227, 228, 229, 0.97);
+    --float-dialog: rgba(227, 228, 229, 0.98);
+    --float-topbar: rgba(122, 82, 48, 0.97);
+  }
+}
+/* 上部バー・タブバー・サブタブ */
+.topbar {
+  background: var(--float-topbar);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
+}
+.tabs, .sub-panel {
+  background: var(--float-bg);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
+}
+/* ダイアログ: 背後の暗幕も少しぼかして、パネル自体は濃いめの半透明に */
+.overlay {
+  background: rgba(0, 0, 0, 0.62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+html.light .overlay { background: rgba(32, 48, 32, 0.52); }
+.overlay-panel, .intro-panel {
+  background: var(--float-dialog);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+/* 変更履歴の固定見出し・ボタン列はパネル色に合わせて透けを揃える
+   (本文が透けて重ならないよう、ぼかしで下を隠す) */
+.changelog-panel h3, .changelog-panel .overlay-btns {
+  background: var(--float-dialog);
+  -webkit-backdrop-filter: blur(6px) saturate(1.05);
+  backdrop-filter: blur(6px) saturate(1.05);
+}
+/* ポップメニュー・プリセット/テーマメニュー */
+.pop-menu, .preset-menu, .theme-menu {
+  background: var(--float-panel);
+  -webkit-backdrop-filter: blur(6px) saturate(1.07);
+  backdrop-filter: blur(6px) saturate(1.07);
+}
+/* トースト・更新バナー・オフライン表示 */
+.supported-toast {
+  background: var(--float-green);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
+}
+.update-banner, .offline-indicator {
+  background: var(--float-panel);
+  -webkit-backdrop-filter: blur(5px) saturate(1.07);
+  backdrop-filter: blur(5px) saturate(1.07);
+}
+html.light .update-banner, html.light .offline-indicator { background: var(--float-panel); }
+/* 右下メインアクション・フローティングチェック (緑ボタン) */
+.main-action, .float-check {
+  background: var(--float-green);
+  -webkit-backdrop-filter: blur(4px) saturate(1.07);
+  backdrop-filter: blur(4px) saturate(1.07);
+}
+.main-action:hover, .float-check:hover { background: var(--float-green-hover); }
+/* 透けない状態 (html.no-float-blur) では、不透明＋ぼかしなしに戻す。
+   このクラスは表示設定の「半透明＋ぼかしを端末の設定に連動」と
+   手動スイッチ「半透明＋ぼかし」からJSで付け外しする (build:26122719)。
+   連動オンのときは端末の「視差効果を減らす」(prefers-reduced-motion) /
+   「透明度を減らす」(prefers-reduced-transparency) を見て判定する */
+html.no-float-blur .topbar, html.no-float-blur .tabs, html.no-float-blur .sub-panel,
+html.no-float-blur .overlay, html.no-float-blur .overlay-panel, html.no-float-blur .intro-panel,
+html.no-float-blur .changelog-panel h3, html.no-float-blur .changelog-panel .overlay-btns,
+html.no-float-blur .pop-menu, html.no-float-blur .preset-menu, html.no-float-blur .theme-menu,
+html.no-float-blur .supported-toast, html.no-float-blur .update-banner, html.no-float-blur .offline-indicator,
+html.no-float-blur .main-action, html.no-float-blur .float-check {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.no-float-blur {
+  --float-bg: #262728; --float-panel: #313233; --float-dialog: #313233;
+  --float-green: #3c8527; --float-green-hover: #478f31; --float-topbar: #262728;
+}
+html.light.no-float-blur {
+  --float-bg: #b9babc; --float-panel: #e3e4e5; --float-dialog: #e3e4e5;
+  --float-topbar: #7a5230;
+}
+html.no-float-blur .overlay { background: rgba(0, 0, 0, 0.72); }
+html.light.no-float-blur .overlay { background: rgba(32, 48, 32, 0.62); }
+/* ライトテーマの個別指定 (html.light .tabs 等) に負けないよう明示する */
+html.light .topbar { background: var(--float-topbar); }
+html.light .tabs, html.light .sub-panel { background: var(--float-bg); }
+html.light .overlay-panel, html.light .intro-panel { background: var(--float-dialog); }
+html.light .pop-menu, html.light .preset-menu, html.light .theme-menu { background: var(--float-panel); }
+
+/* 設定タブ: 一覧 → 詳細の階層型 (iOSの「設定」アプリ風。見た目はOre UIの四角さ維持) */
+.settings-panel { scroll-margin-top: 76px; }
+.settings-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 6px; }
+.settings-row {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 14px 14px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--text); background: var(--panel);
+  border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+  box-shadow: 0 4px 0 var(--border-dark);
+}
+.settings-row:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--border-dark); }
+.settings-row-icon { font-size: 22px; width: 28px; text-align: center; }
+.settings-row-name { font-weight: bold; font-size: 15px; }
+.settings-row-summary {
+  margin-left: auto; color: var(--muted); font-size: 13px;
+  max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.settings-row-chevron { color: var(--muted); font-size: 20px; line-height: 1; flex: none; }
+.settings-back { margin-bottom: 12px; }
+.settings-subgroup { border: 2px solid var(--border-mid); background: var(--panel-dark); padding: 4px 12px 10px; }
+.settings-subgroup .note:last-child { margin-bottom: 0; }
+
+.settings-category { font-size: 18px; margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--ore-border, var(--border-mid)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.settings-category:first-of-type { margin-top: 4px; }
+.settings-category-desc { font-size: 12px; font-weight: normal; color: var(--muted); }
