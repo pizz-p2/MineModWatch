@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26122812)';
+const VERSION_LABEL = 'v2.0 (build:26122813)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1638,6 +1638,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26122813, text: 'テーマの背景の市松模様をなくし、色だけが変わるようにしました' },
     { build: 26122812, text: '古い端末でも使いやすいよう軽くしました。表示設定の「軽量モード」で自動・オン・オフを選べます' },
     { build: 26122811, text: 'ドット絵アイコン表示（ベータ）を終了し、アイコンは絵文字表示のみになりました' },
     { build: 26122810, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },

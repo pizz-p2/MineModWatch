@@ -2361,14 +2361,8 @@ html.is-ipad .offline-indicator { background: var(--float-panel); }
 .all-check-lines .note { margin: 4px 0; }
 
 /* ===== v2.0 大型更新: ブロック質感・XPバー・テーマ ===== */
-/* 背景: CSSグラデーションだけで作るブロック風の質感 (画像素材は使わない) */
-body {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%);
-  background-size: auto, auto, 64px 64px;
-}
+/* 背景は色だけ (模様なし)。テーマ切替で変わるのは色だけに見えるようにする */
+body { background-image: none; }
 .panel, .card, .overlay-panel {
   background-image: linear-gradient(180deg, rgba(255,255,255,0.045), transparent 42%, rgba(0,0,0,0.10));
 }
@@ -2422,8 +2416,8 @@ body {
      そのため「対応済み」バッジやチェックボタンもその色になる。
      緑の意味を保ちたい場合は各テーマの --green 系と
      --ore-green 系の行だけ消せばよい。
-   - 背景は画像なし: repeating-linear-gradient の格子＋市松＋
-     バイオーム色の斑点＋縦グラデーションでブロック質感を出す。
+   - 背景は模様なし: バイオーム色の縦グラデーションだけ。
+     テーマ切替で変わるのは色だけに見えるようにする。
    - 文字色は全テーマ明色。--text / --muted とパネル・背景の
      コントラスト比は生成時に検証済み (本文 4.5:1 以上を目安)。
    ============================================================ */
@@ -2470,12 +2464,7 @@ html[data-biome="plains"]:not(.light) {
 html[data-biome="plains"]:not(.light) body {
   background-color: #1e2b1c;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(139,240,94,0.10) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #2a3d24 0%, #1e2b1c 45%, #141f13 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2521,12 +2510,7 @@ html[data-biome="desert"]:not(.light) {
 html[data-biome="desert"]:not(.light) body {
   background-color: #2e2417;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(240,192,74,0.10) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #453620 0%, #2e2417 45%, #20180f 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2572,12 +2556,7 @@ html[data-biome="ocean"]:not(.light) {
 html[data-biome="ocean"]:not(.light) body {
   background-color: #0f2733;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(79,216,232,0.10) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #1a4154 0%, #0f2733 45%, #0a1c26 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2623,12 +2602,7 @@ html[data-biome="nether"]:not(.light) {
 html[data-biome="nether"]:not(.light) body {
   background-color: #2a1210;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(255,150,60,0.12) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #452119 0%, #2a1210 45%, #1c0b09 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2674,12 +2648,7 @@ html[data-biome="end"]:not(.light) {
 html[data-biome="end"]:not(.light) body {
   background-color: #191423;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(216,180,254,0.10) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #2f2647 0%, #191423 45%, #110d1a 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2725,12 +2694,7 @@ html[data-biome="snow"]:not(.light) {
 html[data-biome="snow"]:not(.light) body {
   background-color: #1b2733;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(200,235,255,0.12) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #2d4156 0%, #1b2733 45%, #121c26 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2776,12 +2740,7 @@ html[data-biome="cherry"]:not(.light) {
 html[data-biome="cherry"]:not(.light) body {
   background-color: #2c1e28;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(255,183,213,0.12) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #472f3f 0%, #2c1e28 45%, #20151d 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2827,12 +2786,7 @@ html[data-biome="mushroom"]:not(.light) {
 html[data-biome="mushroom"]:not(.light) body {
   background-color: #2b2229;
   background-image:
-    radial-gradient(circle at 10px 10px, rgba(255,157,138,0.10) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg, #463842 0%, #2b2229 45%, #1f181e 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
@@ -2883,15 +2837,10 @@ html[data-biome="custom"]:not(.light) {
 html[data-biome="custom"]:not(.light) body {
   background-color: var(--custom-bg, #1a1a1a);
   background-image:
-    radial-gradient(circle at 10px 10px, color-mix(in srgb, var(--custom-accent, #3c8527) 26%, transparent) 0 3px, transparent 4px),
-    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
-    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
-    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
     linear-gradient(180deg,
       color-mix(in srgb, var(--custom-bg, #1a1a1a) 86%, #fff) 0%,
       var(--custom-bg, #1a1a1a) 45%,
       color-mix(in srgb, var(--custom-bg, #1a1a1a) 72%, #000) 100%);
-  background-size: 64px 64px, auto, auto, 64px 64px, auto;
   background-attachment: fixed;
 }
 
