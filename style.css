@@ -2365,3 +2365,51 @@ html.is-ipad .offline-indicator { background: var(--float-panel); }
 .dep-graph-list { max-height: 50vh; overflow: auto; }
 .compare-selects { margin-bottom: 8px; }
 .all-check-lines .note { margin: 4px 0; }
+
+/* ===== v2.0 大型更新: ブロック質感・XPバー・テーマ ===== */
+/* 背景: CSSグラデーションだけで作るブロック風の質感 (画像素材は使わない) */
+body {
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%);
+  background-size: auto, auto, 64px 64px;
+}
+.panel, .card, .overlay-panel {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.045), transparent 42%, rgba(0,0,0,0.10));
+}
+.btn { image-rendering: pixelated; }
+.btn:active { transform: translateY(2px); }
+/* 経験値バー風プログレスを全体に (既存xpbar強化 + 汎用) */
+.xpbar { height: 12px; border-radius: 0; }
+.xpbar-fill {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.35) 0 2px, transparent 2px 18px),
+    linear-gradient(180deg, #c8ffa3 0%, var(--xp) 45%, #3f8f1f 100%);
+}
+.mmw-xp { position: relative; height: 12px; background: var(--ore-input, #222); border: 2px solid var(--ore-border, #444); overflow: hidden; }
+.mmw-xp-fill {
+  position: absolute; inset: 0; transform-origin: 0 50%;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.35) 0 2px, transparent 2px 18px),
+    linear-gradient(180deg, #c8ffa3 0%, var(--xp) 45%, #3f8f1f 100%);
+  transition: transform 0.5s ease;
+}
+@media (prefers-reduced-motion: reduce) { .mmw-xp-fill { transition: none; } .btn:active { transform: none; } }
+/* バイオーム風テーマ (子テーマCSSが来るまでの基本セット) */
+html[data-biome="desert"] { --bg:#2b2113; --bg-deep:#1d160b; --panel:#3d2f1a; --panel-dark:#332712; --green:#b5892e; --green-hi:#d9ae4a; --green-dark:#8a661d; --xp:#e8c85a; }
+html[data-biome="ocean"] { --bg:#0d2233; --bg-deep:#081826; --panel:#14334a; --panel-dark:#102a3e; --green:#1f7a8c; --green-hi:#35a3ba; --green-dark:#155e6d; --xp:#4fd8e8; }
+html[data-biome="nether"] { --bg:#2b0f0d; --bg-deep:#1c0908; --panel:#3d1713; --panel-dark:#33120f; --green:#a83c1e; --green-hi:#cf5a33; --green-dark:#7e2b14; --xp:#ffb347; }
+html[data-biome="end"] { --bg:#1d1a2e; --bg-deep:#131022; --panel:#2a2544; --panel-dark:#221d38; --green:#7a5fb0; --green-hi:#9d80cc; --green-dark:#5b4387; --xp:#d8b4fe; }
+html[data-biome="snow"] { --bg:#232b33; --bg-deep:#171e24; --panel:#303b45; --panel-dark:#28323b; --green:#4a7a8c; --green-hi:#6ba3b8; --green-dark:#355c6b; --xp:#a8e6ff; }
+html[data-biome="cherry"] { --bg:#2e1f26; --bg-deep:#20161b; --panel:#402c35; --panel-dark:#36242c; --green:#b05a7a; --green-hi:#cf7d9c; --green-dark:#8a415e; --xp:#ffb7d5; }
+html[data-biome="mushroom"] { --bg:#2a1f1f; --bg-deep:#1d1515; --panel:#3a2b2b; --panel-dark:#312424; --green:#a8443c; --green-hi:#c45f55; --green-dark:#7e312b; --xp:#ff9d8a; }
+html[data-biome="custom"] { --bg: var(--custom-bg, #1a1a1a); --panel: var(--custom-panel, #262626); --green: var(--custom-accent, #3c8527); --xp: var(--custom-accent, #7ee95a); }
+.theme-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.theme-swatch { min-width: 76px; padding: 8px; border: 2px solid var(--border-mid); background: var(--panel-dark); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
+.theme-swatch[aria-pressed="true"] { outline: 2px solid var(--xp); outline-offset: 1px; }
+.color-pickers { display: flex; flex-wrap: wrap; gap: 14px; margin: 8px 0; }
+.color-pickers label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.color-pickers input[type="color"] { width: 44px; height: 32px; padding: 0; border: 2px solid var(--border-mid); background: none; cursor: pointer; }
+.stats-chart { width: 100%; height: auto; display: block; }
+.stats-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 6px 0; }

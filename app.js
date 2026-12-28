@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612286)';
+const VERSION_LABEL = 'v2.0 (build:2612287)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -259,6 +259,12 @@ function defaultState() {
     bundleOnlyNotInstalled: false, // 一括ダウンロードを「未導入」だけにする
     allCheck: null, // 全プリセット一括チェックの前回結果 {checkedAt, presets, lines, errors}
     allCheckSnapshot: {}, // 一括チェックの前回分類 (対象|slug -> {cls, version})
+    lang: 'auto', // 表示言語 'auto' (端末に合わせる) | 'ja' | 'en'
+    seEnabled: false, // ボタン音 (既定オフ)
+    biomeTheme: 'default', // バイオーム風テーマ
+    customColors: { accent: '#3c8527', bg: '#1a1a1a', panel: '#262626' }, // カスタムテーマの色
+    checkHistory: [], // 統計用チェック履歴 [{at, presetName, target, counts, mods:{slug:cls}}] 新しい順・上限100
+    serverPack: null, // サーバー用MODリスト {name, version, loader, mods, checkedAt, results}
   };
 }
 /* 旧バージョンの保存データや欠けたフィールドでも初期化が落ちないよう正規化する */
@@ -382,6 +388,16 @@ function normalizeState(v) {
   }
   s.allCheckSnapshot = (s.allCheckSnapshot && typeof s.allCheckSnapshot === 'object' && !Array.isArray(s.allCheckSnapshot))
     ? s.allCheckSnapshot : {};
+  if (!['auto', 'ja', 'en'].includes(s.lang)) s.lang = 'auto';
+  s.seEnabled = s.seEnabled === true;
+  if (typeof s.biomeTheme !== 'string' || !s.biomeTheme) s.biomeTheme = 'default';
+  const cc = (s.customColors && typeof s.customColors === 'object') ? s.customColors : {};
+  const hex = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : d;
+  s.customColors = { accent: hex(cc.accent, '#3c8527'), bg: hex(cc.bg, '#1a1a1a'), panel: hex(cc.panel, '#262626') };
+  s.checkHistory = Array.isArray(s.checkHistory)
+    ? s.checkHistory.filter((h) => h && typeof h.at === 'number' && h.mods && typeof h.mods === 'object').slice(0, 100)
+    : [];
+  s.serverPack = (s.serverPack && typeof s.serverPack === 'object' && Array.isArray(s.serverPack.mods)) ? s.serverPack : null;
   return s;
 }
 let corruptStateRecovered = false;
@@ -1209,6 +1225,7 @@ async function checkAll() {
     checkedAt: successCount ? Date.now() : (prevResults.checkedAt || Date.now()),
     bySlug: nextBySlug,
   };
+  if (typeof recordCheckHistory === 'function') recordCheckHistory(startPresetId, target, nextBySlug);
   // チェック後は未対応を先に見せる。ただし未対応が0件のときに空の一覧を
   // 見せないよう、その場合は中身のあるカテゴリへ切り替える。
   // チェック中にプリセットや対象を切り替えていたら、表示中のセグメントは動かさない
@@ -1622,6 +1639,12 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612287, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
+    { build: 2612287, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
+    { build: 2612287, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
+    { build: 2612287, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
+    { build: 2612287, text: 'チェック履歴から、対応が進んだMODやずっと未対応のMODを見られる統計画面が付きました' },
+    { build: 2612287, text: '表示言語を英語に切り替えられるようになりました（表示設定）' },
     { build: 2612286, text: '全プリセットをまとめてチェックできるようになりました。対応が増えたMODや更新されたMODをまとめてお知らせします' },
     { build: 2612286, text: '前提MODの関係を一覧で見られるようになりました。足りない前提もその場で追加できます' },
     { build: 2612286, text: '新しいMinecraftへ移れるかを確認する「バージョン移行アシスト」が付きました' },
@@ -7005,3 +7028,167 @@ init().catch((err) => {
   try { setTab(state.tab || 'home'); } catch { /* ignore */ }
   try { renderList(); } catch { /* ignore */ }
 });
+
+/* ================= v2.0 大型更新 ================= */
+/* --- テーマ (バイオーム風・カスタム) / 効果音 / 言語 --- */
+const BIOME_THEMES = [
+  ['default', 'いつもの'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
+  ['end', 'ジ・エンド'], ['snow', '雪原'], ['cherry', '桜'], ['mushroom', 'キノコ島'],
+  ['custom', 'カスタム'],
+];
+function applyBiomeTheme() {
+  const root = document.documentElement;
+  if (!state.biomeTheme || state.biomeTheme === 'default') root.removeAttribute('data-biome');
+  else root.setAttribute('data-biome', state.biomeTheme);
+  const cc = state.customColors || {};
+  if (cc.accent) root.style.setProperty('--custom-accent', cc.accent);
+  if (cc.bg) root.style.setProperty('--custom-bg', cc.bg);
+  if (cc.panel) root.style.setProperty('--custom-panel', cc.panel);
+  document.querySelectorAll('[data-biome-choice]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.biomeChoice === state.biomeTheme));
+  });
+}
+let mmwAudioCtx = null;
+function playClickSe() {
+  if (!state.seEnabled) return;
+  try {
+    mmwAudioCtx = mmwAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (mmwAudioCtx.state === 'suspended') mmwAudioCtx.resume();
+    const t = mmwAudioCtx.currentTime;
+    const osc = mmwAudioCtx.createOscillator();
+    const gain = mmwAudioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(660, t);
+    osc.frequency.exponentialRampToValueAtTime(440, t + 0.05);
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    osc.connect(gain).connect(mmwAudioCtx.destination);
+    osc.start(t); osc.stop(t + 0.08);
+  } catch { /* 音が出せない環境では黙って無視 */ }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('button, .btn, .tab-btn, .settings-row')) playClickSe();
+}, true);
+/* 言語: 辞書 (I18N_EN) による文言置換。原文は保持して日本語に戻せる */
+const i18nOriginalText = new WeakMap();
+const i18nOriginalAttr = new WeakMap();
+function currentLang() {
+  if (state.lang === 'ja' || state.lang === 'en') return state.lang;
+  return /^ja/i.test(navigator.language || 'ja') ? 'ja' : 'en';
+}
+function translateString(s) {
+  if (typeof I18N_EN === 'undefined') return s;
+  if (I18N_EN[s]) return I18N_EN[s];
+  let out = s;
+  for (const key of i18nKeysSorted()) {
+    if (key.length >= 2 && out.includes(key)) out = out.split(key).join(I18N_EN[key]);
+  }
+  return out;
+}
+let i18nKeysCache = null;
+function i18nKeysSorted() {
+  if (!i18nKeysCache) {
+    i18nKeysCache = (typeof I18N_EN === 'undefined' ? [] : Object.keys(I18N_EN))
+      .sort((a, b) => b.length - a.length);
+  }
+  return i18nKeysCache;
+}
+function applyLanguage() {
+  const en = currentLang() === 'en';
+  document.documentElement.lang = en ? 'en' : 'ja';
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => (n.parentElement && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName))
+      ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    if (!i18nOriginalText.has(n)) i18nOriginalText.set(n, n.nodeValue);
+    const orig = i18nOriginalText.get(n);
+    const trimmed = orig.trim();
+    if (!trimmed) continue;
+    n.nodeValue = en ? orig.replace(trimmed, translateString(trimmed)) : orig;
+  }
+  document.querySelectorAll('[placeholder], [aria-label], [title]').forEach((el) => {
+    for (const attr of ['placeholder', 'aria-label', 'title']) {
+      const v = el.getAttribute(attr);
+      if (!v) continue;
+      let store = i18nOriginalAttr.get(el);
+      if (!store) { store = {}; i18nOriginalAttr.set(el, store); }
+      if (!(attr in store)) store[attr] = v;
+      el.setAttribute(attr, en ? translateString(store[attr]) : store[attr]);
+    }
+  });
+}
+/* 動的に描画された文言にも言語を当てる (描画関数のあとに軽く再適用) */
+let i18nApplying = false;
+const i18nObserver = new MutationObserver(() => {
+  if (i18nApplying || currentLang() !== 'en') return;
+  i18nApplying = true;
+  try { applyLanguage(); } finally { i18nApplying = false; }
+});
+function setupDisplayExtras() {
+  const panel = document.getElementById('settingsDisplay');
+  if (!panel || document.getElementById('displayExtras')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'displayExtras';
+  wrap.innerHTML = `
+    <h3 class="section-subtitle">言語・テーマ・音</h3>
+    <div class="setting-row">
+      <span class="setting-label">表示言語 / Language</span>
+      <select id="langSelect" aria-label="表示言語">
+        <option value="auto">端末に合わせる / Auto</option>
+        <option value="ja">日本語</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <p class="note">英語表示では画面の文言を英語に切り替えます（変更履歴などの長文は日本語のままの場合があります）。</p>
+    <div class="setting-row"><span class="setting-label">バイオーム風テーマ</span></div>
+    <div class="theme-swatches" id="biomeSwatches">
+      ${BIOME_THEMES.map(([id, label]) => `<button type="button" class="theme-swatch" data-biome-choice="${id}" aria-pressed="false">${label}</button>`).join('')}
+    </div>
+    <p class="note">テーマは色の雰囲気を変えます。「カスタム」を選ぶと、下の色で自分好みにできます。</p>
+    <div class="color-pickers">
+      <label>アクセント<input type="color" id="customAccent" value="${esc(state.customColors.accent)}"></label>
+      <label>背景<input type="color" id="customBg" value="${esc(state.customColors.bg)}"></label>
+      <label>パネル<input type="color" id="customPanel" value="${esc(state.customColors.panel)}"></label>
+    </div>
+    <label class="setting-row">
+      <span class="setting-label">ボタン音</span>
+      <input type="checkbox" class="pixel-switch" id="seSwitch" aria-label="ボタン音">
+    </label>
+    <p class="note">オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。</p>`;
+  panel.appendChild(wrap);
+  const langSelect = wrap.querySelector('#langSelect');
+  langSelect.value = state.lang || 'auto';
+  langSelect.addEventListener('change', () => {
+    state.lang = langSelect.value; save(); applyLanguage();
+  });
+  wrap.querySelectorAll('[data-biome-choice]').forEach((b) => {
+    b.addEventListener('click', () => {
+      state.biomeTheme = b.dataset.biomeChoice; save(); applyBiomeTheme();
+    });
+  });
+  const bindColor = (id, key) => {
+    const input = wrap.querySelector(id);
+    input.addEventListener('input', () => {
+      state.customColors[key] = input.value;
+      if (state.biomeTheme !== 'custom') state.biomeTheme = 'custom';
+      save(); applyBiomeTheme();
+    });
+  };
+  bindColor('#customAccent', 'accent');
+  bindColor('#customBg', 'bg');
+  bindColor('#customPanel', 'panel');
+  const seSwitch = wrap.querySelector('#seSwitch');
+  seSwitch.checked = !!state.seEnabled;
+  seSwitch.addEventListener('change', () => {
+    state.seEnabled = seSwitch.checked; save();
+    if (state.seEnabled) playClickSe();
+  });
+  applyBiomeTheme();
+}
+setupDisplayExtras();
+applyBiomeTheme();
+if (currentLang() === 'en') applyLanguage();
+i18nObserver.observe(document.body, { childList: true, subtree: true });
