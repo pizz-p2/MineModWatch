@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612289)';
+const VERSION_LABEL = 'v2.0 (build:26122810)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1639,12 +1639,12 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
-    { build: 2612289, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
-    { build: 2612289, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
-    { build: 2612289, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
-    { build: 2612289, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
-    { build: 2612289, text: 'チェック履歴から、対応が進んだMODやずっと未対応のMODを見られる統計画面が付きました' },
-    { build: 2612289, text: '表示言語を英語に切り替えられるようになりました（表示設定）' },
+    { build: 26122810, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
+    { build: 26122810, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
+    { build: 26122810, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
+    { build: 26122810, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
+    { build: 26122810, text: 'チェック履歴から、対応が進んだMODやずっと未対応のMODを見られる統計画面が付きました' },
+    { build: 26122810, text: '表示言語を英語に切り替えられるようになりました（表示設定）' },
     { build: 2612286, text: '全プリセットをまとめてチェックできるようになりました。対応が増えたMODや更新されたMODをまとめてお知らせします' },
     { build: 2612286, text: '前提MODの関係を一覧で見られるようになりました。足りない前提もその場で追加できます' },
     { build: 2612286, text: '新しいMinecraftへ移れるかを確認する「バージョン移行アシスト」が付きました' },
@@ -8493,6 +8493,7 @@ function setupPackSections() {
       + '<div id="statsBody"></div>';
     const devPanel = document.getElementById('settingsDev');
     devPanel.parentElement.appendChild(panel);
+    if (typeof SETTINGS_PAGES !== 'undefined' && !SETTINGS_PAGES.includes('settingsStats')) SETTINGS_PAGES.push('settingsStats');
     row.addEventListener('click', () => {
       if (typeof SETTINGS_PAGES !== 'undefined' && !SETTINGS_PAGES.includes('settingsStats')) SETTINGS_PAGES.push('settingsStats');
       openSettingsPage('settingsStats');
