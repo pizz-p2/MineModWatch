@@ -40,12 +40,8 @@ h1, h2, h3, .section-title, .summary-count, .cal-title {
   letter-spacing: 0.07em;
 }
 
-/* ドット絵アイコン */
+/* アイコン (絵文字) */
 .ic { font-size: 16px; line-height: 1; flex: none; display: inline-flex; align-items: center; justify-content: center; vertical-align: -2px; }
-.ic svg { width: 1em; height: 1em; display: block; image-rendering: pixelated; }
-.brand-icon svg { width: 30px; height: 30px; display: block; image-rendering: pixelated; }
-.intro-icon svg { width: 56px; height: 56px; display: block; margin: 0 auto; image-rendering: pixelated; }
-.search-hit-icon svg { width: 1em; height: 1em; display: block; }
 
 /* ---------- ヘッダー ---------- */
 .topbar {
@@ -1382,26 +1378,24 @@ html.is-ipad .supported-toast { bottom: calc(var(--tab-h) + 30px + env(safe-area
 .notify-toggle:disabled { opacity: 0.45; cursor: default; }
 .notify-toggle:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
 
-.icon-style-toggle { display: flex; gap: 8px; }
-.icon-style-toggle .btn.active { background: #5d9c34; color: #fff; }
-/* ドット絵アイコンのスイッチ (オフ=絵文字・既定 / オン=ドット絵) */
-.pixel-switch {
+/* トグルスイッチ */
+.toggle-switch {
   appearance: none; -webkit-appearance: none;
   flex: none; width: 54px; height: 30px; margin: 0; cursor: pointer; position: relative;
   background: var(--slot);
   border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
   -webkit-tap-highlight-color: transparent;
 }
-.pixel-switch::after {
+.toggle-switch::after {
   content: ''; position: absolute; top: 2px; left: 2px; width: 22px; height: 22px;
   background: #8a8a8a;
   border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
   box-sizing: border-box;
   transition: left 0.18s ease, background-color 0.18s ease;
 }
-.pixel-switch:checked { background: var(--green-dark); }
-.pixel-switch:checked::after { left: 26px; background: #d8d8d8; }
-.pixel-switch:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
+.toggle-switch:checked { background: var(--green-dark); }
+.toggle-switch:checked::after { left: 26px; background: #d8d8d8; }
+.toggle-switch:focus-visible { outline: 2px solid var(--xp); outline-offset: 2px; }
 
 /* MMC寄せUI: スマホ・iPadはタブバー左寄せ＋右下メインアクション (ホームは残す) */
 .main-action { display: none; }
@@ -1578,17 +1572,17 @@ select:focus, input[type="text"]:focus, textarea:focus {
 .tab-btn.active { color: #fff; }
 
 /* スイッチ・チェック */
-.pixel-switch {
+.toggle-switch {
   background: var(--ore-btn);
   border: 2px solid var(--ore-border);
   box-shadow: inset 0 -4px 0 var(--ore-btn-edge);
 }
-.pixel-switch::after {
+.toggle-switch::after {
   background: #e6e6e6;
   border: 2px solid var(--ore-border);
   box-shadow: inset 0 -3px 0 #b8b8b8;
 }
-.pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+.toggle-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
 .notify-toggle {
   background: var(--ore-input);
   border: 2px solid #5a5b5c;
@@ -1666,8 +1660,8 @@ html.light.green-line .pill-stone, html.light.green-line .tabs .tab-btn[data-tab
 }
 html.light .tab-btn { color: #3a3b3c; }
 html.light .tab-btn.active { color: #1e1e1f; }
-html.light .pixel-switch { background: #c8c9ca; border-color: #3a3b3c; box-shadow: inset 0 -4px 0 #9a9b9c; }
-html.light .pixel-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+html.light .toggle-switch { background: #c8c9ca; border-color: #3a3b3c; box-shadow: inset 0 -4px 0 #9a9b9c; }
+html.light .toggle-switch:checked { background: var(--ore-green); box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
 .overlay-label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
 
 /* 夜間チェック修正: ライトテーマで暗背景に暗文字にならないようにする
@@ -2041,11 +2035,11 @@ html.light .message { color: #5f3f00; }
   position: sticky; bottom: -18px; z-index: 2;
   background: var(--panel); margin: 14px -18px -18px; padding: 10px 18px 18px;
 }
-/* 通知のON/OFFも表示設定と同じトグルスイッチに統一 (pixel-switch併用) */
-.notify-toggle.pixel-switch { background: var(--ore-btn); border-color: var(--ore-border); }
-.notify-toggle.pixel-switch:checked { background: var(--ore-green); }
-.notify-toggle.pixel-switch:checked::after { content: ''; }
-.notify-toggle.pixel-switch:disabled { opacity: 0.45; cursor: default; }
+/* 通知のON/OFFも表示設定と同じトグルスイッチに統一 */
+.notify-toggle.toggle-switch { background: var(--ore-btn); border-color: var(--ore-border); }
+.notify-toggle.toggle-switch:checked { background: var(--ore-green); }
+.notify-toggle.toggle-switch:checked::after { content: ''; }
+.notify-toggle.toggle-switch:disabled { opacity: 0.45; cursor: default; }
 /* テーマメニューの境界をはっきりさせる (下の行と混ざって見えないように) */
 .theme-menu { border-color: var(--border-light); box-shadow: 0 14px 32px rgba(0,0,0,0.65), 0 0 0 2px rgba(0,0,0,0.35); }
 /* ファイル選択欄の標準表示 (No file chosen等) がはみ出さないように完全に隠す */
