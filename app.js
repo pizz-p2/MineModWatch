@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26122815)';
+const VERSION_LABEL = 'v2.0 (build:2612295)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -343,7 +343,7 @@ function normalizeState(v) {
   s.bundleOnlyNotInstalled = s.bundleOnlyNotInstalled === true;
   s.allCheck = (s.allCheck && typeof s.allCheck === 'object' && !Array.isArray(s.allCheck)) ? s.allCheck : null;
   if (s.allCheck) {
-    s.allCheck.checkedAt = typeof s.allCheck.checkedAt === 'number' ? s.allCheck.checkedAt : null;
+    s.allCheck.checkedAt = typeof s.allCheck.checkedAt === 'number' ? Math.min(s.allCheck.checkedAt, Date.now()) : null;
     s.allCheck.presets = Array.isArray(s.allCheck.presets) ? s.allCheck.presets.filter((p) => p && typeof p.name === 'string') : [];
     s.allCheck.lines = Array.isArray(s.allCheck.lines) ? s.allCheck.lines.filter((l) => typeof l === 'string').slice(0, 20) : [];
     s.allCheck.errors = typeof s.allCheck.errors === 'number' ? s.allCheck.errors : 0;
@@ -352,14 +352,38 @@ function normalizeState(v) {
     ? s.allCheckSnapshot : {};
   if (!['auto', 'ja', 'en'].includes(s.lang)) s.lang = 'auto';
   s.seEnabled = s.seEnabled === true;
-  if (typeof s.biomeTheme !== 'string' || !s.biomeTheme) s.biomeTheme = 'default';
+  if (!['default', 'plains', 'desert', 'ocean', 'nether', 'end', 'snow', 'cherry', 'mushroom', 'custom'].includes(s.biomeTheme)) s.biomeTheme = 'default';
   const cc = (s.customColors && typeof s.customColors === 'object') ? s.customColors : {};
   const hex = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : d;
   s.customColors = { accent: hex(cc.accent, '#3c8527'), bg: hex(cc.bg, '#1a1a1a'), panel: hex(cc.panel, '#262626') };
+  const nonNegInt = (v) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
   s.checkHistory = Array.isArray(s.checkHistory)
-    ? s.checkHistory.filter((h) => h && typeof h.at === 'number' && h.mods && typeof h.mods === 'object').slice(0, 100)
+    ? s.checkHistory.filter((h) => h && typeof h.at === 'number' && Number.isFinite(h.at) && h.mods && typeof h.mods === 'object' && !Array.isArray(h.mods))
+      .map((h) => ({
+        at: h.at,
+        presetId: typeof h.presetId === 'string' ? h.presetId : '',
+        presetName: typeof h.presetName === 'string' ? h.presetName.slice(0, 100) : '',
+        target: typeof h.target === 'string' ? h.target : '',
+        counts: {
+          supported: nonNegInt(h.counts && h.counts.supported),
+          beta: nonNegInt(h.counts && h.counts.beta),
+          unsupported: nonNegInt(h.counts && h.counts.unsupported),
+        },
+        mods: Object.fromEntries(Object.entries(h.mods)
+          .filter(([k, v]) => typeof k === 'string' && k.length <= 128 && ['supported', 'beta', 'unsupported'].includes(v))
+          .slice(0, 500)),
+      })).slice(0, 100)
     : [];
-  s.serverPack = (s.serverPack && typeof s.serverPack === 'object' && Array.isArray(s.serverPack.mods)) ? s.serverPack : null;
+  s.serverPack = (s.serverPack && typeof s.serverPack === 'object' && Array.isArray(s.serverPack.mods))
+    ? {
+      name: typeof s.serverPack.name === 'string' ? s.serverPack.name.slice(0, 100) : 'サーバー用リスト',
+      version: typeof s.serverPack.version === 'string' ? s.serverPack.version : '',
+      loader: typeof s.serverPack.loader === 'string' ? s.serverPack.loader : '',
+      mods: [...new Set(s.serverPack.mods.filter((m) => typeof m === 'string' && m && m.length <= 128).map((m) => m.toLowerCase()))].slice(0, 500),
+      checkedAt: typeof s.serverPack.checkedAt === 'number' ? s.serverPack.checkedAt : null,
+      results: (s.serverPack.results && typeof s.serverPack.results === 'object' && !Array.isArray(s.serverPack.results)) ? s.serverPack.results : null,
+    } : null;
+  if (s.serverPack && !s.serverPack.mods.length) s.serverPack = null;
   return s;
 }
 let corruptStateRecovered = false;
@@ -1224,7 +1248,7 @@ async function checkAll() {
     checkedAt: successCount ? Date.now() : (prevResults.checkedAt || Date.now()),
     bySlug: nextBySlug,
   };
-  if (typeof recordCheckHistory === 'function') recordCheckHistory(startPresetId, target, nextBySlug);
+  if (successCount && typeof recordCheckHistory === 'function') recordCheckHistory(startPresetId, target, nextBySlug);
   // チェック後は未対応を先に見せる。ただし未対応が0件のときに空の一覧を
   // 見せないよう、その場合は中身のあるカテゴリへ切り替える。
   // チェック中にプリセットや対象を切り替えていたら、表示中のセグメントは動かさない
@@ -1638,6 +1662,11 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612295, text: '別のタブで変えたテーマや軽量モードがこちらにも反映されるようにし、MODパック書き出しの細かいところを直しました' },
+    { build: 2612294, text: 'おすすめに既に入っているMODが出ないようにし、前提MODの関係で未確認のものが分かるようにしました。比較や一括チェックの細かいところも直しました' },
+    { build: 2612293, text: '英語表示で変更履歴やおすすめの説明が混ざった文にならないようにし、新しい画面の英語表示も増やしました' },
+    { build: 2612292, text: 'MODパックやサーバーリストの取り込みを安全にし、カスタムテーマで明るい色を選んでも文字が読めるようにしました。軽量モードやランチャー連携の細かいところも直しました' },
+    { build: 2612291, text: '開いたときの自動一括チェックが動くようになり、移行アシストで切り替えをやめても結果が消えなくなりました。テーマをデフォルトに戻したときの表示や統計の細かいところも直しました' },
     { build: 26122815, text: 'テーマを選ぶ前に、押さなくてもどんな色か分かる色見本が付きました' },
     { build: 26122814, text: 'テーマの「いつもの」の名前を「デフォルト」に変えました' },
     { build: 26122813, text: 'テーマの背景の市松模様をなくし、色だけが変わるようにしました' },
@@ -1875,7 +1904,7 @@ function changelogEntriesHtml(entries, concise) {
 function openChangelog() {
   const ov = openOverlay(`
     <h3>${icon('book')}変更履歴</h3>
-    <div class="changelog-list">${changelogEntriesHtml(CHANGELOG)}
+    <div class="changelog-list" data-i18n-skip lang="ja">${changelogEntriesHtml(CHANGELOG)}
     </div>
     <div class="overlay-btns"><button type="button" class="btn" id="ovCancel">${icon('check')}閉じる</button></div>`);
   ov.querySelector('.overlay-panel').classList.add('changelog-panel');
@@ -1974,7 +2003,7 @@ function openUpdateNotes(entries) {
   const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 26122541));
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アップデート内容</h3>
-    <div class="changelog-list">${changelogEntriesHtml(entries, true)}
+    <div class="changelog-list" data-i18n-skip lang="ja">${changelogEntriesHtml(entries, true)}
     </div>
     <p class="note">詳しくは設定の「変更履歴」で見られます。</p>
     ${hasIconUpdate ? '<p class="note"><a href="#" id="ovIconUpdate">アイコンの更新について</a></p>' : ''}
@@ -3514,9 +3543,9 @@ if (compareRunBtn) compareRunBtn.addEventListener('click', async () => {
   renderCompareResult();
 });
 const compareSelA = $('comparePresetA');
-if (compareSelA) compareSelA.addEventListener('change', () => { comparePresetA = compareSelA.value; renderCompareControls(); });
+if (compareSelA) compareSelA.addEventListener('change', () => { comparePresetA = compareSelA.value; renderCompareControls(); const b = $('compareResult'); if (b && state.presets.length >= 2) b.innerHTML = '<p class="note">「比較する」を押すと、選んだ2つのプリセットの違いを表示します。</p>'; });
 const compareSelB = $('comparePresetB');
-if (compareSelB) compareSelB.addEventListener('change', () => { comparePresetB = compareSelB.value; renderCompareControls(); });
+if (compareSelB) compareSelB.addEventListener('change', () => { comparePresetB = compareSelB.value; renderCompareControls(); const b = $('compareResult'); if (b && state.presets.length >= 2) b.innerHTML = '<p class="note">「比較する」を押すと、選んだ2つのプリセットの違いを表示します。</p>'; });
 /* 取得エラー・再確認エラーになった分だけを再チェックする */
 let recheckingErrors = false;
 async function recheckErrorMods() {
@@ -3796,7 +3825,7 @@ async function checkAllPresets(auto) {
       catch { errors++; results[job.key] = { supported: false, error: true, deps: [], versionNumber: null, versionType: null, file: null }; }
     });
     const prev = state.allCheckSnapshot || {};
-    const nextSnapshot = { ...prev };
+    const nextSnapshot = {}; // 消えたプリセット・対象の古い記録は残さない
     const lines = [];
     const presetSummaries = [];
     for (const p of targets) {
@@ -3830,8 +3859,22 @@ async function checkAllPresets(auto) {
         target: `Minecraft ${p.version} / ${loaderLabel(p.loader)}`,
       });
     }
-    state.allCheckSnapshot = nextSnapshot;
-    state.allCheck = { checkedAt: Date.now(), presets: presetSummaries, lines: lines.slice(0, 20), errors };
+    const seenLineKeys = new Set();
+    const dedupedLines = lines.filter((l) => {
+      const key = l.replace(/^[^「]*「[^」]*」の /, '');
+      if (seenLineKeys.has(key)) return false;
+      seenLineKeys.add(key);
+      return true;
+    });
+    lines.length = 0; lines.push(...dedupedLines);
+    const succeeded = jobs.size - errors;
+    if (succeeded > 0) {
+      state.allCheckSnapshot = nextSnapshot;
+      state.allCheck = { checkedAt: Date.now(), presets: presetSummaries, lines: lines.slice(0, 20), errors };
+    } else if (!auto) {
+      showModUpdateToast(['取得エラーで一括チェックを完了できませんでした。通信状態を確認してもう一度お試しください']);
+    }
+    if (succeeded <= 0) { save(); renderHome(); return; }
     if (lines.length) recordNotifyHistory(lines);
     save();
     renderHome();
@@ -3859,7 +3902,10 @@ async function openDepGraph() {
   const missingAll = new Map();
   const rows = eff.map((e) => {
     const r = resultFor(e.slug);
-    const deps = r && Array.isArray(r.deps) ? r.deps : [];
+    if (!r || r.error) {
+      return `<div class="preset-import-row"><div class="rname">${esc(nameOf(e.slug))}</div><div class="rmeta">未確認（このMODのチェック結果がありません）</div></div>`;
+    }
+    const deps = Array.isArray(r.deps) ? r.deps : [];
     if (!deps.length) {
       return `<div class="preset-import-row"><div class="rname">${esc(nameOf(e.slug))}</div><div class="rmeta">前提MODはありません</div></div>`;
     }
@@ -3878,7 +3924,7 @@ async function openDepGraph() {
     `<button type="button" class="btn btn-small" data-dep-graph-add="${esc(d.slug)}">${icon('plus')}${esc(d.name)}を追加</button>`).join('');
   const ov = openOverlay(`
     <h3>${icon('branch')}前提MODの関係</h3>
-    <p class="note">プリセット「${esc(preset.name)}」の各MODが、どの前提MODを必要とするかの一覧です。「足りない」前提があると、そのMODは起動できません。</p>
+    <p class="note">プリセット「${esc(preset.name)}」の各MODが、どの前提MODを必要とするかの一覧です。「足りない」前提があると、そのMODは起動できません。${state.results && state.results.target !== preset.version + '|' + preset.loader ? '表示は前回チェックした対象の結果です。対象を変えたあとは、もう一度チェックしてください。' : ''}</p>
     ${missingAll.size ? `<p class="note check-stale">足りない前提MODが ${missingAll.size} 件あります。下のボタンでまとめて追加できます。</p><div class="card-btns dep-add-btns">${missingBtns}</div>` : '<p class="note">足りない前提MODはありません。</p>'}
     <div class="preset-import-list dep-graph-list">${rows}</div>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}閉じる</button></div>`);
@@ -3894,6 +3940,7 @@ async function openDepGraph() {
       showModUpdateToast(['前提MODを追加しました。もう一度チェックすると関係が更新されます']);
     } else {
       btn.disabled = false;
+      btn.focus({ preventScroll: true });
       showModUpdateToast(['追加できませんでした。通信状態を確認してください']);
     }
   });
@@ -3913,7 +3960,7 @@ async function openMigrationAssist() {
     <p class="note">プリセット「${esc(preset.name)}」（今は Minecraft ${esc(preset.version || '…')} / ${esc(loaderLabel(preset.loader))}）が、新しいMinecraftへ移れるかを確認します。今の対象は変わりません。</p>
     ${newer.length ? `<div class="target-selects"><label>${icon('tag', 'ic ic-sm')}移行先のMinecraft
       <select id="migrationVersion" aria-label="移行先のMinecraftバージョン">${versionOptionsHtml(newer, newer[newer.length - 1])}</select></label></div>
-    <div id="migrationResult"><p class="note">移行先を選んで「移行状況を確認」を押してください。</p></div>`
+    <div id="migrationResult" aria-live="polite"><p class="note">移行先を選んで「移行状況を確認」を押してください。</p></div>`
     : '<p class="note">今の対象より新しいMinecraftバージョンは、まだ一覧にありません。すでに最新に近い状態です。</p>'}
     <div class="overlay-btns">
       <button type="button" class="btn" id="ovCancel">${icon('cross')}閉じる</button>
@@ -3921,7 +3968,7 @@ async function openMigrationAssist() {
     </div>`);
   ov.querySelector('#ovCancel').addEventListener('click', closeOverlay);
   const runBtn = ov.querySelector('#migrationRun');
-  if (!runBtn) return;
+  if (!runBtn) { ov.querySelector('#ovCancel').focus({ preventScroll: true }); return; }
   runBtn.addEventListener('click', async () => {
     const version = ov.querySelector('#migrationVersion').value;
     const box = ov.querySelector('#migrationResult');
@@ -3965,20 +4012,32 @@ async function openMigrationAssist() {
       + listFor('error', '確認できなかったMOD')
       + `<div class="overlay-btns" style="justify-content:flex-start"><button type="button" class="btn" id="migrationSwitch">${icon('arrow_up')}プリセットの対象を Minecraft ${esc(version)} に切り替える</button></div>`;
     const switchBtn = box.querySelector('#migrationSwitch');
-    if (switchBtn) switchBtn.addEventListener('click', async () => {
-      const ok = await confirmOverlay({
-        title: '対象バージョンの切り替え',
-        body: `プリセット「${esc(preset.name)}」の対象を Minecraft ${esc(version)} / ${esc(loaderLabel(preset.loader))} に切り替えますか？${presetChain(preset).length > 1 || descendantsOf(preset.id).length ? '派生関係にあるプリセットも一緒に切り替わります。' : ''}`,
-        okLabel: '切り替える',
+    if (switchBtn) switchBtn.addEventListener('click', () => {
+      // 確認は同じ画面の中で行う (別ダイアログに置き換えると、やめたときに
+      // 移行結果ごと消えて確認し直しになるため)
+      const wrap = switchBtn.parentElement;
+      wrap.innerHTML = `<p class="note" style="width:100%">プリセット「${esc(preset.name)}」の対象を Minecraft ${esc(version)} / ${esc(loaderLabel(preset.loader))} に切り替えますか？${presetChain(preset).length > 1 || descendantsOf(preset.id).length ? '派生関係にあるプリセットも一緒に切り替わります。' : ''}</p>`
+        + '<button type="button" class="btn" id="migrationSwitchCancel">やめる</button>'
+        + '<button type="button" class="btn btn-green" id="migrationSwitchOk">切り替える</button>';
+      const cancelBtn = wrap.querySelector('#migrationSwitchCancel');
+      cancelBtn.focus({ preventScroll: true });
+      cancelBtn.addEventListener('click', () => {
+        wrap.innerHTML = `<button type="button" class="btn" id="migrationSwitch">${icon('arrow_up')}プリセットの対象を Minecraft ${esc(version)} に切り替える</button>`;
+        const again = wrap.querySelector('#migrationSwitch');
+        again.focus({ preventScroll: true });
+        // 再表示したボタンにも同じ確認の流れを付けるため、結果を描き直す代わりにクリックを再現する
+        again.addEventListener('click', () => runBtn.click(), { once: true });
       });
-      if (!ok) return;
+      wrap.querySelector('#migrationSwitchOk').addEventListener('click', () => {
       closeOverlay();
       if (state.activeId !== preset.id) setActivePreset(preset.id);
       state.version = version;
       if (els.version) els.version.value = version;
       onTargetChanged();
+      });
     });
     runBtn.disabled = false;
+    runBtn.focus({ preventScroll: true });
   });
   const sel = ov.querySelector('#migrationVersion');
   if (sel) sel.focus({ preventScroll: true });
@@ -4188,7 +4247,8 @@ function ensureRecSelection(dayNum) {
   const { targets, source } = recSelectionTargets();
   const targetKeys = targets.map(recTargetKey);
   // 「興味なし」の組み合わせが変わったら選び直す
-  const key = dayNum + '|' + targetKeys.join(',') + '|x:' + (state.notInterested || []).join(',') + '|p:' + recProfileSig();
+  const ownedSlugs = [...new Set(state.presets.flatMap((pr) => effectiveMods(pr).map((e) => e.slug)))].sort();
+  const key = dayNum + '|' + targetKeys.join(',') + '|x:' + (state.notInterested || []).join(',') + '|p:' + recProfileSig() + '|o:' + ownedSlugs.join(',');
   const cached = recSelectionCache[key];
   // 通信エラーで候補を飛ばした結果は固定せず、次に開いたときに再確認する
   if (cached && !(cached.result && cached.result.errors)) return cached;
@@ -4201,7 +4261,7 @@ function ensureRecSelection(dayNum) {
       result = { selected: [], checked: 0, errors: 0, targets, targetSource: source, noTarget: true };
     } else {
       const order = recCandidateOrder(dayNum, targetKeys)
-        .filter((cand) => !(state.notInterested || []).includes(cand.slug));
+        .filter((cand) => !(state.notInterested || []).includes(cand.slug) && !ownedSlugs.includes(cand.slug));
       const resolved = await resolveSupportedRecs(order, (cand) => recEligibleForTargets(cand, targets));
       result = { ...resolved, targets, targetSource: source, noTarget: false,
         ignoredCount: (state.notInterested || []).length, candidateCount: REC_CANDIDATES.length };
@@ -4242,7 +4302,7 @@ function homeRecListHtml(result) {
   const note = recSelectionNote(result);
   const items = result.selected.map((c) => `<button class="home-rec-item" data-home-rec="1">
           <span class="home-rec-icon">${icon('star')}</span>
-          <span class="home-rec-text"><span class="home-rec-name">${esc(projects[c.slug] ? projects[c.slug].title : c.slug)}</span><span class="home-rec-desc">${esc(c.desc)}</span></span>
+          <span class="home-rec-text"><span class="home-rec-name">${esc(projects[c.slug] ? projects[c.slug].title : c.slug)}</span><span class="home-rec-desc" data-i18n-skip lang="ja">${esc(c.desc)}</span></span>
           <span class="home-rec-arrow" aria-hidden="true">▶</span>
         </button>`).join('');
   return items + (note ? `<p class="note rec-selection-note">${icon('info')}${esc(note)}</p>` : '');
@@ -4305,7 +4365,7 @@ function recCard(cand, data, idx) {
     </div>
     ${recBadge(data)}
     ${inActive ? `<div class="deps">${icon('check')}選択中プリセット「${esc(active.name)}」に入っています</div>` : ''}
-    <p class="desc">${esc(cand.desc)}<br>${esc(cand.merit)}</p>
+    <p class="desc" data-i18n-skip lang="ja">${esc(cand.desc)}<br>${esc(cand.merit)}</p>
     <div class="card-btns">
       <a class="btn btn-small" href="https://modrinth.com/mod/${esc(cand.slug)}" target="_blank" rel="noopener" aria-label="「${esc(name)}」のModrinthページを開く">${icon('link')}Modrinth</a>
       <button class="btn btn-small ${inLater ? 'active-toggle' : ''}" data-later="${esc(cand.slug)}">${icon('eye')}${inLater ? 'あとで見るを外す' : 'あとで見る'}</button>
@@ -6398,11 +6458,11 @@ async function handleImportFiles(fileList) {
     const diffRow = (label, items) => `<div class="preset-import-row"><div class="rname">${label}（${items.length}件）</div>`
       + `<div class="rmeta">${items.length ? esc(items.join('、')) : 'ありません'}</div></div>`;
     diffHtml = `<h4 class="section-subtitle">選択中プリセット「${esc(diffPreset.name)}」との差分</h4>`
-      + '<p class="note">選んだjarとプリセットの想定を比べた結果です。「古い」は前回チェックの最新バージョンとの比較なので、チェックしていない場合は出ません。</p>'
+      + '<p class="note">選んだjarとプリセットの想定を比べた結果です。「最新と違う」は前回チェックの最新バージョンとの比較なので、チェックしていない場合は出ません。jarの方が新しい場合もここに出ます。</p>'
       + '<div class="preset-import-list">'
       + diffRow('足りない（プリセットにあるがjarが無い）', missing)
       + diffRow('余分（jarがあるがプリセットに無い）', extra)
-      + diffRow('古い（jarが最新より古い）', old)
+      + diffRow('最新と違う（jarのバージョンが前回チェックの最新と違う）', old)
       + '</div>';
   } else if (importFound.length) {
     diffHtml = '<p class="note">プリセットを選択すると、選んだjarとの差分（足りない・余分・古い）もここに表示されます。</p>';
@@ -6707,6 +6767,9 @@ window.addEventListener('storage', (e) => {
   applyTabGreenLine();
   applySubHorizontal();
   applyFloatBlur();
+  if (typeof applyBiomeTheme === 'function') applyBiomeTheme();
+  if (typeof applyLightMode === 'function') applyLightMode();
+  if (typeof applyLanguage === 'function') applyLanguage();
   applyShowUpdateNotesSwitch();
   refreshPresetViews();
   syncRecTabLabel();
@@ -6979,9 +7042,12 @@ async function refreshVersionsIfStale() {
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   await maybePromptLatestVersion(releases);
+  maybeAutoAllCheck();
+}
+function maybeAutoAllCheck() {
   // 全プリセット一括チェック: 前回から6時間以上経っていたら開いたときに自動確認する
   const lastAllCheck = state.allCheck && state.allCheck.checkedAt ? state.allCheck.checkedAt : 0;
-  if (hasPresets() && Date.now() - lastAllCheck > 6 * 60 * 60 * 1000) {
+  if (hasPresets() && navigator.onLine && Date.now() - lastAllCheck > 6 * 60 * 60 * 1000) {
     checkAllPresets(true);
   }
 }
@@ -7041,6 +7107,7 @@ async function init() {
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
   await maybePromptLatestVersion(releases);
+  maybeAutoAllCheck();
 }
 init().catch((err) => {
   console.error(err);
@@ -7059,6 +7126,51 @@ init().catch((err) => {
 // Not included: MOD/preset names and other proper nouns, changelog entries,
 // and the per-MOD recommendation descriptions (REC_CANDIDATES desc/merit).
 const I18N_EN = {
+  // ===== v2.0 screens =====
+  '言語・テーマ・音': 'Language, theme, and sound',
+  '表示言語': 'Display language',
+  'バイオーム風テーマ': 'Biome-style theme',
+  'テーマは色の雰囲気を変えます。「カスタム」を選ぶと、下の色で自分好みにできます。': 'Themes change the color mood. Choose “Custom” to use your own colors below.',
+  'ボタン音': 'Button sounds',
+  'オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。': 'When on, buttons make a short click sound (off by default).',
+  'カスタム色を既定に戻す': 'Reset custom colors',
+  'アクセント': 'Accent',
+  '背景': 'Background',
+  'パネル': 'Panel',
+  'デフォルト': 'Default',
+  '平原': 'Plains',
+  '砂漠': 'Desert',
+  '海': 'Ocean',
+  'ネザー': 'Nether',
+  'ジ・エンド': 'The End',
+  '雪原': 'Snowy plains',
+  '桜': 'Cherry',
+  'キノコ島': 'Mushroom fields',
+  'カスタム': 'Custom',
+  '統計': 'Stats',
+  '対応状況の推移': 'Support status over time',
+  'チェックするたびに記録される、対応状況の推移です。': 'How support status has changed each time you checked.',
+  'まだチェック履歴がありません。「チェック」を実行すると、ここに対応状況の推移が残ります。': 'No check history yet. Run “Check” and the support trend will be recorded here.',
+  '対応が進んだMOD': 'Mods that gained support',
+  'ずっと未対応のMOD': 'Still unsupported mods',
+  'チェック履歴': 'Check history',
+  '対応状況の推移グラフ': 'Support status trend chart',
+  'MODパック（.mrpack）': 'Modpack (.mrpack)',
+  '選択中プリセットを.mrpackで書き出す': 'Export selected preset as .mrpack',
+  '.mrpackを取り込む': 'Import .mrpack',
+  'サーバー用MODリスト': 'Server mod list',
+  'サーバーのリストを選ぶ': 'Choose server list',
+  '対応をチェック': 'Check support',
+  'プリセットとして取り込む': 'Import as preset',
+  'ランチャーのインスタンスと比べる': 'Compare with a launcher instance',
+  'インスタンスフォルダを選ぶ': 'Choose instance folder',
+  '全プリセット一括チェック': 'Check all presets',
+  '全プリセットをチェック': 'Check all presets',
+  '前提MODの関係': 'Dependency relationships',
+  'バージョン移行アシスト': 'Version migration assistant',
+  '移行状況を確認': 'Check migration status',
+  'プリセットの比較': 'Compare presets',
+  '軽量モード': 'Lightweight mode',
   // ===== index.html: meta / common chrome =====
   'Minecraft MODが選択したバージョンとローダーに対応しているか、Modrinthでチェックするツール。プリセット管理・前提MOD確認・おすすめ表示つき。': 'Check on Modrinth whether Minecraft mods support your chosen version and loader. Includes preset management, dependency checks, and recommendations.',
   'Minecraft MODの対応バージョンをModrinthでチェックするツール': 'A tool to check supported Minecraft versions for mods on Modrinth',
@@ -7912,9 +8024,22 @@ const BIOME_THEMES = [
 ];
 function applyBiomeTheme() {
   const root = document.documentElement;
-  if (!state.biomeTheme || state.biomeTheme === 'default') root.removeAttribute('data-biome');
+  if (!state.biomeTheme || state.biomeTheme === 'default') {
+    root.removeAttribute('data-biome');
+    if (typeof applyTheme === 'function') applyTheme();
+  }
   else { root.setAttribute('data-biome', state.biomeTheme); root.classList.remove('light'); }
   const cc = state.customColors || {};
+  // 明るいパネル色でも文字が読めるよう、文字色を明度で自動で切り替える
+  const lum = (hex) => {
+    const m = /^#([0-9a-f]{6})$/i.exec(hex || '');
+    if (!m) return 0;
+    const n = parseInt(m[1], 16);
+    return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  };
+  const lightPanel = lum(cc.panel) > 0.6;
+  root.style.setProperty('--custom-text', lightPanel ? '#1a1a1a' : '#f2f2f2');
+  root.style.setProperty('--custom-muted', lightPanel ? '#444444' : '#c8c8c8');
   if (cc.accent) root.style.setProperty('--custom-accent', cc.accent);
   if (cc.bg) root.style.setProperty('--custom-bg', cc.bg);
   if (cc.panel) root.style.setProperty('--custom-panel', cc.panel);
@@ -7935,7 +8060,7 @@ function playClickSe() {
   if (!state.seEnabled) return;
   try {
     mmwAudioCtx = mmwAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (mmwAudioCtx.state === 'suspended') mmwAudioCtx.resume();
+    if (mmwAudioCtx.state !== 'running') mmwAudioCtx.resume().catch(() => {});
     const t = mmwAudioCtx.currentTime;
     const osc = mmwAudioCtx.createOscillator();
     const gain = mmwAudioCtx.createGain();
@@ -7949,7 +8074,7 @@ function playClickSe() {
   } catch { /* 音が出せない環境では黙って無視 */ }
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('button, .btn, .tab-btn, .settings-row')) playClickSe();
+  if (e.target && e.target.closest && e.target.closest('button, .btn, .tab-btn, .settings-row')) playClickSe();
 }, true);
 /* 言語: 辞書 (I18N_EN) による文言置換。原文は保持して日本語に戻せる */
 const i18nOriginalText = new WeakMap();
@@ -7979,26 +8104,34 @@ function applyLanguage() {
   const en = currentLang() === 'en';
   document.documentElement.lang = en ? 'en' : 'ja';
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
-    acceptNode: (n) => (n.parentElement && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName))
+    acceptNode: (n) => (n.parentElement && (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentElement.tagName)
+      || n.parentElement.closest('[data-i18n-skip]')))
       ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const n of nodes) {
-    if (!i18nOriginalText.has(n)) i18nOriginalText.set(n, n.nodeValue);
-    const orig = i18nOriginalText.get(n);
+    if (!i18nOriginalText.has(n)) i18nOriginalText.set(n, { orig: n.nodeValue, written: n.nodeValue });
+    const rec = i18nOriginalText.get(n);
+    if (n.nodeValue !== rec.written) { rec.orig = n.nodeValue; }
+    const orig = rec.orig;
     const trimmed = orig.trim();
-    if (!trimmed) continue;
+    if (!trimmed) { rec.written = n.nodeValue; continue; }
     n.nodeValue = en ? orig.replace(trimmed, translateString(trimmed)) : orig;
+    rec.written = n.nodeValue;
   }
   document.querySelectorAll('[placeholder], [aria-label], [title]').forEach((el) => {
+    if (el.closest('[data-i18n-skip]')) return;
     for (const attr of ['placeholder', 'aria-label', 'title']) {
       const v = el.getAttribute(attr);
       if (!v) continue;
       let store = i18nOriginalAttr.get(el);
       if (!store) { store = {}; i18nOriginalAttr.set(el, store); }
-      if (!(attr in store)) store[attr] = v;
-      el.setAttribute(attr, en ? translateString(store[attr]) : store[attr]);
+      // 自分が書いた値と違う値になっていたら、画面側が更新した新しい原文として取り直す
+      if (!(attr in store) || (store[attr + ':written'] !== undefined && v !== store[attr + ':written'])) store[attr] = v;
+      const next = en ? translateString(store[attr]) : store[attr];
+      store[attr + ':written'] = next;
+      el.setAttribute(attr, next);
     }
   });
 }
@@ -8041,9 +8174,10 @@ function setupDisplayExtras() {
     </div>
     <label class="setting-row">
       <span class="setting-label">ボタン音</span>
-      <input type="checkbox" class="toggle-switch" id="seSwitch" aria-label="ボタン音">
+      <input type="checkbox" class="toggle-switch" id="seSwitch" role="switch" aria-label="ボタン音">
     </label>
-    <p class="note">オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。</p>`;
+    <p class="note">オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。</p>
+    <div class="preset-io-btns"><button type="button" class="btn btn-small" id="customColorReset">カスタム色を既定に戻す</button></div>`;
   panel.appendChild(wrap);
   const langSelect = wrap.querySelector('#langSelect');
   langSelect.value = state.lang || 'auto';
@@ -8066,6 +8200,14 @@ function setupDisplayExtras() {
   bindColor('#customAccent', 'accent');
   bindColor('#customBg', 'bg');
   bindColor('#customPanel', 'panel');
+  wrap.querySelector('#customColorReset').addEventListener('click', () => {
+    state.customColors = { accent: '#3c8527', bg: '#1a1a1a', panel: '#262626' };
+    wrap.querySelector('#customAccent').value = state.customColors.accent;
+    wrap.querySelector('#customBg').value = state.customColors.bg;
+    wrap.querySelector('#customPanel').value = state.customColors.panel;
+    save(); applyBiomeTheme();
+    showModUpdateToast(['カスタム色を既定に戻しました']);
+  });
   const seSwitch = wrap.querySelector('#seSwitch');
   seSwitch.checked = !!state.seEnabled;
   seSwitch.addEventListener('change', () => {
@@ -8093,14 +8235,18 @@ async function unzipEntries(file) {
   const dec = new TextDecoder();
   const entries = new Map();
   for (let n = 0; n < count; n++) {
-    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    if (offset + 46 > buf.length || view.getUint32(offset, true) !== 0x02014b50) break;
     const method = view.getUint16(offset + 10, true);
     const compSize = view.getUint32(offset + 20, true);
+    const rawSize = view.getUint32(offset + 24, true);
+    if (rawSize > 20 * 1024 * 1024) throw new Error('ファイルの中身が大きすぎます（展開後20MBまで）。');
     const nameLen = view.getUint16(offset + 28, true);
     const extraLen = view.getUint16(offset + 30, true);
     const commentLen = view.getUint16(offset + 32, true);
     const localOffset = view.getUint32(offset + 42, true);
+    if (offset + 46 + nameLen > buf.length || localOffset + 30 > buf.length) break;
     const name = dec.decode(buf.subarray(offset + 46, offset + 46 + nameLen));
+    if (view.getUint32(localOffset, true) !== 0x04034b50) { offset += 46 + nameLen + extraLen + commentLen; continue; }
     const lNameLen = view.getUint16(localOffset + 26, true);
     const lExtraLen = view.getUint16(localOffset + 28, true);
     const dataStart = localOffset + 30 + lNameLen + lExtraLen;
@@ -8114,7 +8260,20 @@ async function unzipEntries(file) {
     if (e.method === 0) return e.comp;
     if (e.method === 8) {
       const stream = new Blob([e.comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-      return new Uint8Array(await new Response(stream).arrayBuffer());
+      const reader = stream.getReader();
+      const chunks = [];
+      let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > 20 * 1024 * 1024) { await reader.cancel(); throw new Error('ファイルの中身が大きすぎます（展開後20MBまで）。'); }
+        chunks.push(value);
+      }
+      const out = new Uint8Array(total);
+      let pos = 0;
+      for (const c of chunks) { out.set(c, pos); pos += c.length; }
+      return out;
     }
     throw new Error('対応していない圧縮方式のファイルです。');
   };
@@ -8138,10 +8297,14 @@ async function loaderVersionForMrpack(loader, mcVersion) {
   } catch { /* 取得できなければ下の既定値 */ }
   return { fabric: '0.16.0', quilt: '0.26.0', neoforge: '21.1.0', forge: '52.0.0' }[loader] || '1.0.0';
 }
+let mrpackExporting = false;
 async function exportMrpack(preset) {
+  if (mrpackExporting) { showModUpdateToast(['MODパックを作成中です。終わってからもう一度押してください']); return; }
   const eff = effectiveMods(preset);
   if (!eff.length) { showModUpdateToast(['このプリセットにはMODがありません']); return; }
   if (!preset.version) { showModUpdateToast(['対象のMinecraftバージョンが未選択です']); return; }
+  mrpackExporting = true;
+  try {
   showModUpdateToast(['MODパックを作成しています…']);
   const files = [];
   const skipped = [];
@@ -8186,19 +8349,27 @@ async function exportMrpack(preset) {
   const blob = zipStore([{ name: 'modrinth.index.json', data: enc.encode(JSON.stringify(index, null, 2)) }]);
   downloadBlob(blob, `${safeFileName(preset.name)}.mrpack`);
   state.lastExportAt = Date.now(); save();
-  showModUpdateToast([`MODパック（.mrpack）を作成しました（${files.length}件${skipped.length ? `・対象外 ${skipped.length}件: ${skipped.join('、')}` : ''}）`]);
+  const missingDeps = prerequisiteMods(eff).filter((pre) => !eff.some((e) => e.slug === pre.slug));
+  showModUpdateToast([`MODパック（.mrpack）を作成しました（${files.length}件${skipped.length ? `・対象外 ${skipped.length}件: ${skipped.join('、')}` : ''}）${missingDeps.length ? `。前提MOD（${missingDeps.map((d) => d.name).join('、')}）は含まれていないため、読み込み先で追加が必要な場合があります` : ''}`]);
+  } finally { mrpackExporting = false; }
 }
 async function parseMrpackFile(file) {
   const zip = await unzipEntries(file);
   const indexBytes = await zip.read('modrinth.index.json');
   if (!indexBytes) throw new Error('.mrpackではありません（modrinth.index.jsonが見つかりません）。');
-  const index = JSON.parse(new TextDecoder().decode(indexBytes));
-  const deps = index.dependencies || {};
+  let index;
+  try { index = JSON.parse(new TextDecoder().decode(indexBytes)); }
+  catch { throw new Error('MODパックの中身（modrinth.index.json）を読み取れませんでした。'); }
+  if (!index || typeof index !== 'object' || Array.isArray(index)) throw new Error('MODパックの中身が正しい形式ではありません。');
+  const deps = (index.dependencies && typeof index.dependencies === 'object') ? index.dependencies : {};
   const loaderKey = Object.keys(MRPACK_LOADER_KEY).find((k) => MRPACK_LOADER_KEY[k] in deps);
   const slugs = [];
   const unknown = [];
   for (const f of (Array.isArray(index.files) ? index.files : [])) {
-    const url = (f.downloads || [])[0] || '';
+    if (!f || typeof f !== 'object') continue;
+    if (typeof f.path === 'string' && !/^mods\/[^/]+$/i.test(f.path)) { unknown.push(f.path); continue; }
+    if (f.env && f.env.client === 'unsupported') { unknown.push(f.path || 'サーバー専用ファイル'); continue; }
+    const url = (Array.isArray(f.downloads) ? f.downloads[0] : '') || '';
     const m = url.match(/cdn\.modrinth\.com\/data\/([^/]+)\//);
     if (m) {
       try {
@@ -8211,8 +8382,8 @@ async function parseMrpackFile(file) {
   }
   const overrideJars = zip.names.filter((n) => /^(overrides|client-overrides)\/mods\/[^/]+\.jar$/i.test(n));
   return {
-    name: typeof index.name === 'string' && index.name ? index.name : '取り込んだMODパック',
-    version: typeof deps.minecraft === 'string' ? deps.minecraft : '',
+    name: typeof index.name === 'string' && index.name ? index.name.slice(0, 100) : '取り込んだMODパック',
+    version: typeof deps.minecraft === 'string' && /^[0-9][0-9A-Za-z.\-]*$/.test(deps.minecraft) ? deps.minecraft : '',
     loader: loaderKey || '',
     mods: slugs,
     unknownCount: unknown.length + overrideJars.length,
@@ -8233,7 +8404,7 @@ async function importMrpackFile(file) {
 /* --- サーバー用MODリスト --- */
 async function checkServerPack() {
   const pack = state.serverPack;
-  if (!pack || !pack.mods.length) return;
+  if (!pack || !pack.mods.length) { showModUpdateToast(['先にサーバー用リストを取り込んでください']); return; }
   const results = {};
   await runLimited(pack.mods, 6, async (slug) => {
     try { results[slug] = await checkOne(slug, { version: pack.version || state.version, loader: pack.loader || state.loader }); }
@@ -8248,7 +8419,7 @@ function renderServerPack() {
   const box = document.getElementById('serverPackResult');
   if (!box) return;
   const pack = state.serverPack;
-  if (!pack) { box.innerHTML = '<p class="note">まだサーバー用リストがありません。.mrpackやJSONファイルを選ぶか、JSON本文を貼り付けてください。</p>'; return; }
+  if (!pack) { box.innerHTML = '<p class="note">まだサーバー用リストがありません。.mrpackや、MineModWatchのプリセットJSONファイルを選んでください。</p>'; return; }
   const rows = pack.mods.map((slug) => {
     const r = pack.results && pack.results[slug];
     const name = projects[slug] ? projects[slug].title : slug;
@@ -8261,6 +8432,7 @@ function renderServerPack() {
 }
 async function setServerPackFromFile(file) {
   try {
+    if (file.size > 50 * 1024 * 1024) throw new Error('ファイルが大きすぎます（上限50MB）。');
     let pack;
     if (/\.mrpack$/i.test(file.name)) {
       pack = await parseMrpackFile(file);
@@ -8336,7 +8508,7 @@ async function handleLauncherFolder(fileList) {
       }
     } catch { unknown++; }
   }
-  launcherFound = { name, version: version || state.version, loader: loader || state.loader, slugs, unknown };
+  launcherFound = { name, version: version || state.version, loader: loader || state.loader, slugs, unknown, targetGuessed: !version || !loader };
   renderLauncherResult();
 }
 function renderLauncherResult() {
@@ -8353,9 +8525,10 @@ function renderLauncherResult() {
     diffHtml = `<p class="note">選択中プリセット「${esc(preset.name)}」との違い: プリセットにあるが入っていない ${missing.length}件（${esc(missing.join('、') || 'なし')}）／ 入っているがプリセットに無い ${extra.length}件（${esc(extra.map((x) => x.title).join('、') || 'なし')}）</p>`
       + (extra.length ? '<div class="preset-io-btns"><button type="button" class="btn" id="launcherSyncBtn">入っているMODをプリセットに追加して同期</button></div>' : '');
   }
-  box.innerHTML = `<p class="note">「${esc(launcherFound.name)}」（Minecraft ${esc(launcherFound.version || '?')} / ${esc(loaderLabel(launcherFound.loader))}）: MOD ${launcherFound.slugs.length}件を特定${launcherFound.unknown ? `、特定できなかったjar ${launcherFound.unknown}件` : ''}</p>`
+  box.innerHTML = `<p class="note">「${esc(launcherFound.name)}」（Minecraft ${esc(launcherFound.version || '?')} / ${esc(loaderLabel(launcherFound.loader))}${launcherFound.targetGuessed ? '・対象は推定です。インスタンス情報が読めなかったため今の対象を使っています' : ''}）: MOD ${launcherFound.slugs.length}件を特定${launcherFound.unknown ? `、特定できなかったjar ${launcherFound.unknown}件` : ''}</p>`
+    + (launcherFound.slugs.length ? '' : '<p class="note">MODを1件も特定できませんでした。Modrinthに登録されていないjarや、読み取れないjarばかりの可能性があります。</p>')
     + diffHtml
-    + '<div class="preset-io-btns"><button type="button" class="btn btn-green" id="launcherCreateBtn">このインスタンスからプリセットを作る</button></div>';
+    + (launcherFound.slugs.length ? '<div class="preset-io-btns"><button type="button" class="btn btn-green" id="launcherCreateBtn">このインスタンスからプリセットを作る</button></div>' : '');
   const createBtn = box.querySelector('#launcherCreateBtn');
   if (createBtn) createBtn.addEventListener('click', async () => {
     const planned = planPresetImport([{
@@ -8374,6 +8547,8 @@ function renderLauncherResult() {
       if (!have.has(x.slug)) { p.mods.push(x.slug); added++; }
     }
     save(); refreshPresetViews(); renderLauncherResult();
+    const nextBtn = box.querySelector('#launcherCreateBtn');
+    if (nextBtn) nextBtn.focus({ preventScroll: true });
     showModUpdateToast([`${added}件のMODをプリセット「${esc(p.name)}」に追加しました`]);
   });
 }
@@ -8400,7 +8575,7 @@ function recordCheckHistory(presetId, target, bySlug) {
 function renderStats() {
   const box = document.getElementById('statsBody');
   if (!box) return;
-  const history = (state.checkHistory || []).slice().reverse(); // 古い順
+  const history = (state.checkHistory || []).slice().sort((a, b) => a.at - b.at); // 古い順
   if (!history.length) {
     box.innerHTML = '<p class="note">まだチェック履歴がありません。「チェック」を実行すると、ここに対応状況の推移が残ります。</p>';
     return;
@@ -8439,7 +8614,7 @@ function renderStats() {
       <polyline points="${line('beta')}" fill="none" stroke="#e8c85a" stroke-width="3"/>
       <polyline points="${line('unsupported')}" fill="none" stroke="#e85a5a" stroke-width="3"/>
     </svg>
-    <div class="stats-legend"><span>■ 対応済み</span><span>■ 備考あり</span><span>■ 未対応</span><span>（チェック ${history.length}回分）</span></div>
+    <div class="stats-legend"><span><span style="color:#7ee95a" aria-hidden="true">■</span> 対応済み</span><span><span style="color:#e8c85a" aria-hidden="true">■</span> 備考あり</span><span><span style="color:#e85a5a" aria-hidden="true">■</span> 未対応</span><span>（チェック ${history.length}回分）</span></div>
     <h3 class="section-subtitle">対応が進んだMOD（${progressed.length}件）</h3>
     <p class="note">${progressed.length ? esc(progressed.map(nameOf).join('、')) : 'まだありません。未対応だったMODが対応すると、ここに出ます。'}</p>
     <h3 class="section-subtitle">ずっと未対応のMOD（${stuck.length}件）</h3>

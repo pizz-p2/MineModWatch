@@ -2808,8 +2808,8 @@ html[data-biome="custom"]:not(.light) {
   --border-light: color-mix(in srgb, var(--custom-panel, #262626) 55%, #fff);
   --border-mid: color-mix(in srgb, var(--custom-panel, #262626) 78%, #fff);
   --border-dark: color-mix(in srgb, var(--custom-panel, #262626) 45%, #000);
-  --text: #f2f2f2;
-  --muted: color-mix(in srgb, var(--custom-panel, #262626) 28%, #fff);
+  --text: var(--custom-text, #f2f2f2);
+  --muted: var(--custom-muted, #c8c8c8);
   --green: var(--custom-accent, #3c8527);
   --green-hi: color-mix(in srgb, var(--custom-accent, #3c8527) 72%, #fff);
   --green-dark: color-mix(in srgb, var(--custom-accent, #3c8527) 72%, #000);
@@ -2896,4 +2896,14 @@ html.low-power .pop-menu, html.low-power .preset-menu, html.low-power .theme-men
 .card {
   content-visibility: auto;
   contain-intrinsic-size: auto 120px;
+}
+
+/* 夜間粗探し 2026-12-29: 軽量モードで回転アニメーションとテーマ背景も止める */
+html.low-power *, html.low-power *::before, html.low-power *::after {
+  animation: none !important;
+  transition-delay: 0s !important;
+}
+html.low-power[data-biome] body { background-image: none; background-attachment: scroll; }
+.theme-swatch:focus-visible, .color-pickers input[type="color"]:focus-visible {
+  outline: 3px solid var(--xp); outline-offset: 2px;
 }
