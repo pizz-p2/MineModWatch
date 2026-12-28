@@ -50,7 +50,7 @@ try {
   if (!floatBlurOn) document.documentElement.classList.add('no-float-blur');
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=1.3-2612285">
+<link rel="stylesheet" href="style.css?v=2.0-2612286">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -96,6 +96,7 @@ try {
       <div id="recToday">
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✨</span><span id="recDateTitle">今日のおすすめ</span></h2>
         <p class="note">通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。気にならないMODはカードの「興味なし」で今後出さないようにできます。カードの対応表示は今選択中の対象基準なので、別のプリセットの対象で対応しているMODは「未対応」と表示されることがあります。</p>
+        <p class="note" id="recPersonalNote"></p>
         <div id="recGrid" class="grid"></div>
       </div>
       <div id="recLater" hidden>
@@ -177,8 +178,10 @@ try {
         <button type="button" id="copyResultsBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📋</span>結果をテキストでコピー</button>
         <button type="button" id="trialCheckBtn" class="btn btn-small"><span class="ic" aria-hidden="true">🔍</span>別のバージョンで試しチェック</button>
         <button type="button" id="recheckErrorsBtn" class="btn btn-small" hidden><span class="ic" aria-hidden="true">🔄</span>取得エラー分だけ再チェック</button>
+        <button type="button" id="depGraphBtn" class="btn btn-small"><span class="ic" aria-hidden="true">🔀</span>前提MODの関係</button>
+        <button type="button" id="migrationBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⬆️</span>バージョン移行アシスト</button>
       </div>
-      <p class="note">「試しチェック」は、今の対象を変えずに別のMinecraftバージョン・ローダーで対応状況だけ確認できます（結果は保存されません）。</p>
+      <p class="note">「試しチェック」は、今の対象を変えずに別のMinecraftバージョン・ローダーで対応状況だけ確認できます（結果は保存されません）。「前提MODの関係」は各MODが必要とする前提MODの一覧、「バージョン移行アシスト」は新しいMinecraftへ移れるMODの割合と、まだ移れないMODの一覧を確認できます。</p>
       <div id="modGrid" class="grid"></div>
       <div id="listEmpty" class="note" hidden></div>
 
@@ -245,7 +248,7 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v1.3 (build:2612285)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612286)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -280,6 +283,14 @@ try {
         <div id="presetList" class="preset-list"></div>
         <p class="note" id="presetReorderNote">プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
         <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🗂️</span>プリセット比較</h3>
+        <p class="note">2つのプリセットを選ぶと、片方だけにあるMODと、両方にあるMODを並べて比べられます（派生元から継承しているMODも含みます）。</p>
+        <div class="target-selects compare-selects">
+          <label>1つ目<select id="comparePresetA" aria-label="比較する1つ目のプリセット"></select></label>
+          <label>2つ目<select id="comparePresetB" aria-label="比較する2つ目のプリセット"></select></label>
+        </div>
+        <div class="preset-io-btns"><button type="button" id="compareRunBtn" class="btn"><span class="ic" aria-hidden="true">🔍</span>比較する</button></div>
+        <div id="compareResult" aria-live="polite"></div>
         <div class="preset-io-block">
           <button type="button" id="presetIoToggle" class="manage-toggle" aria-expanded="false" aria-controls="presetIoBody">
             <span class="ic" aria-hidden="true">💾</span>
@@ -459,7 +470,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=1.3-2612285"></script>
+<script src="app.js?v=2.0-2612286"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

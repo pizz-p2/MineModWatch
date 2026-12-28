@@ -2355,3 +2355,13 @@ html.is-ipad .offline-indicator { background: var(--float-panel); }
 .settings-category { font-size: 18px; margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 3px solid var(--ore-border, var(--border-mid)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .settings-category:first-of-type { margin-top: 4px; }
 .settings-category-desc { font-size: 12px; font-weight: normal; color: var(--muted); }
+
+/* v2.0: 前提MODの関係・比較・一括チェック */
+.dep-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.dep-chip { border: 2px solid var(--border-dark, #222); padding: 2px 8px; font-size: 12px; background: var(--panel-dark); }
+.dep-chip-ok { border-color: #3f7a2e; }
+.dep-chip-missing { border-color: #a33; }
+.dep-chip-blocked { border-color: #b8860b; }
+.dep-graph-list { max-height: 50vh; overflow: auto; }
+.compare-selects { margin-bottom: 8px; }
+.all-check-lines .note { margin: 4px 0; }
