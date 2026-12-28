@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26122814)';
+const VERSION_LABEL = 'v2.0 (build:26122815)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1638,6 +1638,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26122815, text: 'テーマを選ぶ前に、押さなくてもどんな色か分かる色見本が付きました' },
     { build: 26122814, text: 'テーマの「いつもの」の名前を「デフォルト」に変えました' },
     { build: 26122813, text: 'テーマの背景の市松模様をなくし、色だけが変わるようにしました' },
     { build: 26122812, text: '古い端末でも使いやすいよう軽くしました。表示設定の「軽量モード」で自動・オン・オフを選べます' },
@@ -7896,10 +7897,18 @@ const I18N_EN = {
 
 /* ================= v2.0 大型更新 ================= */
 /* --- テーマ (バイオーム風・カスタム) / 効果音 / 言語 --- */
+/* 色見本は [背景, パネル, アクセント]。style.css の各テーマ変数と合わせる */
 const BIOME_THEMES = [
-  ['default', 'デフォルト'], ['plains', '平原'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
-  ['end', 'ジ・エンド'], ['snow', '雪原'], ['cherry', '桜'], ['mushroom', 'キノコ島'],
-  ['custom', 'カスタム'],
+  ['default', 'デフォルト', ['#1a1a1a', '#262626', '#5aa843']],
+  ['plains', '平原', ['#1e2b1c', '#2b3a28', '#6fbf4a']],
+  ['desert', '砂漠', ['#2e2417', '#40321f', '#d9ae4a']],
+  ['ocean', '海', ['#0f2733', '#17394a', '#4db8cc']],
+  ['nether', 'ネザー', ['#2a1210', '#3d1c17', '#e07a45']],
+  ['end', 'ジ・エンド', ['#191423', '#28203c', '#ab92d6']],
+  ['snow', '雪原', ['#1b2733', '#28394a', '#82b6c9']],
+  ['cherry', '桜', ['#2c1e28', '#3f2a38', '#e08cae']],
+  ['mushroom', 'キノコ島', ['#2b2229', '#3e313a', '#dd8577']],
+  ['custom', 'カスタム', null], /* 現在のカスタム色を表示 */
 ];
 function applyBiomeTheme() {
   const root = document.documentElement;
@@ -7912,6 +7921,14 @@ function applyBiomeTheme() {
   document.querySelectorAll('[data-biome-choice]').forEach((b) => {
     b.setAttribute('aria-pressed', String(b.dataset.biomeChoice === state.biomeTheme));
   });
+  /* カスタムの色見本は現在のカスタム色に追随させる */
+  const customBtn = document.querySelector('[data-biome-choice="custom"]');
+  if (customBtn) {
+    const cols = [cc.bg, cc.panel, cc.accent];
+    customBtn.querySelectorAll('.theme-chip').forEach((chip, i) => {
+      if (cols[i]) chip.style.background = cols[i];
+    });
+  }
 }
 let mmwAudioCtx = null;
 function playClickSe() {
@@ -8010,7 +8027,11 @@ function setupDisplayExtras() {
     <p class="note">英語表示では画面の文言を英語に切り替えます（変更履歴などの長文は日本語のままの場合があります）。</p>
     <div class="setting-row"><span class="setting-label">バイオーム風テーマ</span></div>
     <div class="theme-swatches" id="biomeSwatches">
-      ${BIOME_THEMES.map(([id, label]) => `<button type="button" class="theme-swatch" data-biome-choice="${id}" aria-pressed="false">${label}</button>`).join('')}
+      ${BIOME_THEMES.map(([id, label, colors]) => {
+        const cols = colors || [state.customColors.bg, state.customColors.panel, state.customColors.accent];
+        const chips = cols.map((c) => `<span class="theme-chip" style="background:${esc(c)}"></span>`).join('');
+        return `<button type="button" class="theme-swatch" data-biome-choice="${id}" aria-pressed="false"><span class="theme-chips" aria-hidden="true">${chips}</span>${label}</button>`;
+      }).join('')}
     </div>
     <p class="note">テーマは色の雰囲気を変えます。「カスタム」を選ぶと、下の色で自分好みにできます。</p>
     <div class="color-pickers">
