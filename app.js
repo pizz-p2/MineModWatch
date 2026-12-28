@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612295)';
+const VERSION_LABEL = 'v2.0 (build:2612296)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1662,6 +1662,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612296, text: '対応割合のバーがテーマによって白っぽく崩れて見えるのを直し、どのテーマでも緑のバーで表示されるようにしました' },
     { build: 2612295, text: '別のタブで変えたテーマや軽量モードがこちらにも反映されるようにし、MODパック書き出しの細かいところを直しました' },
     { build: 2612294, text: 'おすすめに既に入っているMODが出ないようにし、前提MODの関係で未確認のものが分かるようにしました。比較や一括チェックの細かいところも直しました' },
     { build: 2612293, text: '英語表示で変更履歴やおすすめの説明が混ざった文にならないようにし、新しい画面の英語表示も増やしました' },
