@@ -2396,15 +2396,6 @@ body {
   transition: transform 0.5s ease;
 }
 @media (prefers-reduced-motion: reduce) { .mmw-xp-fill { transition: none; } .btn:active { transform: none; } }
-/* バイオーム風テーマ (子テーマCSSが来るまでの基本セット) */
-html[data-biome="desert"] { --bg:#2b2113; --bg-deep:#1d160b; --panel:#3d2f1a; --panel-dark:#332712; --green:#b5892e; --green-hi:#d9ae4a; --green-dark:#8a661d; --xp:#e8c85a; }
-html[data-biome="ocean"] { --bg:#0d2233; --bg-deep:#081826; --panel:#14334a; --panel-dark:#102a3e; --green:#1f7a8c; --green-hi:#35a3ba; --green-dark:#155e6d; --xp:#4fd8e8; }
-html[data-biome="nether"] { --bg:#2b0f0d; --bg-deep:#1c0908; --panel:#3d1713; --panel-dark:#33120f; --green:#a83c1e; --green-hi:#cf5a33; --green-dark:#7e2b14; --xp:#ffb347; }
-html[data-biome="end"] { --bg:#1d1a2e; --bg-deep:#131022; --panel:#2a2544; --panel-dark:#221d38; --green:#7a5fb0; --green-hi:#9d80cc; --green-dark:#5b4387; --xp:#d8b4fe; }
-html[data-biome="snow"] { --bg:#232b33; --bg-deep:#171e24; --panel:#303b45; --panel-dark:#28323b; --green:#4a7a8c; --green-hi:#6ba3b8; --green-dark:#355c6b; --xp:#a8e6ff; }
-html[data-biome="cherry"] { --bg:#2e1f26; --bg-deep:#20161b; --panel:#402c35; --panel-dark:#36242c; --green:#b05a7a; --green-hi:#cf7d9c; --green-dark:#8a415e; --xp:#ffb7d5; }
-html[data-biome="mushroom"] { --bg:#2a1f1f; --bg-deep:#1d1515; --panel:#3a2b2b; --panel-dark:#312424; --green:#a8443c; --green-hi:#c45f55; --green-dark:#7e312b; --xp:#ff9d8a; }
-html[data-biome="custom"] { --bg: var(--custom-bg, #1a1a1a); --panel: var(--custom-panel, #262626); --green: var(--custom-accent, #3c8527); --xp: var(--custom-accent, #7ee95a); }
 .theme-swatches { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .theme-swatch { min-width: 76px; padding: 8px; border: 2px solid var(--border-mid); background: var(--panel-dark); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
 .theme-swatch[aria-pressed="true"] { outline: 2px solid var(--xp); outline-offset: 1px; }
@@ -2413,3 +2404,527 @@ html[data-biome="custom"] { --bg: var(--custom-bg, #1a1a1a); --panel: var(--cust
 .color-pickers input[type="color"] { width: 44px; height: 32px; padding: 0; border: 2px solid var(--border-mid); background: none; cursor: pointer; }
 .stats-chart { width: 100%; height: auto; display: block; }
 .stats-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); margin: 6px 0; }
+
+/* バイオーム風テーマ集 (8種+カスタム) */
+/* ============================================================
+   MineModWatch バイオーム風テーマ集 (CSS断片)
+   ------------------------------------------------------------
+   使い方:
+   - style.css の末尾に追記する (既存の簡易バイオーム定義より後ろ。
+     同じ詳細度でも後勝ちでこの断片が優先される)。
+   - <html data-biome="desert"> のように属性で切り替える。
+     属性なし / data-biome="default" では何も上書きしない (既定ダーク)。
+   - 全テーマ「ダーク基調」。html.light と併用した場合は
+     :not(.light) でこの断片を無効化し、ライトテーマをそのまま残す。
+     つまりバイオームを選んだら JS 側でライトを外す (ダーク扱いにする)
+     ことを推奨。外さないとライト表示中はテーマが効かない。
+   - 上書きするのは style.css に実在する変数だけ:
+     基本系 (--bg 〜 --header-bg) / Ore UI系 (--ore-*) /
+     半透明フロート系 (--float-*) の3系統すべて。
+     Ore系・float系を上書きしないとパネル・ボタン・タブバーが
+     既定の灰色のまま残るので、3系統そろえてある。
+   - --green / --ore-green は「アクセント色」としてバイオーム色に
+     寄せている (砂漠=金、ネザー=溶岩、桜=ピンク等)。
+     そのため「対応済み」バッジやチェックボタンもその色になる。
+     緑の意味を保ちたい場合は各テーマの --green 系と
+     --ore-green 系の行だけ消せばよい。
+   - 背景は画像なし: repeating-linear-gradient の格子＋市松＋
+     バイオーム色の斑点＋縦グラデーションでブロック質感を出す。
+   - 文字色は全テーマ明色。--text / --muted とパネル・背景の
+     コントラスト比は生成時に検証済み (本文 4.5:1 以上を目安)。
+   ============================================================ */
+
+/* ---------- 平原 (plains): 草ブロック＋土。既定ダークに一番近い緑基調 ---------- */
+html[data-biome="plains"]:not(.light) {
+  color-scheme: dark;
+  --bg: #1e2b1c;
+  --bg-deep: #141f13;
+  --panel: #2b3a28;
+  --panel-dark: #22301f;
+  --slot: #162114;
+  --border-light: #5f7a55;
+  --border-mid: #3d5238;
+  --border-dark: #0c140b;
+  --text: #f2f7ec;
+  --muted: #c6d8b8;
+  --green: #418c2b;
+  --green-hi: #6fbf4a;
+  --green-dark: #2c641e;
+  --red: #c0392b;
+  --red-hi: #e8735f;
+  --amber: #e8b93a;
+  --xp: #8bf05e;
+  --header-bg: #3a2c1c;
+  --ore-bg: #1e2b1c;
+  --ore-panel: #2e3f2a;
+  --ore-panel-2: #3a4f34;
+  --ore-btn: #4a5f42;
+  --ore-btn-hover: #5a7350;
+  --ore-btn-edge: #2e4028;
+  --ore-border: #101a0f;
+  --ore-input: #182416;
+  --ore-green: #418c2b;
+  --ore-green-hover: #4da033;
+  --ore-green-edge: #285c1a;
+  --float-bg: rgba(34, 48, 31, 0.91);
+  --float-panel: rgba(46, 63, 42, 0.94);
+  --float-dialog: rgba(46, 63, 42, 0.96);
+  --float-green: rgba(57, 123, 38, 0.98);
+  --float-green-hover: rgba(71, 147, 47, 0.98);
+  --float-topbar: rgba(58, 44, 28, 0.93);
+}
+html[data-biome="plains"]:not(.light) body {
+  background-color: #1e2b1c;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(139,240,94,0.10) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #2a3d24 0%, #1e2b1c 45%, #141f13 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- 砂漠 (desert): 夕暮れの砂岩＋テラコッタ。アクセントは金 ---------- */
+html[data-biome="desert"]:not(.light) {
+  color-scheme: dark;
+  --bg: #2e2417;
+  --bg-deep: #20180f;
+  --panel: #40321f;
+  --panel-dark: #342818;
+  --slot: #241a0f;
+  --border-light: #8a6f45;
+  --border-mid: #5d4a2c;
+  --border-dark: #140e06;
+  --text: #fdf6e3;
+  --muted: #e6d3ab;
+  --green: #9a742a;
+  --green-hi: #d9ae4a;
+  --green-dark: #6e521c;
+  --red: #c1442e;
+  --red-hi: #e87a5a;
+  --amber: #f0c04a;
+  --xp: #e8c85a;
+  --header-bg: #4a3418;
+  --ore-bg: #2e2417;
+  --ore-panel: #453620;
+  --ore-panel-2: #54432a;
+  --ore-btn: #6b5636;
+  --ore-btn-hover: #7d6842;
+  --ore-btn-edge: #40311c;
+  --ore-border: #1c1308;
+  --ore-input: #2a1f10;
+  --ore-green: #9a742a;
+  --ore-green-hover: #ad8434;
+  --ore-green-edge: #634a18;
+  --float-bg: rgba(52, 40, 24, 0.91);
+  --float-panel: rgba(69, 54, 32, 0.94);
+  --float-dialog: rgba(69, 54, 32, 0.96);
+  --float-green: rgba(136, 102, 37, 0.98);
+  --float-green-hover: rgba(159, 121, 48, 0.98);
+  --float-topbar: rgba(74, 52, 24, 0.93);
+}
+html[data-biome="desert"]:not(.light) body {
+  background-color: #2e2417;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(240,192,74,0.10) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #453620 0%, #2e2417 45%, #20180f 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- 海 (ocean): 深海＋プリズマリン。アクセントは青緑 ---------- */
+html[data-biome="ocean"]:not(.light) {
+  color-scheme: dark;
+  --bg: #0f2733;
+  --bg-deep: #0a1c26;
+  --panel: #17394a;
+  --panel-dark: #122e3d;
+  --slot: #0b202d;
+  --border-light: #3f7d96;
+  --border-mid: #27566b;
+  --border-dark: #05141c;
+  --text: #eaf7fb;
+  --muted: #b2d9e6;
+  --green: #1f7a8c;
+  --green-hi: #4db8cc;
+  --green-dark: #155e6d;
+  --red: #c94f43;
+  --red-hi: #ef8577;
+  --amber: #eac35a;
+  --xp: #4fd8e8;
+  --header-bg: #12303f;
+  --ore-bg: #0f2733;
+  --ore-panel: #1a4154;
+  --ore-panel-2: #225168;
+  --ore-btn: #2d5f78;
+  --ore-btn-hover: #38728f;
+  --ore-btn-edge: #17394a;
+  --ore-border: #071a24;
+  --ore-input: #0e2a38;
+  --ore-green: #1f7a8c;
+  --ore-green-hover: #278ca0;
+  --ore-green-edge: #124f5c;
+  --float-bg: rgba(18, 46, 61, 0.91);
+  --float-panel: rgba(26, 65, 84, 0.94);
+  --float-dialog: rgba(26, 65, 84, 0.96);
+  --float-green: rgba(27, 107, 123, 0.98);
+  --float-green-hover: rgba(36, 129, 147, 0.98);
+  --float-topbar: rgba(18, 48, 63, 0.93);
+}
+html[data-biome="ocean"]:not(.light) body {
+  background-color: #0f2733;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(79,216,232,0.10) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #1a4154 0%, #0f2733 45%, #0a1c26 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- ネザー (nether): ネザーラック＋溶岩。アクセントは溶岩オレンジ ---------- */
+html[data-biome="nether"]:not(.light) {
+  color-scheme: dark;
+  --bg: #2a1210;
+  --bg-deep: #1c0b09;
+  --panel: #3d1c17;
+  --panel-dark: #301511;
+  --slot: #200d0a;
+  --border-light: #7d4438;
+  --border-mid: #572a22;
+  --border-dark: #120605;
+  --text: #fdf0e8;
+  --muted: #eec3b2;
+  --green: #b04a24;
+  --green-hi: #e07a45;
+  --green-dark: #7e3418;
+  --red: #d63c2a;
+  --red-hi: #ff8a6a;
+  --amber: #f59a2e;
+  --xp: #ffb347;
+  --header-bg: #381a13;
+  --ore-bg: #2a1210;
+  --ore-panel: #452119;
+  --ore-panel-2: #552a20;
+  --ore-btn: #6b3a2c;
+  --ore-btn-hover: #7d4836;
+  --ore-btn-edge: #3d2016;
+  --ore-border: #180806;
+  --ore-input: #2a130e;
+  --ore-green: #b04a24;
+  --ore-green-hover: #c25730;
+  --ore-green-edge: #75300f;
+  --float-bg: rgba(48, 21, 17, 0.91);
+  --float-panel: rgba(69, 33, 25, 0.94);
+  --float-dialog: rgba(69, 33, 25, 0.96);
+  --float-green: rgba(155, 65, 32, 0.98);
+  --float-green-hover: rgba(178, 80, 44, 0.98);
+  --float-topbar: rgba(56, 26, 19, 0.93);
+}
+html[data-biome="nether"]:not(.light) body {
+  background-color: #2a1210;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(255,150,60,0.12) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #452119 0%, #2a1210 45%, #1c0b09 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- ジ・エンド (end): エンドストーンの紫がかった闇＋コーラス。アクセントは紫 ---------- */
+html[data-biome="end"]:not(.light) {
+  color-scheme: dark;
+  --bg: #191423;
+  --bg-deep: #110d1a;
+  --panel: #28203c;
+  --panel-dark: #201a31;
+  --slot: #150f22;
+  --border-light: #655a8a;
+  --border-mid: #443a63;
+  --border-dark: #0a0714;
+  --text: #f3efff;
+  --muted: #cfc2ec;
+  --green: #7a5fb0;
+  --green-hi: #ab92d6;
+  --green-dark: #5b4387;
+  --red: #c94f6d;
+  --red-hi: #ef8aa5;
+  --amber: #e8c95a;
+  --xp: #d8b4fe;
+  --header-bg: #241c38;
+  --ore-bg: #191423;
+  --ore-panel: #2f2647;
+  --ore-panel-2: #3b3059;
+  --ore-btn: #4d4070;
+  --ore-btn-hover: #5d4e86;
+  --ore-btn-edge: #2c2344;
+  --ore-border: #0e0a1a;
+  --ore-input: #1b152c;
+  --ore-green: #7a5fb0;
+  --ore-green-hover: #8a6fc0;
+  --ore-green-edge: #4e3878;
+  --float-bg: rgba(32, 26, 49, 0.91);
+  --float-panel: rgba(47, 38, 71, 0.94);
+  --float-dialog: rgba(47, 38, 71, 0.96);
+  --float-green: rgba(107, 84, 155, 0.98);
+  --float-green-hover: rgba(127, 102, 177, 0.98);
+  --float-topbar: rgba(36, 28, 56, 0.93);
+}
+html[data-biome="end"]:not(.light) body {
+  background-color: #191423;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(216,180,254,0.10) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #2f2647 0%, #191423 45%, #110d1a 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- 雪原 (snow): 夜の雪原＋トウヒ。アクセントは氷の青灰 ---------- */
+html[data-biome="snow"]:not(.light) {
+  color-scheme: dark;
+  --bg: #1b2733;
+  --bg-deep: #121c26;
+  --panel: #28394a;
+  --panel-dark: #202f3f;
+  --slot: #16222e;
+  --border-light: #5f7f9c;
+  --border-mid: #3c566e;
+  --border-dark: #0a121a;
+  --text: #f2f8fc;
+  --muted: #c0d8e8;
+  --green: #467284;
+  --green-hi: #82b6c9;
+  --green-dark: #2f5261;
+  --red: #c94f43;
+  --red-hi: #ef8577;
+  --amber: #eac35a;
+  --xp: #a8e6ff;
+  --header-bg: #243a4f;
+  --ore-bg: #1b2733;
+  --ore-panel: #2d4156;
+  --ore-panel-2: #39536d;
+  --ore-btn: #47637e;
+  --ore-btn-hover: #557692;
+  --ore-btn-edge: #2a3f54;
+  --ore-border: #0c1620;
+  --ore-input: #1a2938;
+  --ore-green: #467284;
+  --ore-green-hover: #527f93;
+  --ore-green-edge: #2b4754;
+  --float-bg: rgba(32, 47, 63, 0.91);
+  --float-panel: rgba(45, 65, 86, 0.94);
+  --float-dialog: rgba(45, 65, 86, 0.96);
+  --float-green: rgba(62, 100, 116, 0.98);
+  --float-green-hover: rgba(75, 117, 135, 0.98);
+  --float-topbar: rgba(36, 58, 79, 0.93);
+}
+html[data-biome="snow"]:not(.light) body {
+  background-color: #1b2733;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(200,235,255,0.12) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #2d4156 0%, #1b2733 45%, #121c26 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- 桜 (cherry): 夕暮れの桜。アクセントは桜色 ---------- */
+html[data-biome="cherry"]:not(.light) {
+  color-scheme: dark;
+  --bg: #2c1e28;
+  --bg-deep: #20151d;
+  --panel: #3f2a38;
+  --panel-dark: #34222e;
+  --slot: #251820;
+  --border-light: #8a5f7d;
+  --border-mid: #5f3f54;
+  --border-dark: #160d13;
+  --text: #fdf2f7;
+  --muted: #eec9db;
+  --green: #b05a7a;
+  --green-hi: #e08cae;
+  --green-dark: #8a415e;
+  --red: #c0394f;
+  --red-hi: #e86a7d;
+  --amber: #eec27a;
+  --xp: #ffb7d5;
+  --header-bg: #3d2736;
+  --ore-bg: #2c1e28;
+  --ore-panel: #472f3f;
+  --ore-panel-2: #573b4e;
+  --ore-btn: #6e4a61;
+  --ore-btn-hover: #815973;
+  --ore-btn-edge: #402a38;
+  --ore-border: #1a0f16;
+  --ore-input: #2e1e28;
+  --ore-green: #b05a7a;
+  --ore-green-hover: #c06888;
+  --ore-green-edge: #7d3a55;
+  --float-bg: rgba(52, 34, 46, 0.91);
+  --float-panel: rgba(71, 47, 63, 0.94);
+  --float-dialog: rgba(71, 47, 63, 0.96);
+  --float-green: rgba(155, 79, 107, 0.98);
+  --float-green-hover: rgba(177, 96, 125, 0.98);
+  --float-topbar: rgba(61, 39, 54, 0.93);
+}
+html[data-biome="cherry"]:not(.light) body {
+  background-color: #2c1e28;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(255,183,213,0.12) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #472f3f 0%, #2c1e28 45%, #20151d 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- キノコ島 (mushroom): 菌糸の灰紫＋赤キノコ。アクセントはキノコの赤茶 ---------- */
+html[data-biome="mushroom"]:not(.light) {
+  color-scheme: dark;
+  --bg: #2b2229;
+  --bg-deep: #1f181e;
+  --panel: #3e313a;
+  --panel-dark: #33272f;
+  --slot: #221a20;
+  --border-light: #826a76;
+  --border-mid: #594650;
+  --border-dark: #140e12;
+  --text: #faf2f4;
+  --muted: #e0c8d0;
+  --green: #a8443c;
+  --green-hi: #dd8577;
+  --green-dark: #7e312b;
+  --red: #c23b2e;
+  --red-hi: #e8705c;
+  --amber: #e0b45a;
+  --xp: #ff9d8a;
+  --header-bg: #382a33;
+  --ore-bg: #2b2229;
+  --ore-panel: #463842;
+  --ore-panel-2: #554652;
+  --ore-btn: #6b5763;
+  --ore-btn-hover: #7d6874;
+  --ore-btn-edge: #3d2f38;
+  --ore-border: #171014;
+  --ore-input: #2a2026;
+  --ore-green: #a8443c;
+  --ore-green-hover: #ba5046;
+  --ore-green-edge: #70302a;
+  --float-bg: rgba(51, 39, 47, 0.91);
+  --float-panel: rgba(70, 56, 66, 0.94);
+  --float-dialog: rgba(70, 56, 66, 0.96);
+  --float-green: rgba(148, 60, 53, 0.98);
+  --float-green-hover: rgba(171, 74, 64, 0.98);
+  --float-topbar: rgba(56, 42, 51, 0.93);
+}
+html[data-biome="mushroom"]:not(.light) body {
+  background-color: #2b2229;
+  background-image:
+    radial-gradient(circle at 10px 10px, rgba(255,157,138,0.10) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg, #463842 0%, #2b2229 45%, #1f181e 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- カスタム (custom) ----------
+   JS が <html> に --custom-accent / --custom-bg / --custom-panel を
+   セットする前提 (未設定時は既定ダーク色にフォールバック)。
+   派生色は color-mix で自動生成する。
+   注意: 文字色は明色固定なので、背景・パネルには暗い色を選ぶ前提。
+   明るい色を選ぶと文字が読めなくなる (JS側で明度チェック推奨)。 */
+html[data-biome="custom"]:not(.light) {
+  color-scheme: dark;
+  --bg: var(--custom-bg, #1a1a1a);
+  --bg-deep: color-mix(in srgb, var(--custom-bg, #1a1a1a) 72%, #000);
+  --panel: var(--custom-panel, #262626);
+  --panel-dark: color-mix(in srgb, var(--custom-panel, #262626) 82%, #000);
+  --slot: color-mix(in srgb, var(--custom-panel, #262626) 62%, #000);
+  --border-light: color-mix(in srgb, var(--custom-panel, #262626) 55%, #fff);
+  --border-mid: color-mix(in srgb, var(--custom-panel, #262626) 78%, #fff);
+  --border-dark: color-mix(in srgb, var(--custom-panel, #262626) 45%, #000);
+  --text: #f2f2f2;
+  --muted: color-mix(in srgb, var(--custom-panel, #262626) 28%, #fff);
+  --green: var(--custom-accent, #3c8527);
+  --green-hi: color-mix(in srgb, var(--custom-accent, #3c8527) 72%, #fff);
+  --green-dark: color-mix(in srgb, var(--custom-accent, #3c8527) 72%, #000);
+  --red: #c0392b;
+  --red-hi: #e0654f;
+  --amber: #e8b93a;
+  --xp: color-mix(in srgb, var(--custom-accent, #3c8527) 62%, #fff);
+  --header-bg: color-mix(in srgb, var(--custom-panel, #262626) 86%, #000);
+  --ore-bg: var(--custom-bg, #1a1a1a);
+  --ore-panel: color-mix(in srgb, var(--custom-panel, #262626) 92%, #fff);
+  --ore-panel-2: color-mix(in srgb, var(--custom-panel, #262626) 84%, #fff);
+  --ore-btn: color-mix(in srgb, var(--custom-panel, #262626) 80%, #fff);
+  --ore-btn-hover: color-mix(in srgb, var(--custom-panel, #262626) 72%, #fff);
+  --ore-btn-edge: color-mix(in srgb, var(--custom-panel, #262626) 88%, #000);
+  --ore-border: color-mix(in srgb, var(--custom-panel, #262626) 52%, #000);
+  --ore-input: color-mix(in srgb, var(--custom-panel, #262626) 68%, #000);
+  --ore-green: var(--custom-accent, #3c8527);
+  --ore-green-hover: color-mix(in srgb, var(--custom-accent, #3c8527) 86%, #fff);
+  --ore-green-edge: color-mix(in srgb, var(--custom-accent, #3c8527) 58%, #000);
+  --float-bg: color-mix(in srgb, color-mix(in srgb, var(--custom-panel, #262626) 82%, #000) 91%, transparent);
+  --float-panel: color-mix(in srgb, var(--custom-panel, #262626) 94%, transparent);
+  --float-dialog: color-mix(in srgb, var(--custom-panel, #262626) 96%, transparent);
+  --float-green: color-mix(in srgb, color-mix(in srgb, var(--custom-accent, #3c8527) 88%, #000) 98%, transparent);
+  --float-green-hover: color-mix(in srgb, color-mix(in srgb, var(--custom-accent, #3c8527) 94%, #000) 98%, transparent);
+  --float-topbar: color-mix(in srgb, color-mix(in srgb, var(--custom-panel, #262626) 86%, #000) 93%, transparent);
+}
+html[data-biome="custom"]:not(.light) body {
+  background-color: var(--custom-bg, #1a1a1a);
+  background-image:
+    radial-gradient(circle at 10px 10px, color-mix(in srgb, var(--custom-accent, #3c8527) 26%, transparent) 0 3px, transparent 4px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 2px, transparent 2px 32px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 32px),
+    repeating-conic-gradient(rgba(255,255,255,0.018) 0% 25%, transparent 0% 50%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--custom-bg, #1a1a1a) 86%, #fff) 0%,
+      var(--custom-bg, #1a1a1a) 45%,
+      color-mix(in srgb, var(--custom-bg, #1a1a1a) 72%, #000) 100%);
+  background-size: 64px 64px, auto, auto, 64px 64px, auto;
+  background-attachment: fixed;
+}
+
+/* ---------- 共通の微調整 (変数で届かないハードコード色の補正) ---------- */
+/* メニューの選択中項目: 既定は緑がかった灰 (#26351c) 固定なので、
+   アクセント色をパネルに混ぜた色に置き換える */
+html[data-biome]:not(.light) .preset-menu-item.active,
+html[data-biome]:not(.light) .theme-menu-item.active {
+  background: color-mix(in srgb, var(--green) 26%, var(--panel));
+  border-left-color: var(--green);
+}
+/* 入力欄フォーカスの外側リング: 既定は緑固定 rgba(60,133,39,0.55) */
+html[data-biome]:not(.light) select:focus,
+html[data-biome]:not(.light) input[type="text"]:focus,
+html[data-biome]:not(.light) input[type="search"]:focus,
+html[data-biome]:not(.light) textarea:focus {
+  outline-color: color-mix(in srgb, var(--ore-green) 55%, transparent);
+}
+/* 「半透明＋ぼかし」オフ時 (html.no-float-blur) は float系を不透明に戻す。
+   この断片の float系が no-float-blur の既定値を上書きしてしまうため、
+   テーマ色のまま不透明化するルールを最後に置く */
+html[data-biome].no-float-blur:not(.light) {
+  --float-bg: var(--panel-dark);
+  --float-panel: var(--ore-panel);
+  --float-dialog: var(--ore-panel);
+  --float-green: var(--ore-green);
+  --float-green-hover: var(--ore-green-hover);
+  --float-topbar: var(--header-bg);
+}
+

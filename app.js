@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612287)';
+const VERSION_LABEL = 'v2.0 (build:2612288)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1639,12 +1639,12 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
-    { build: 2612287, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
-    { build: 2612287, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
-    { build: 2612287, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
-    { build: 2612287, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
-    { build: 2612287, text: 'チェック履歴から、対応が進んだMODやずっと未対応のMODを見られる統計画面が付きました' },
-    { build: 2612287, text: '表示言語を英語に切り替えられるようになりました（表示設定）' },
+    { build: 2612288, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
+    { build: 2612288, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
+    { build: 2612288, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
+    { build: 2612288, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
+    { build: 2612288, text: 'チェック履歴から、対応が進んだMODやずっと未対応のMODを見られる統計画面が付きました' },
+    { build: 2612288, text: '表示言語を英語に切り替えられるようになりました（表示設定）' },
     { build: 2612286, text: '全プリセットをまとめてチェックできるようになりました。対応が増えたMODや更新されたMODをまとめてお知らせします' },
     { build: 2612286, text: '前提MODの関係を一覧で見られるようになりました。足りない前提もその場で追加できます' },
     { build: 2612286, text: '新しいMinecraftへ移れるかを確認する「バージョン移行アシスト」が付きました' },
@@ -6458,6 +6458,7 @@ function themeIsLight() {
 }
 function applyTheme() {
   document.documentElement.classList.toggle('light', themeIsLight());
+  if (typeof applyBiomeTheme === 'function' && state.biomeTheme && state.biomeTheme !== 'default') document.documentElement.classList.remove('light');
   const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.system;
   if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
   if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);
@@ -7032,14 +7033,14 @@ init().catch((err) => {
 /* ================= v2.0 大型更新 ================= */
 /* --- テーマ (バイオーム風・カスタム) / 効果音 / 言語 --- */
 const BIOME_THEMES = [
-  ['default', 'いつもの'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
+  ['default', 'いつもの'], ['plains', '平原'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
   ['end', 'ジ・エンド'], ['snow', '雪原'], ['cherry', '桜'], ['mushroom', 'キノコ島'],
   ['custom', 'カスタム'],
 ];
 function applyBiomeTheme() {
   const root = document.documentElement;
   if (!state.biomeTheme || state.biomeTheme === 'default') root.removeAttribute('data-biome');
-  else root.setAttribute('data-biome', state.biomeTheme);
+  else { root.setAttribute('data-biome', state.biomeTheme); root.classList.remove('light'); }
   const cc = state.customColors || {};
   if (cc.accent) root.style.setProperty('--custom-accent', cc.accent);
   if (cc.bg) root.style.setProperty('--custom-bg', cc.bg);
@@ -7192,3 +7193,471 @@ setupDisplayExtras();
 applyBiomeTheme();
 if (currentLang() === 'en') applyLanguage();
 i18nObserver.observe(document.body, { childList: true, subtree: true });
+
+/* --- ZIP読み取り (.mrpack取り込み用) --- */
+async function unzipEntries(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('ZIP形式として読み取れませんでした。');
+  const count = view.getUint16(eocd + 10, true);
+  let offset = view.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  const entries = new Map();
+  for (let n = 0; n < count; n++) {
+    if (view.getUint32(offset, true) !== 0x02014b50) break;
+    const method = view.getUint16(offset + 10, true);
+    const compSize = view.getUint32(offset + 20, true);
+    const nameLen = view.getUint16(offset + 28, true);
+    const extraLen = view.getUint16(offset + 30, true);
+    const commentLen = view.getUint16(offset + 32, true);
+    const localOffset = view.getUint32(offset + 42, true);
+    const name = dec.decode(buf.subarray(offset + 46, offset + 46 + nameLen));
+    const lNameLen = view.getUint16(localOffset + 26, true);
+    const lExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    const comp = buf.subarray(dataStart, dataStart + compSize);
+    entries.set(name, { method, comp });
+    offset += 46 + nameLen + extraLen + commentLen;
+  }
+  const read = async (name) => {
+    const e = entries.get(name);
+    if (!e) return null;
+    if (e.method === 0) return e.comp;
+    if (e.method === 8) {
+      const stream = new Blob([e.comp]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    throw new Error('対応していない圧縮方式のファイルです。');
+  };
+  return { names: [...entries.keys()], read };
+}
+/* --- .mrpack (Modrinth MODパック) --- */
+const MRPACK_LOADER_KEY = { fabric: 'fabric-loader', quilt: 'quilt-loader', neoforge: 'neoforge', forge: 'forge' };
+async function loaderVersionForMrpack(loader, mcVersion) {
+  try {
+    if (loader === 'fabric') {
+      const res = await fetch('https://meta.fabricmc.net/v2/versions/loader/' + encodeURIComponent(mcVersion));
+      const list = await res.json();
+      const stable = list.find((x) => x.loader && x.loader.stable) || list[0];
+      if (stable) return stable.loader.version;
+    }
+    if (loader === 'quilt') {
+      const res = await fetch('https://meta.quiltmc.org/v3/versions/loader/' + encodeURIComponent(mcVersion));
+      const list = await res.json();
+      if (list[0] && list[0].loader) return list[0].loader.version;
+    }
+  } catch { /* 取得できなければ下の既定値 */ }
+  return { fabric: '0.16.0', quilt: '0.26.0', neoforge: '21.1.0', forge: '52.0.0' }[loader] || '1.0.0';
+}
+async function exportMrpack(preset) {
+  const eff = effectiveMods(preset);
+  if (!eff.length) { showModUpdateToast(['このプリセットにはMODがありません']); return; }
+  if (!preset.version) { showModUpdateToast(['対象のMinecraftバージョンが未選択です']); return; }
+  showModUpdateToast(['MODパックを作成しています…']);
+  const files = [];
+  const skipped = [];
+  await runLimited(eff, 6, async (e) => {
+    try {
+      const q = 'loaders=' + encodeURIComponent(JSON.stringify([preset.loader]))
+        + '&game_versions=' + encodeURIComponent(JSON.stringify([preset.version]));
+      const versions = await api(`/project/${encodeURIComponent(e.slug)}/version?${q}`);
+      const best = pickBestVersion(versions);
+      const f = best && Array.isArray(best.files) ? (best.files.find((x) => x.primary) || best.files[0]) : null;
+      if (!f || !f.hashes || !f.hashes.sha1) { skipped.push(e.slug); return; }
+      let project = projects[e.slug];
+      if (!project) { try { project = await fetchProject(e.slug); } catch { /* ignore */ } }
+      const envOf = (v) => (['required', 'optional', 'unsupported'].includes(v) ? v : 'required');
+      files.push({
+        path: 'mods/' + f.filename,
+        hashes: { sha1: f.hashes.sha1, sha512: f.hashes.sha512 || '' },
+        env: {
+          client: envOf(project && project.client_side),
+          server: envOf(project && project.server_side),
+        },
+        downloads: [f.url],
+        fileSize: f.size || 0,
+      });
+    } catch { skipped.push(e.slug); }
+  });
+  if (!files.length) { showModUpdateToast(['対象バージョンに対応するMODが無く、MODパックを作れませんでした']); return; }
+  files.sort((a, b) => a.path.localeCompare(b.path));
+  const index = {
+    formatVersion: 1,
+    game: 'minecraft',
+    versionId: '1.0.0',
+    name: preset.name,
+    summary: preset.memo || `MineModWatchで作成したプリセット（Minecraft ${preset.version} / ${loaderLabel(preset.loader)}）`,
+    files,
+    dependencies: {
+      minecraft: preset.version,
+      [MRPACK_LOADER_KEY[preset.loader] || 'fabric-loader']: await loaderVersionForMrpack(preset.loader, preset.version),
+    },
+  };
+  const enc = new TextEncoder();
+  const blob = zipStore([{ name: 'modrinth.index.json', data: enc.encode(JSON.stringify(index, null, 2)) }]);
+  downloadBlob(blob, `${safeFileName(preset.name)}.mrpack`);
+  state.lastExportAt = Date.now(); save();
+  showModUpdateToast([`MODパック（.mrpack）を作成しました（${files.length}件${skipped.length ? `・対象外 ${skipped.length}件: ${skipped.join('、')}` : ''}）`]);
+}
+async function parseMrpackFile(file) {
+  const zip = await unzipEntries(file);
+  const indexBytes = await zip.read('modrinth.index.json');
+  if (!indexBytes) throw new Error('.mrpackではありません（modrinth.index.jsonが見つかりません）。');
+  const index = JSON.parse(new TextDecoder().decode(indexBytes));
+  const deps = index.dependencies || {};
+  const loaderKey = Object.keys(MRPACK_LOADER_KEY).find((k) => MRPACK_LOADER_KEY[k] in deps);
+  const slugs = [];
+  const unknown = [];
+  for (const f of (Array.isArray(index.files) ? index.files : [])) {
+    const url = (f.downloads || [])[0] || '';
+    const m = url.match(/cdn\.modrinth\.com\/data\/([^/]+)\//);
+    if (m) {
+      try {
+        const p = await fetchProject(m[1]);
+        if (p && p.slug && !slugs.includes(p.slug)) slugs.push(p.slug);
+        continue;
+      } catch { /* 下で不明として数える */ }
+    }
+    unknown.push(f.path || url || '?');
+  }
+  const overrideJars = zip.names.filter((n) => /^(overrides|client-overrides)\/mods\/[^/]+\.jar$/i.test(n));
+  return {
+    name: typeof index.name === 'string' && index.name ? index.name : '取り込んだMODパック',
+    version: typeof deps.minecraft === 'string' ? deps.minecraft : '',
+    loader: loaderKey || '',
+    mods: slugs,
+    unknownCount: unknown.length + overrideJars.length,
+  };
+}
+async function importMrpackFile(file) {
+  try {
+    if (file.size > 50 * 1024 * 1024) throw new Error('ファイルが大きすぎます（上限50MB）。');
+    const pack = await parseMrpackFile(file);
+    if (!pack.mods.length) throw new Error('MODパックからMODを特定できませんでした。');
+    const planned = planPresetImport([{ name: pack.name, base: null, mods: pack.mods, version: pack.version, loader: pack.loader, memo: '' }]);
+    if (pack.unknownCount) planned[0].warnings.push(`特定できなかったファイルが ${pack.unknownCount} 件あるため、それらは取り込みません`);
+    if (await importPreviewOverlay(planned)) applyPresetImport(planned);
+  } catch (err) {
+    await confirmOverlay({ title: '取り込めません', body: esc(err && err.message ? err.message : '取り込みに失敗しました。'), okLabel: '閉じる', hideCancel: true });
+  }
+}
+/* --- サーバー用MODリスト --- */
+async function checkServerPack() {
+  const pack = state.serverPack;
+  if (!pack || !pack.mods.length) return;
+  const results = {};
+  await runLimited(pack.mods, 6, async (slug) => {
+    try { results[slug] = await checkOne(slug, { version: pack.version || state.version, loader: pack.loader || state.loader }); }
+    catch { results[slug] = { supported: false, error: true, deps: [], file: null }; }
+  });
+  pack.results = results;
+  pack.checkedAt = Date.now();
+  save();
+  renderServerPack();
+}
+function renderServerPack() {
+  const box = document.getElementById('serverPackResult');
+  if (!box) return;
+  const pack = state.serverPack;
+  if (!pack) { box.innerHTML = '<p class="note">まだサーバー用リストがありません。.mrpackやJSONファイルを選ぶか、JSON本文を貼り付けてください。</p>'; return; }
+  const rows = pack.mods.map((slug) => {
+    const r = pack.results && pack.results[slug];
+    const name = projects[slug] ? projects[slug].title : slug;
+    const label = !r ? '未チェック' : r.error ? '取得エラー' : supportStatusLabel(r);
+    const mine = state.presets.some((p) => effectiveMods(p).some((e) => e.slug === slug));
+    return `<div class="preset-import-row"><div class="rname">${esc(name)}</div><div class="rmeta">${esc(label)}${mine ? ' ・ 自分のプリセットにも入っています' : ' ・ 自分のプリセットには入っていません'}</div></div>`;
+  }).join('');
+  box.innerHTML = `<p class="note">「${esc(pack.name)}」（Minecraft ${esc(pack.version || '?')} / ${esc(loaderLabel(pack.loader || state.loader))}、${pack.mods.length} MOD）${pack.checkedAt ? ' ・ チェック済み' : ''}</p>`
+    + `<div class="preset-import-list">${rows}</div>`;
+}
+async function setServerPackFromFile(file) {
+  try {
+    let pack;
+    if (/\.mrpack$/i.test(file.name)) {
+      pack = await parseMrpackFile(file);
+    } else {
+      const entries = parsePresetImportText(await file.text());
+      pack = entries[0];
+    }
+    state.serverPack = { name: pack.name, version: pack.version, loader: pack.loader, mods: pack.mods, checkedAt: null, results: null };
+    save(); renderServerPack();
+    showModUpdateToast(['サーバー用リストを取り込みました。「対応をチェック」で確認できます']);
+  } catch (err) {
+    await confirmOverlay({ title: '取り込めません', body: esc(err && err.message ? err.message : '取り込みに失敗しました。'), okLabel: '閉じる', hideCancel: true });
+  }
+}
+/* --- ランチャー連携 (Prism Launcher等) --- */
+let launcherFound = null; // {name, version, loader, slugs:[{slug,title}], unknown}
+async function handleLauncherFolder(fileList) {
+  const box = document.getElementById('launcherResult');
+  const files = [...fileList];
+  const pathOf = (f) => (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+  const jars = files.filter((f) => /(^|\/)mods\/[^/]+\.jar$/i.test(pathOf(f)));
+  const cfg = files.find((f) => /(^|\/)instance\.cfg$/i.test(pathOf(f)));
+  const mmcPack = files.find((f) => /(^|\/)mmc-pack\.json$/i.test(pathOf(f)));
+  let name = 'ランチャーのインスタンス';
+  let version = '';
+  let loader = '';
+  try {
+    if (cfg) {
+      const text = await cfg.text();
+      const m = text.match(/^name=(.+)$/m);
+      if (m) name = m[1].trim();
+    }
+    if (mmcPack) {
+      const data = JSON.parse(await mmcPack.text());
+      for (const c of (data.components || [])) {
+        if (c.uid === 'net.minecraft') version = c.version || '';
+        if (/fabric/i.test(c.uid || '')) loader = 'fabric';
+        if (/quilt/i.test(c.uid || '')) loader = 'quilt';
+        if (/neoforge/i.test(c.uid || '')) loader = 'neoforge';
+        if (/forge/i.test(c.uid || '') && !/neoforge/i.test(c.uid || '')) loader = 'forge';
+      }
+    }
+  } catch { /* 読めなくてもjar照合は続ける */ }
+  if (!jars.length) {
+    box.innerHTML = '<p class="note">modsフォルダのjarが見つかりませんでした。インスタンスフォルダ（.minecraftやmodsを含むフォルダ）を選んでください。フォルダ選択はパソコンのブラウザで使えます。</p>';
+    return;
+  }
+  box.innerHTML = `<p class="note">照合中…（${jars.length}件）</p>`;
+  const byHash = {};
+  for (const f of jars) {
+    try { byHash[await sha1Hex(await f.arrayBuffer())] = f.name; } catch { /* ignore */ }
+  }
+  let versionMap = {};
+  try {
+    versionMap = await api('/version_files', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hashes: Object.keys(byHash), algorithm: 'sha1' }),
+    });
+  } catch {
+    box.innerHTML = '<p class="note">Modrinthへの照合に失敗しました。通信状態を確認してもう一度選んでください。</p>';
+    return;
+  }
+  const slugs = [];
+  let unknown = 0;
+  for (const [hash, fileName] of Object.entries(byHash)) {
+    const v = versionMap[hash];
+    if (!v) { unknown++; continue; }
+    try {
+      const p = await fetchProject(v.project_id);
+      if (p && (!p.project_type || p.project_type === 'mod') && !slugs.some((x) => x.slug === p.slug)) {
+        slugs.push({ slug: p.slug, title: p.title, file: fileName });
+      }
+    } catch { unknown++; }
+  }
+  launcherFound = { name, version: version || state.version, loader: loader || state.loader, slugs, unknown };
+  renderLauncherResult();
+}
+function renderLauncherResult() {
+  const box = document.getElementById('launcherResult');
+  if (!box || !launcherFound) return;
+  const preset = activePreset();
+  const jarSlugs = new Set(launcherFound.slugs.map((x) => x.slug));
+  let diffHtml = '';
+  if (preset) {
+    const eff = effectiveMods(preset);
+    const presetSlugs = new Set(eff.map((e) => e.slug));
+    const missing = eff.filter((e) => !jarSlugs.has(e.slug)).map((e) => (projects[e.slug] ? projects[e.slug].title : e.slug));
+    const extra = launcherFound.slugs.filter((x) => !presetSlugs.has(x.slug));
+    diffHtml = `<p class="note">選択中プリセット「${esc(preset.name)}」との違い: プリセットにあるが入っていない ${missing.length}件（${esc(missing.join('、') || 'なし')}）／ 入っているがプリセットに無い ${extra.length}件（${esc(extra.map((x) => x.title).join('、') || 'なし')}）</p>`
+      + (extra.length ? '<div class="preset-io-btns"><button type="button" class="btn" id="launcherSyncBtn">入っているMODをプリセットに追加して同期</button></div>' : '');
+  }
+  box.innerHTML = `<p class="note">「${esc(launcherFound.name)}」（Minecraft ${esc(launcherFound.version || '?')} / ${esc(loaderLabel(launcherFound.loader))}）: MOD ${launcherFound.slugs.length}件を特定${launcherFound.unknown ? `、特定できなかったjar ${launcherFound.unknown}件` : ''}</p>`
+    + diffHtml
+    + '<div class="preset-io-btns"><button type="button" class="btn btn-green" id="launcherCreateBtn">このインスタンスからプリセットを作る</button></div>';
+  const createBtn = box.querySelector('#launcherCreateBtn');
+  if (createBtn) createBtn.addEventListener('click', async () => {
+    const planned = planPresetImport([{
+      name: launcherFound.name, base: null, mods: launcherFound.slugs.map((x) => x.slug),
+      version: launcherFound.version, loader: launcherFound.loader, memo: '',
+    }]);
+    if (await importPreviewOverlay(planned)) applyPresetImport(planned);
+  });
+  const syncBtn = box.querySelector('#launcherSyncBtn');
+  if (syncBtn) syncBtn.addEventListener('click', () => {
+    const p = activePreset();
+    if (!p) return;
+    const have = new Set(effectiveMods(p).map((e) => e.slug));
+    let added = 0;
+    for (const x of launcherFound.slugs) {
+      if (!have.has(x.slug)) { p.mods.push(x.slug); added++; }
+    }
+    save(); refreshPresetViews(); renderLauncherResult();
+    showModUpdateToast([`${added}件のMODをプリセット「${esc(p.name)}」に追加しました`]);
+  });
+}
+/* --- 統計ダッシュボード --- */
+function recordCheckHistory(presetId, target, bySlug) {
+  const preset = presetById(presetId);
+  if (!preset) return;
+  const eff = effectiveMods(preset);
+  const mods = {};
+  const counts = { supported: 0, beta: 0, unsupported: 0 };
+  for (const e of eff) {
+    const cls = resultClass(bySlug[e.slug]);
+    mods[e.slug] = cls;
+    if (counts[cls] !== undefined) counts[cls]++;
+  }
+  if (!Object.keys(mods).length) return;
+  state.checkHistory = Array.isArray(state.checkHistory) ? state.checkHistory : [];
+  state.checkHistory.unshift({
+    at: Date.now(), presetId, presetName: preset.name,
+    target: target.version + '|' + target.loader, counts, mods,
+  });
+  state.checkHistory = state.checkHistory.slice(0, 100);
+}
+function renderStats() {
+  const box = document.getElementById('statsBody');
+  if (!box) return;
+  const history = (state.checkHistory || []).slice().reverse(); // 古い順
+  if (!history.length) {
+    box.innerHTML = '<p class="note">まだチェック履歴がありません。「チェック」を実行すると、ここに対応状況の推移が残ります。</p>';
+    return;
+  }
+  const maxTotal = Math.max(1, ...history.map((h) => h.counts.supported + h.counts.beta + h.counts.unsupported));
+  const W = 640; const H = 180; const pad = 28;
+  const x = (i) => pad + (history.length === 1 ? (W - pad * 2) / 2 : (i * (W - pad * 2)) / (history.length - 1));
+  const y = (v) => H - pad - (v / maxTotal) * (H - pad * 2);
+  const line = (key) => history.map((h, i) => `${x(i).toFixed(1)},${y(h.counts[key]).toFixed(1)}`).join(' ');
+  const bars = history.map((h, i) => {
+    const total = h.counts.supported + h.counts.beta + h.counts.unsupported;
+    const pct = total ? Math.round(((h.counts.supported + h.counts.beta) / total) * 100) : 0;
+    return `<div class="preset-import-row"><div class="rname">${esc(new Date(h.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}「${esc(h.presetName)}」</div>`
+      + `<div class="mmw-xp" role="img" aria-label="対応割合 ${pct}%"><div class="mmw-xp-fill" style="transform:scaleX(${pct / 100})"></div></div>`
+      + `<div class="rmeta">対応済み ${h.counts.supported}・備考あり ${h.counts.beta}・未対応 ${h.counts.unsupported}（対応割合 ${pct}%）</div></div>`;
+  }).reverse().join('');
+  // 対応が進んだMOD / ずっと未対応のMOD
+  const firstSeen = {};
+  const lastSeen = {};
+  const alwaysUnsupported = {};
+  for (const h of history) {
+    for (const [slug, cls] of Object.entries(h.mods)) {
+      if (!(slug in firstSeen)) firstSeen[slug] = cls;
+      lastSeen[slug] = cls;
+      if (cls !== 'unsupported') alwaysUnsupported[slug] = false;
+      else if (!(slug in alwaysUnsupported)) alwaysUnsupported[slug] = true;
+    }
+  }
+  const nameOf = (slug) => (projects[slug] ? projects[slug].title : slug);
+  const progressed = Object.keys(lastSeen).filter((s) => firstSeen[s] === 'unsupported' && lastSeen[s] !== 'unsupported');
+  const stuck = Object.keys(alwaysUnsupported).filter((s) => alwaysUnsupported[s] && history.length >= 2);
+  box.innerHTML = `
+    <svg class="stats-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="対応状況の推移グラフ">
+      <line x1="${pad}" y1="${H - pad}" x2="${W - pad}" y2="${H - pad}" stroke="currentColor" opacity="0.4"/>
+      <polyline points="${line('supported')}" fill="none" stroke="#7ee95a" stroke-width="3"/>
+      <polyline points="${line('beta')}" fill="none" stroke="#e8c85a" stroke-width="3"/>
+      <polyline points="${line('unsupported')}" fill="none" stroke="#e85a5a" stroke-width="3"/>
+    </svg>
+    <div class="stats-legend"><span>■ 対応済み</span><span>■ 備考あり</span><span>■ 未対応</span><span>（チェック ${history.length}回分）</span></div>
+    <h3 class="section-subtitle">対応が進んだMOD（${progressed.length}件）</h3>
+    <p class="note">${progressed.length ? esc(progressed.map(nameOf).join('、')) : 'まだありません。未対応だったMODが対応すると、ここに出ます。'}</p>
+    <h3 class="section-subtitle">ずっと未対応のMOD（${stuck.length}件）</h3>
+    <p class="note">${stuck.length ? esc(stuck.map(nameOf).join('、')) : 'ありません。'}</p>
+    <h3 class="section-subtitle">チェック履歴</h3>
+    <div class="preset-import-list">${bars}</div>`;
+}
+/* --- 設定画面への組み込み --- */
+function setupPackSections() {
+  const presetPanel = document.getElementById('settingsPreset');
+  if (presetPanel && !document.getElementById('mrpackSection')) {
+    const sec = document.createElement('div');
+    sec.id = 'mrpackSection';
+    sec.innerHTML = `
+      <h3 class="section-subtitle">MODパック（.mrpack）</h3>
+      <p class="note">選択中プリセットをModrinthのMODパック形式（.mrpack）で書き出せます。Modrinth AppやPrism Launcherでそのまま読み込めます。逆に、受け取った.mrpackを取り込むこともできます。</p>
+      <div class="preset-io-btns">
+        <button type="button" class="btn" id="mrpackExportBtn">選択中プリセットを.mrpackで書き出す</button>
+        <label class="btn">.mrpackを取り込む<input id="mrpackImportFile" type="file" accept=".mrpack" class="visually-hidden-file" aria-label=".mrpackファイルを選ぶ"></label>
+      </div>
+      <h3 class="section-subtitle">サーバー用MODリスト</h3>
+      <p class="note">マルチサーバーで必要なMODリスト（.mrpackやJSON）を取り込むと、そのサーバーに入るのに必要なMODの対応状況をチェックできます。</p>
+      <div class="preset-io-btns">
+        <label class="btn">サーバーのリストを選ぶ<input id="serverPackFile" type="file" accept=".mrpack,.json,application/json" class="visually-hidden-file" aria-label="サーバー用リストのファイルを選ぶ"></label>
+        <button type="button" class="btn btn-green" id="serverPackCheckBtn">対応をチェック</button>
+        <button type="button" class="btn" id="serverPackImportBtn">プリセットとして取り込む</button>
+      </div>
+      <div id="serverPackResult" aria-live="polite"></div>`;
+    presetPanel.appendChild(sec);
+    sec.querySelector('#mrpackExportBtn').addEventListener('click', () => {
+      const p = activePreset();
+      if (!p) { showModUpdateToast(['プリセットを選択してください']); return; }
+      exportMrpack(p);
+    });
+    const importInput = sec.querySelector('#mrpackImportFile');
+    importInput.addEventListener('change', () => {
+      const f = importInput.files && importInput.files[0];
+      importInput.value = '';
+      if (f) importMrpackFile(f);
+    });
+    const serverInput = sec.querySelector('#serverPackFile');
+    serverInput.addEventListener('change', () => {
+      const f = serverInput.files && serverInput.files[0];
+      serverInput.value = '';
+      if (f) setServerPackFromFile(f);
+    });
+    sec.querySelector('#serverPackCheckBtn').addEventListener('click', checkServerPack);
+    sec.querySelector('#serverPackImportBtn').addEventListener('click', async () => {
+      const pack = state.serverPack;
+      if (!pack) { showModUpdateToast(['先にサーバー用リストを取り込んでください']); return; }
+      const planned = planPresetImport([{ name: pack.name, base: null, mods: pack.mods, version: pack.version, loader: pack.loader, memo: '' }]);
+      if (await importPreviewOverlay(planned)) applyPresetImport(planned);
+    });
+    renderServerPack();
+  }
+  const modPanel = document.getElementById('settingsMod');
+  if (modPanel && !document.getElementById('launcherSection')) {
+    const sec = document.createElement('div');
+    sec.id = 'launcherSection';
+    sec.innerHTML = `
+      <h3 class="section-subtitle">ランチャーのインスタンスと比べる</h3>
+      <p class="note">Prism Launcherなどのインスタンスフォルダを選ぶと、実際に入っているMODを特定して、選択中プリセットとの違いを表示します。入っているMODをプリセットに追加して同期したり、インスタンスから新しいプリセットを作ったりできます。フォルダ選択はパソコンのブラウザで使えます（スマホでは使えない場合があります）。jar自体は送信されません。</p>
+      <div class="preset-io-btns">
+        <label class="btn">インスタンスフォルダを選ぶ<input id="launcherFolder" type="file" webkitdirectory class="visually-hidden-file" aria-label="インスタンスフォルダを選ぶ"></label>
+      </div>
+      <div id="launcherResult" aria-live="polite"></div>`;
+    modPanel.appendChild(sec);
+    const input = sec.querySelector('#launcherFolder');
+    input.addEventListener('change', () => {
+      if (input.files && input.files.length) handleLauncherFolder(input.files);
+      input.value = '';
+    });
+  }
+  // 統計: 設定一覧に行とパネルを追加
+  const settingsHome = document.querySelector('[data-settings-open="settingsDev"]');
+  if (settingsHome && !document.querySelector('[data-settings-open="settingsStats"]')) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'settings-row';
+    row.dataset.settingsOpen = 'settingsStats';
+    row.innerHTML = '<span class="ic settings-row-icon" aria-hidden="true">📊</span>'
+      + '<span class="settings-row-name">統計</span>'
+      + '<span class="settings-row-summary">対応状況の推移</span>'
+      + '<span class="settings-row-chevron" aria-hidden="true">›</span>';
+    settingsHome.parentElement.appendChild(row);
+    const panel = document.createElement('section');
+    panel.className = 'panel settings-panel';
+    panel.id = 'settingsStats';
+    panel.hidden = true;
+    panel.innerHTML = '<button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>'
+      + '<h2 class="section-title">統計</h2>'
+      + '<p class="note">チェックするたびに記録される、対応状況の推移です。</p>'
+      + '<div id="statsBody"></div>';
+    const devPanel = document.getElementById('settingsDev');
+    devPanel.parentElement.appendChild(panel);
+    row.addEventListener('click', () => {
+      if (typeof SETTINGS_PAGES !== 'undefined' && !SETTINGS_PAGES.includes('settingsStats')) SETTINGS_PAGES.push('settingsStats');
+      openSettingsPage('settingsStats');
+      renderStats();
+    });
+    panel.querySelector('[data-settings-back]').addEventListener('click', () => {
+      closeSettingsPage();
+    });
+  }
+}
+setupPackSections();
