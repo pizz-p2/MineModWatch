@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26122811)';
+const VERSION_LABEL = 'v2.0 (build:26122812)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -207,6 +207,7 @@ function defaultState() {
     subHorizontal: true, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は横)
     floatSyncDevice: true, // 半透明＋ぼかしを端末の視差効果/透明度設定に連動 (既定オン)
     floatBlur: true, // 連動オフのときの手動設定: 半透明＋ぼかしを使うか (既定は透ける)
+    lightMode: 'auto', // 軽量モード 'auto' (端末性能で自動判定・既定) | 'on' | 'off'
     showUpdateNotes: true, // アップデート後の更新内容を表示 (既定オン。「今後は表示しない」でオフ)
     // MOD更新の通知: 全体・種類 (対応したとき / 新バージョン)・MOD個別 (mutedに入れたslugだけOFF、既定はON)
     notify: { enabled: true, supported: true, updated: true, muted: {} },
@@ -245,6 +246,7 @@ function normalizeState(v) {
   s.subHorizontal = s.subHorizontal === undefined ? true : s.subHorizontal === true;
   s.floatSyncDevice = s.floatSyncDevice !== false;
   s.floatBlur = s.floatBlur !== false;
+  if (!['auto', 'on', 'off'].includes(s.lightMode)) s.lightMode = 'auto';
   s.showUpdateNotes = s.showUpdateNotes !== false;
   const presets = Array.isArray(s.presets) ? s.presets.filter((p) => p && typeof p === 'object') : [];
   s.presets = presets.map((p) => ({
@@ -641,7 +643,44 @@ function presetSubtreeHeight(preset) {
 }
 
 /* ================= Modrinth API ================= */
+/* 同時通信数の上限。並行チェック等で一斉に投げても、古い端末や
+   低速回線で詰まらないようキューで絞る (軽量モードではさらに少なく)。
+   429/503の再試行は従来通り api() 内で行う */
+let apiActive = 0;
+const apiQueue = [];
+function apiLimit() { return lightModeEnabled() ? 3 : 6; }
+function apiAcquire() {
+  return new Promise((resolve) => {
+    const tryRun = () => {
+      if (apiActive < apiLimit()) { apiActive++; resolve(); }
+      else apiQueue.push(tryRun);
+    };
+    tryRun();
+  });
+}
+function apiRelease() {
+  apiActive = Math.max(0, apiActive - 1);
+  const next = apiQueue.shift();
+  if (next) next();
+}
+/* Minecraftバージョン一覧は頻繁に変わらないので、短時間キャッシュして
+   起動時や対象変更のたびの通信を減らす */
+const apiCache = {}; // path -> {at, data}
+const API_CACHE_TTL = 10 * 60 * 1000;
 async function api(path, opts, retried) {
+  const cacheable = !opts && path === '/tag/game_version';
+  if (cacheable && !retried) {
+    const hit = apiCache[path];
+    if (hit && Date.now() - hit.at < API_CACHE_TTL) return hit.data;
+  }
+  await apiAcquire();
+  try {
+    const data = await apiInner(path, opts, retried);
+    if (cacheable) apiCache[path] = { at: Date.now(), data };
+    return data;
+  } finally { apiRelease(); }
+}
+async function apiInner(path, opts, retried) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 10000);
   try {
@@ -657,7 +696,7 @@ async function api(path, opts, retried) {
         const ra = Number(res.headers.get('Retry-After'));
         const wait = Number.isFinite(ra) && ra > 0 ? Math.min(ra * 1000, 5000) : 900 + Math.random() * 600;
         await new Promise((r) => setTimeout(r, wait));
-        return api(path, opts, true);
+        return apiInner(path, opts, true);
       }
       throw new Error('Modrinth API ' + res.status + ': ' + path);
     }
@@ -1056,6 +1095,7 @@ function showNextToast() {
 /* 同時実行数を絞って順に処理する。MODが多いプリセットでModrinthへ
    一斉にリクエストすると、取得エラーになりやすいため */
 async function runLimited(items, limit, fn) {
+  if (lightModeEnabled()) limit = Math.min(limit, 3);
   let i = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
     while (i < items.length) {
@@ -1598,6 +1638,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26122812, text: '古い端末でも使いやすいよう軽くしました。表示設定の「軽量モード」で自動・オン・オフを選べます' },
     { build: 26122811, text: 'ドット絵アイコン表示（ベータ）を終了し、アイコンは絵文字表示のみになりました' },
     { build: 26122810, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
     { build: 26122810, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
@@ -6526,6 +6567,43 @@ document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => {
   });
 });
 applySubHorizontal();
+/* 軽量モード: 古い端末でも重くならないよう、ぼかし・アニメーション・
+   同時通信数を抑える。設定は自動 (端末性能で判定・既定) / オン / オフ。
+   自動判定はメモリ量・CPUコア数・データセーバー/低速回線を見る
+   (取れない端末では通常表示のまま) */
+function lowSpecDevice() {
+  const nav = navigator;
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2) return true;
+  if (typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 2) return true;
+  const conn = nav.connection;
+  if (conn && (conn.saveData || conn.effectiveType === '2g' || conn.effectiveType === 'slow-2g')) return true;
+  return false;
+}
+function lightModeEnabled() {
+  if (state.lightMode === 'on') return true;
+  if (state.lightMode === 'off') return false;
+  return lowSpecDevice();
+}
+function applyLightMode() {
+  document.documentElement.classList.toggle('low-power', lightModeEnabled());
+  document.querySelectorAll('[data-light-mode-select]').forEach((sel) => { sel.value = state.lightMode; });
+  const note = $('lightModeNote');
+  if (note) {
+    note.textContent = state.lightMode === 'auto'
+      ? `自動では、端末の性能や通信状況を見て軽量表示にするかどうかを決めます。今は${lightModeEnabled() ? '軽量表示になっています' : '通常表示になっています'}。`
+      : state.lightMode === 'on'
+        ? '軽量表示にしています。ぼかしやアニメーションを抑え、通信の同時実行数も減らします。'
+        : '通常表示にしています。古い端末で重く感じる場合は「自動」か「オン」がおすすめです。';
+  }
+}
+document.querySelectorAll('[data-light-mode-select]').forEach((sel) => {
+  sel.addEventListener('change', () => {
+    state.lightMode = ['auto', 'on', 'off'].includes(sel.value) ? sel.value : 'auto';
+    save();
+    applyLightMode();
+    applyFloatBlur();
+  });
+});
 /* 半透明＋ぼかし (浮いている要素) のオンオフ。
    連動オン (既定) では端末の「視差効果を減らす」(prefers-reduced-motion) /
    「透明度を減らす」(prefers-reduced-transparency) に合わせ、どちらかオンなら透けない。
@@ -6537,6 +6615,7 @@ const reducedTransparencyQuery = window.matchMedia
   ? window.matchMedia('(prefers-reduced-transparency: reduce)')
   : null;
 function floatBlurEnabled() {
+  if (lightModeEnabled()) return false; // 軽量モードではぼかしを使わない
   if (state.floatSyncDevice !== false) {
     return !((reducedMotionQuery && reducedMotionQuery.matches)
       || (reducedTransparencyQuery && reducedTransparencyQuery.matches));
@@ -6577,6 +6656,7 @@ for (const q of [reducedMotionQuery, reducedTransparencyQuery]) {
   if (q.addEventListener) q.addEventListener('change', applyFloatBlur);
   else if (q.addListener) q.addListener(applyFloatBlur);
 }
+applyLightMode();
 applyFloatBlur();
 /* アップデート後の更新内容を表示するかどうか (表示設定のスイッチ) */
 function applyShowUpdateNotesSwitch() {
@@ -7123,6 +7203,11 @@ const I18N_EN = {
   'オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます。': 'When on, on phones and iPad the recommendation sub-tabs (Today’s recommendations / Watch later / Past recommendations) appear in a horizontal row above the tab bar. When off, they are stacked vertically.',
   '透け具合（半透明＋ぼかし）': 'Translucency (transparency + blur)',
   '半透明＋ぼかしを端末の設定に連動': 'Link transparency + blur to device settings',
+  '軽量モード（古い端末向け）': 'Lightweight mode (for older devices)',
+  '軽量モード': 'Lightweight mode',
+  '自動（端末に合わせる）': 'Auto (match device)',
+  'オン（常に軽く）': 'On (always light)',
+  'オフ（通常表示）': 'Off (normal display)',
   'オンにすると、端末の「視差効果を減らす」や「透明度を減らす」に合わせて、タブバーやダイアログなどが透けるかどうかが自動で決まります。オフにすると、下の「半透明＋ぼかし」で自分で選べます。': 'When on, whether the tab bar, dialogs, and similar elements are translucent follows your device’s “Reduce Motion” / “Reduce Transparency” settings. When off, you can choose yourself with “Transparency + blur” below.',
   '半透明＋ぼかし': 'Transparency + blur',
   'オンにすると、タブバーやダイアログなどの背景がうっすら透けてぼけます。オフにすると透けず、今までの見た目になります。': 'When on, backgrounds of the tab bar, dialogs, and similar elements are slightly translucent and blurred. When off, they are opaque, as before.',

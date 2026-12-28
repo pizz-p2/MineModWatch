@@ -2922,3 +2922,27 @@ html[data-biome].no-float-blur:not(.light) {
   --float-topbar: var(--header-bg);
 }
 
+
+/* 軽量モード (html.low-power): 古い端末向けに描画負荷を落とす。
+   表示設定「軽量モード」(自動/オン/オフ) からJSで付け外しする。
+   ぼかしは全て切り (不透明化は no-float-blur 側と併用)、
+   アニメーションはほぼ止め、重い影と背景質感も簡略化する */
+html.low-power *, html.low-power *::before, html.low-power *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation-duration: 0.001s !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001s !important;
+  scroll-behavior: auto !important;
+}
+html.low-power body { background-image: none; }
+html.low-power .card, html.low-power .panel, html.low-power .overlay-panel,
+html.low-power .pop-menu, html.low-power .preset-menu, html.low-power .theme-menu {
+  box-shadow: none;
+}
+/* 長いリストは画面外のカードの描画を後回しにする (対応ブラウザのみ。
+   未対応でも通常描画になるだけ)。軽量モード以外でも効く軽量化 */
+.card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}

@@ -48,9 +48,20 @@ try {
     : !(window.matchMedia('(prefers-reduced-transparency: reduce)').matches
       || window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!floatBlurOn) document.documentElement.classList.add('no-float-blur');
+  /* 軽量モードのちらつき防止: 設定 (自動/オン/オフ) と端末性能を先に判定する */
+  var lightMode = savedState.lightMode;
+  var lowSpec = (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2)
+    || (typeof navigator.hardwareConcurrency === 'number' && navigator.hardwareConcurrency <= 2)
+    || (navigator.connection && (navigator.connection.saveData
+      || navigator.connection.effectiveType === '2g'
+      || navigator.connection.effectiveType === 'slow-2g'));
+  if (lightMode === 'on' || (lightMode !== 'off' && lowSpec)) {
+    document.documentElement.classList.add('low-power');
+    document.documentElement.classList.add('no-float-blur');
+  }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-26122811">
+<link rel="stylesheet" href="style.css?v=2.0-26122812">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -248,7 +259,7 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:26122811)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:26122812)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -407,6 +418,16 @@ try {
         </label>
         <p class="note" id="floatBlurNote">オンにすると、タブバーやダイアログなどの背景がうっすら透けてぼけます。オフにすると透けず、今までの見た目になります。</p>
         </div>
+        <h3 class="section-subtitle">軽量モード（古い端末向け）</h3>
+        <label class="setting-row">
+          <span class="setting-label"><span class="ic" aria-hidden="true">🪶</span>軽量モード</span>
+          <select data-light-mode-select aria-label="軽量モード">
+            <option value="auto">自動（端末に合わせる）</option>
+            <option value="on">オン（常に軽く）</option>
+            <option value="off">オフ（通常表示）</option>
+          </select>
+        </label>
+        <p class="note" id="lightModeNote">自動では、端末の性能や通信状況を見て軽量表示にするかどうかを決めます。軽量表示ではぼかしやアニメーションを抑え、通信の同時実行数も減らします。</p>
         <h3 class="section-subtitle">アップデート</h3>
         <label class="setting-row">
           <span class="setting-label"><span class="ic" aria-hidden="true">✨</span>アップデート後の更新内容を表示</span>
@@ -465,7 +486,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-26122811"></script>
+<script src="app.js?v=2.0-26122812"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
