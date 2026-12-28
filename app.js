@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26122813)';
+const VERSION_LABEL = 'v2.0 (build:26122814)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1638,6 +1638,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26122814, text: 'テーマの「いつもの」の名前を「デフォルト」に変えました' },
     { build: 26122813, text: 'テーマの背景の市松模様をなくし、色だけが変わるようにしました' },
     { build: 26122812, text: '古い端末でも使いやすいよう軽くしました。表示設定の「軽量モード」で自動・オン・オフを選べます' },
     { build: 26122811, text: 'ドット絵アイコン表示（ベータ）を終了し、アイコンは絵文字表示のみになりました' },
@@ -7192,6 +7193,7 @@ const I18N_EN = {
   // ===== Display settings (static) =====
   '基本の見た目': 'Basic appearance',
   'テーマ': 'Theme',
+  'デフォルト': 'Default',
   'デバイスに合わせる': 'Match device',
   'ライト': 'Light',
   'ダーク': 'Dark',
@@ -7895,7 +7897,7 @@ const I18N_EN = {
 /* ================= v2.0 大型更新 ================= */
 /* --- テーマ (バイオーム風・カスタム) / 効果音 / 言語 --- */
 const BIOME_THEMES = [
-  ['default', 'いつもの'], ['plains', '平原'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
+  ['default', 'デフォルト'], ['plains', '平原'], ['desert', '砂漠'], ['ocean', '海'], ['nether', 'ネザー'],
   ['end', 'ジ・エンド'], ['snow', '雪原'], ['cherry', '桜'], ['mushroom', 'キノコ島'],
   ['custom', 'カスタム'],
 ];
