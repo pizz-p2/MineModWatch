@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.2 (build:26122727)';
+const VERSION_LABEL = 'v1.3 (build:2612297)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -106,6 +106,18 @@ const REC_CANDIDATES = [
   { slug: 'carry-on', desc: 'チェストやモブを持ち上げて運べるようにする。', merit: '中身入りのまま引っ越しや配置換えができる。' },
   { slug: 'durability-tooltip', desc: '道具の残り耐久値をツールチップに表示する。', merit: '大事な道具が壊れる前に気付ける。' },
   { slug: 'ambient-sounds', desc: '森や洞窟など場所ごとの環境音を追加する。', merit: '景色に合わせた音で没入感が増す。' },
+  { slug: 'rei', desc: 'レシピとアイテムをゲーム内で検索できる表示MOD。', merit: 'クラフト材料を調べるために画面を切り替えなくて済む。' },
+  { slug: 'yacl', desc: '多くのMODの設定画面で使われる設定ライブラリ。', merit: '設定画面のあるMODをまとめて使いやすくなる。' },
+  { slug: 'chatpatches', desc: 'チャット履歴を長く残し、検索やコピーもできるようにする。', merit: 'マルチで大事な発言を見失いにくくなる。' },
+  { slug: 'ears', desc: 'スキンに耳やしっぽなどの立体パーツを付けられる。', merit: '自分のスキンの個性をぐっと出せる。' },
+  { slug: 'modelfix', desc: 'ブロックモデルの隙間から見える線を直す。', merit: '建築の継ぎ目が綺麗に見えるようになる。' },
+  { slug: 'particle-rain', desc: '雨や雪の粒子表現を豊かにする。', merit: '天気が変わったときの景色の雰囲気が増す。' },
+  { slug: 'ok-zoomer', desc: 'キー操作でなめらかに視野をズームできる。', merit: '遠くの地形や建築をその場で確認できる。' },
+  { slug: 'shoulder-surfing-reloaded', desc: '三人称視点を肩越しの位置に調整できる。', merit: '自分の姿を見ながらでも前方が見やすくなる。' },
+  { slug: 'better-mount-hud', desc: '馬などに乗ったときのHUD表示を見やすくする。', merit: '乗り物の体力や自分の状態を同時に確認できる。' },
+  { slug: 'inventory-sorting', desc: 'インベントリやチェストの中身を自動で並び替える。', merit: '荷物整理の手間が減って探索に戻りやすくなる。' },
+  { slug: 'wavey-capes', desc: 'マントが風になびくように動く演出を付ける。', merit: '移動中の見た目が生き生きして見える。' },
+  { slug: 'custom-crosshair-mod', desc: '照準（クロスヘア）の形や色を自由に変えられる。', merit: '自分の見やすい照準で狙いやすくなる。' },
 ];
 
 const LOADER_LINKS = {
@@ -1013,21 +1025,58 @@ function openNotifyHistory() {
   });
   ov.querySelector('#ovOk').focus({ preventScroll: true });
 }
+const toastQueue = [];
+let toastShowing = false;
 function showModUpdateToast(lines) {
   if (!lines.length) return;
-  document.querySelectorAll('.supported-toast').forEach((el) => el.remove());
+  // 続けて来た通知で表示中のものが消えないよう、順番に表示する
+  toastQueue.push(lines);
+  if (!toastShowing) showNextToast();
+}
+function showNextToast() {
+  const lines = toastQueue.shift();
+  if (!lines) { toastShowing = false; return; }
+  toastShowing = true;
   const toast = document.createElement('div');
   toast.className = 'supported-toast';
   toast.setAttribute('role', 'status');
   toast.innerHTML = `<span class="supported-toast-text">${lines.join('<br>')}</span>`
     + '<button type="button" class="supported-toast-close" aria-label="閉じる">×</button>';
   document.body.appendChild(toast);
-  const close = () => toast.remove();
+  let timer = null;
+  let remaining = 0;
+  let startedAt = 0;
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    if (timer) clearTimeout(timer);
+    toast.remove();
+    showNextToast();
+  };
   toast.querySelector('.supported-toast-close').addEventListener('click', close);
-  // 通知が多いときは読み終わる前に消えないよう表示時間を延ばす。
-  // スクロール等で触ったら自動では消さず、✕で閉じてもらう
-  const timer = setTimeout(close, Math.min(30000, 10000 + Math.max(0, lines.length - 1) * 3000));
-  toast.addEventListener('pointerdown', () => clearTimeout(timer));
+  // 行数だけでなく文字数でも表示時間を延ばし、読み終わる前に消えないようにする
+  const textLen = lines.join('').replace(/<[^>]*>/g, '').length;
+  remaining = Math.min(30000, 8000 + Math.max(0, lines.length - 1) * 3000 + textLen * 60);
+  const startTimer = () => {
+    startedAt = Date.now();
+    timer = setTimeout(close, remaining);
+  };
+  const pauseTimer = () => {
+    if (!timer) return;
+    clearTimeout(timer);
+    timer = null;
+    remaining = Math.max(1000, remaining - (Date.now() - startedAt));
+  };
+  startTimer();
+  // 触れている間・閉じるボタンに操作位置がある間は消さず、離れたら再開する
+  let pointerDown = false;
+  toast.addEventListener('pointerdown', () => { pointerDown = true; pauseTimer(); });
+  toast.addEventListener('pointerup', () => { pointerDown = false; if (!timer) startTimer(); });
+  toast.addEventListener('pointercancel', () => { pointerDown = false; if (!timer) startTimer(); });
+  toast.addEventListener('pointerleave', () => { if (!pointerDown && !timer) startTimer(); });
+  toast.addEventListener('focusin', pauseTimer);
+  toast.addEventListener('focusout', () => { if (!timer) startTimer(); });
 }
 
 /* 同時実行数を絞って順に処理する。MODが多いプリセットでModrinthへ
@@ -1573,6 +1622,14 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v1.3', released: '2026年12月29日', items: [
+    { build: 2612297, text: 'おすすめの候補が12件増えました' },
+    { build: 2612285, text: 'ファイル取り込みの説明文の表記をそろえました' },
+    { build: 2612284, text: '通知の表示まわりと、設定スイッチの初期表示の細かいところを整えました' },
+    { build: 2612283, text: '透け具合のスイッチが今の状態を正しく表示するようになり、明るい画面でも通知の文字が読みやすくなりました' },
+    { build: 2612282, text: 'アップデート内容で新しい変更が先に出るようにし、通知が続いても消えずに順番に表示されるようにしました' },
+    { build: 2612281, text: '設定の一覧に戻ったときの位置や、バックアップの案内、プリセット追加途中のJSON取り込みへの移動など、細かい使い勝手を直しました' },
+  ] },
   { version: 'v1.2', released: '2026年12月27日', items: [
     { build: 2612277, text: '端末の「動きを減らす」がオンのときは画面の動きを控えめにし、検索候補が出たことを読み上げでも伝えるようにしました' },
     { build: 2612278, text: '設定のプリセット管理で、JSONの書き出し・取り込みをひとつの枠にまとめました' },
@@ -1768,12 +1825,15 @@ function changelogEntriesHtml(entries, concise) {
   // concise (更新直後の表示) では各項目の最初の文だけを出し、件数も絞る
   let rest = concise ? 6 : Infinity;
   return entries.map((entry, i) => {
-    const items = entry.items.slice(0, Math.max(rest, 0));
+    // 項目の並びが版ごとにばらついていても、新しいbuildから順に出す
+    // (同じbuild同士は元の相対順を保つ安定ソート)
+    const sorted = entry.items.slice().sort((a, b) => compareBuilds(b.build, a.build));
+    const items = sorted.slice(0, Math.max(rest, 0));
     rest -= items.length;
     if (!items.length) return '';
     const textOf = (item) => concise ? item.text.split('。')[0] + '。' : item.text;
     return `
-      <details class="changelog-entry"${i === 0 ? ' open' : ''}>
+      <details class="changelog-entry"${(concise || i === 0) ? ' open' : ''}>
         <summary><h4>${esc(entry.version)}${entry.released ? ` <span class="changelog-date">${esc(entry.released)}</span>` : ''}</h4></summary>
         <ul>${items.map((item) => `<li>${esc(textOf(item))}</li>`).join('')}</ul>
       </details>`;
@@ -1860,17 +1920,19 @@ function markBuildSeen() {
 }
 function updateEntriesSince(lastBuild) {
   return CHANGELOG
-    .map((entry) => ({ version: entry.version, items: entry.items.filter((item) => compareBuilds(item.build, lastBuild) > 0) }))
+    .map((entry) => ({ version: entry.version, released: entry.released, items: entry.items.filter((item) => compareBuilds(item.build, lastBuild) > 0) }))
     .filter((entry) => entry.items.length);
 }
-function openIconUpdateInfo() {
+function openIconUpdateInfo(backEntries) {
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アイコンの更新について</h3>
     <p class="note">ホーム画面のアイコンを洗練しました。フレームを消してダイヤのツルハシだけのデザインにしたので、iPhone・iPadの角丸でも、Androidの丸やしずく型の切り抜きでも欠けません。</p>
     <p class="note">新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。</p>
-    <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
+    <div class="overlay-btns">${backEntries ? '<button type="button" class="btn" id="ovBack">アップデート内容に戻る</button>' : ''}<button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
   ov.querySelector('.overlay-panel').classList.add('changelog-panel');
+  const backBtn = ov.querySelector('#ovBack');
+  if (backBtn) backBtn.addEventListener('click', () => openUpdateNotes(backEntries));
   const okBtn = ov.querySelector('#ovOk');
   okBtn.addEventListener('click', () => { markBuildSeen(); closeOverlay(); });
   okBtn.focus({ preventScroll: true });
@@ -1896,7 +1958,7 @@ function openUpdateNotes(entries) {
     closeOverlay();
   });
   const iconLink = ov.querySelector('#ovIconUpdate');
-  if (iconLink) iconLink.addEventListener('click', (e) => { e.preventDefault(); openIconUpdateInfo(); });
+  if (iconLink) iconLink.addEventListener('click', (e) => { e.preventDefault(); openIconUpdateInfo(entries); });
   okBtn.focus({ preventScroll: true });
 }
 function maybeShowUpdateNotes() {
@@ -2000,7 +2062,7 @@ function setTab(tab) {
   if (tab === 'home') renderHome();
   if (tab === 'rec') renderRec();
   if (tab === 'list') renderList();
-  if (tab === 'settings') { resetSettingsPage(); renderSettings(); }
+  if (tab === 'settings') { if (prevTab !== tab) resetSettingsPage(); renderSettings(); }
 }
 /* PC左タブ列でのピルY位置は上の3タブ (ホーム/おすすめ/MOD一覧) のみ。
    設定は一番下に分離し、ピルを滑らせずフェードで選択表示する */
@@ -3721,7 +3783,8 @@ function ensureRecSelection(dayNum) {
       const order = recCandidateOrder(dayNum, targetKeys)
         .filter((cand) => !(state.notInterested || []).includes(cand.slug));
       const resolved = await resolveSupportedRecs(order, (cand) => recEligibleForTargets(cand, targets));
-      result = { ...resolved, targets, targetSource: source, noTarget: false };
+      result = { ...resolved, targets, targetSource: source, noTarget: false,
+        ignoredCount: (state.notInterested || []).length, candidateCount: REC_CANDIDATES.length };
       // ホーム／カードで正式名を出せるよう、選ばれた分だけプロジェクト情報を取る
       await Promise.all(result.selected.map(async (cand) => {
         try { await fetchProject(cand.slug); } catch { /* 名前が取れなくてもスラッグで表示する */ }
@@ -3741,7 +3804,14 @@ function recSelectionNote(result) {
   if (!result.selected.length && result.errors) {
     return 'おすすめの対応状況を確認できませんでした。通信状態を確認して、もう一度開いてください。';
   }
-  if (!result.selected.length) return `${scope}に対応しているおすすめ候補がありません。`;
+  if (!result.selected.length) {
+    // 「興味なし」で候補が尽きた場合は、戻し方も伝える
+    if (result.ignoredCount && result.ignoredCount >= result.candidateCount) {
+      return 'すべてのおすすめ候補が「興味なし」になっています。「あとで見る」画面の「興味なしにしたMOD」から戻せます。';
+    }
+    return `${scope}に対応しているおすすめ候補がありません。`
+      + (result.ignoredCount ? '「興味なし」にしたMODは「あとで見る」画面から戻せます。' : '');
+  }
   return `${scope}に対応しているおすすめ候補が${result.selected.length}件のため、この日は${result.selected.length}件だけ表示しています。`
     + (result.errors ? '一部の候補は対応状況を確認できませんでした。' : '');
 }
@@ -4391,8 +4461,8 @@ function renderBackupNote() {
   if (show) {
     els.backupNote.innerHTML = icon('info', 'ic ic-sm')
       + (state.lastExportAt
-        ? `最後のバックアップ（エクスポート／共有）から${days}日経っています。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「全プリセットをエクスポート」で保存しておくのがおすすめです。`
-        : 'プリセットのバックアップをまだ取っていないようです。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「全プリセットをエクスポート」で保存しておくのがおすすめです。');
+        ? `最後のバックアップ（エクスポート／共有）から${days}日経っています。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「プリセットの書き出し・取り込み（JSON）」を開いて「全プリセットをエクスポート」で保存しておくのがおすすめです。`
+        : 'プリセットのバックアップをまだ取っていないようです。ブラウザのデータが消えるとプリセットも消えてしまうので、下の「プリセットの書き出し・取り込み（JSON）」を開いて「全プリセットをエクスポート」で保存しておくのがおすすめです。');
   }
 }
 /* 設定タブ: iOSの「設定」アプリ風の階層型。一覧 (settingsHome) から
@@ -4400,6 +4470,7 @@ function renderBackupNote() {
 const SETTINGS_PAGES = ['settingsCheck', 'settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsDev'];
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
+let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
 function applySettingsPage() {
   const home = $('settingsHome');
   if (home) home.hidden = !!settingsPage;
@@ -4410,7 +4481,11 @@ function applySettingsPage() {
 }
 function openSettingsPage(id, opts) {
   if (!SETTINGS_PAGES.includes(id)) return;
-  if (!settingsPage) settingsHomeScroll = window.scrollY || 0;
+  if (!settingsPage) {
+    settingsHomeScroll = window.scrollY || 0;
+    const mainEl = $('mainContent');
+    settingsHomeMainScroll = mainEl ? mainEl.scrollTop : 0;
+  }
   settingsPage = id;
   applySettingsPage();
   updateSettingsSummaries();
@@ -4430,6 +4505,8 @@ function closeSettingsPage() {
   applySettingsPage();
   updateSettingsSummaries();
   window.scrollTo(0, settingsHomeScroll);
+  const mainEl = $('mainContent');
+  if (mainEl) mainEl.scrollTop = settingsHomeMainScroll;
   if (prev) {
     const row = document.querySelector('[data-settings-open="' + prev + '"]');
     if (row) row.focus({ preventScroll: true });
@@ -4439,6 +4516,7 @@ function closeSettingsPage() {
 function resetSettingsPage() {
   settingsPage = null;
   settingsHomeScroll = 0;
+  settingsHomeMainScroll = 0;
   applySettingsPage();
   updateSettingsSummaries();
 }
@@ -4450,7 +4528,8 @@ function updateSettingsSummaries() {
   set('settingsSummaryPreset', preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'));
   set('settingsSummaryMod', preset ? effectiveMods(preset).length + ' MOD' : 'プリセット未選択');
   set('settingsSummaryDisplay', { light: 'ライト', dark: 'ダーク', system: 'デバイスに合わせる' }[state.theme] || 'デバイスに合わせる');
-  set('settingsSummaryNotify', state.notify && state.notify.enabled ? 'オン' : 'オフ');
+  set('settingsSummaryNotify', !state.notify || !state.notify.enabled ? 'オフ'
+    : (!state.notify.supported && !state.notify.updated) ? '種類がオフ' : 'オン');
   set('settingsSummaryDev', 'ぴっつ (pizz-p2)');
 }
 document.querySelectorAll('[data-settings-open]').forEach((btn) => {
@@ -4636,6 +4715,15 @@ function createPresetFlow() {
       root.querySelector('#wzCancel').addEventListener('click', () => finish(null));
       const jsonLink = root.querySelector('#wzJsonImport');
       if (jsonLink) jsonLink.addEventListener('click', () => {
+        // 入力途中なら、無警告で下書きを捨てないよう1回目で警告する
+        const nameInput = root.querySelector('#wzName');
+        const dirty = draft.step > 1 || draft.mods.length
+          || (nameInput && nameInput.value.trim());
+        if (dirty && !jsonLink.dataset.warned) {
+          jsonLink.dataset.warned = '1';
+          jsonLink.textContent = '入力中の内容は消えます。もう一度押すとJSONの取り込みへ進みます';
+          return;
+        }
         finish(null);
         setTab('settings');
         openSettingsPage('settingsPreset', { noFocus: true });
@@ -4643,7 +4731,8 @@ function createPresetFlow() {
         const toggle = $('presetIoToggle');
         if (body && body.hidden && toggle) toggle.click();
         const block = document.querySelector('.preset-io-block');
-        if (block) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (block) block.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        if (toggle) toggle.focus({ preventScroll: true });
       });
       const back = root.querySelector('#wzBack');
       if (back) back.addEventListener('click', () => { draft.step--; render(); });
@@ -5097,14 +5186,24 @@ els.presetList.addEventListener('click', (e) => {
     save(); refreshPresetViews();
     if (hadFocus) {
       const next = els.presetList.querySelector(`[data-${upBtn ? 'pup' : 'pdown'}="${CSS.escape(id)}"]`);
-      if (next && !next.disabled) next.focus({ preventScroll: true });
+      // 端まで移動して押した矢印が無効になったら、反対向きの矢印へ移す
+      const alt = els.presetList.querySelector(`[data-${upBtn ? 'pdown' : 'pup'}="${CSS.escape(id)}"]`);
+      const target = next && !next.disabled ? next : alt;
+      if (target && !target.disabled) target.focus({ preventScroll: true });
     }
     return;
   }
   const selectBtn = e.target.closest('[data-pselect]');
   if (selectBtn) {
-    setActivePreset(selectBtn.dataset.pselect);
+    const hadFocus = document.activeElement === selectBtn;
+    const id = selectBtn.dataset.pselect;
+    setActivePreset(id);
     save(); refreshPresetViews();
+    // 「選択」ボタン自体が消えるため、同じ行の「…」ボタンへ操作位置を移す
+    if (hadFocus) {
+      const menuBtn = els.presetList.querySelector(`[data-pmenu="${CSS.escape(id)}"]`);
+      if (menuBtn) menuBtn.focus({ preventScroll: true });
+    }
     return;
   }
   const btn = e.target.closest('[data-pmenu]');
@@ -5755,7 +5854,7 @@ async function handleImportFiles(fileList) {
   // 「選んだはずなのに無い」となるので、理由を表示する
   const disabledFiles = allFiles.filter((f) => f.name.toLowerCase().endsWith('.jar.disabled'));
   if (!files.length) {
-    els.importReview.innerHTML = `<p class="note">.jar ファイルが見つかりませんでした。MODの .jar ファイル${IS_PC ? '（またはそれが入った mods フォルダ）' : ''}を選んでください。</p>`
+    els.importReview.innerHTML = `<p class="note">.jarファイルが見つかりませんでした。MODの.jarファイル${IS_PC ? '（またはそれが入ったmodsフォルダ）' : ''}を選んでください。</p>`
       + disabledFiles.map((f) => `<div class="import-item"><span class="miss">${esc(displayName(f))} → 無効化されたMOD（.jar.disabled）のため取り込みません</span></div>`).join('');
     return;
   }
@@ -6061,12 +6160,14 @@ function applyFloatBlur() {
   document.documentElement.classList.toggle('no-float-blur', !floatBlurEnabled());
   document.querySelectorAll('[data-float-sync-switch]').forEach((sw) => { sw.checked = sync; });
   document.querySelectorAll('[data-float-blur-switch]').forEach((sw) => {
-    sw.checked = state.floatBlur !== false;
+    // 連動オンの間は保存値ではなく、今実際に透けているかどうかを表示する
+    // (保存値は触らないので、連動をオフに戻せば元の値表示に戻る)
+    sw.checked = sync ? floatBlurEnabled() : state.floatBlur !== false;
     sw.disabled = sync;
   });
   const note = $('floatBlurNote');
   if (note) note.textContent = sync
-    ? '上の「端末の設定に連動」がオンの間は、このスイッチは使えません。連動をオフにすると、ここで透けるかどうかを選べます。'
+    ? `上の「端末の設定に連動」がオンの間は、このスイッチは使えません。今は端末の設定により${floatBlurEnabled() ? '透けています' : '透けていません'}。連動をオフにすると、ここで透けるかどうかを選べます。`
     : 'オンにすると、タブバーやダイアログなどの背景がうっすら透けてぼけます。オフにすると透けず、今までの見た目になります。';
 }
 document.querySelectorAll('[data-float-sync-switch]').forEach((sw) => {
@@ -6135,6 +6236,7 @@ window.addEventListener('storage', (e) => {
   applyTabGreenLine();
   applySubHorizontal();
   applyFloatBlur();
+  applyShowUpdateNotesSwitch();
   refreshPresetViews();
   syncRecTabLabel();
   if (keepInput) {
@@ -6411,7 +6513,7 @@ async function init() {
   // modsフォルダ読み込みはPCのみ。スマホ・iPadでは.jarファイル選択だけ残す
   if (!IS_PC) {
     if (els.importSection) els.importSection.innerHTML = `${icon('folder')} .jarファイルから取り込む`;
-    if (els.importNote) els.importNote.textContent = '.jar ファイルを選ぶと、ファイルの指紋のような値（ハッシュ）で Modrinth と照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。';
+    if (els.importNote) els.importNote.textContent = '.jarファイルを選ぶと、ファイルの指紋のような値（ハッシュ）でModrinthと照合してMODを特定し、新しいプリセットとして保存できます。jar自体は送信されません（照合用の値だけ送信します）。';
   }
   hydrateStaticIcons();
   // 静的HTML側の装飾アイコンも読み上げ対象から外す
