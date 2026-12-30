@@ -2930,3 +2930,9 @@ html.low-power[data-biome] body { background-image: none; background-attachment:
 @media (max-width: 640px) {
   .feedback-frame { width: calc(100% + 32px); margin-left: -16px; margin-right: -16px; }
 }
+
+/* アプリ化の説明: 手順リストと他OS分の折りたたみ */
+.install-steps { margin: 8px 0 10px; padding-left: 24px; line-height: 1.7; font-size: 13px; }
+.install-steps li { margin: 4px 0; }
+.install-other { margin: 16px 0 4px; }
+.install-other summary { cursor: pointer; font-size: 13px; padding: 8px 0; }

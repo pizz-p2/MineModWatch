@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612308)';
+const VERSION_LABEL = 'v2.0 (build:2612309)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612309, text: '設定に「アプリとして使う方法」が付きました。使っている端末に合わせた、ホーム画面やデスクトップへの追加手順が見られます' },
     { build: 2612308, text: 'フィードバックフォームは普段折りたたまれていて、開いたときだけ読み込むようになりました' },
     { build: 2612307, text: '設定に「フィードバック」が付きました。バグ報告や要望をアプリ内から送れます' },
     { build: 2612306, text: '設定の「チェック設定」と「プリセット管理」を「プリセットとチェック」にまとめました。バージョンやローダーはプリセットごとに決めるものなので、同じ画面で設定できます' },
@@ -5034,7 +5035,7 @@ function renderBackupNote() {
 }
 /* 設定タブ: iOSの「設定」アプリ風の階層型。一覧 (settingsHome) から
    カテゴリを選ぶと詳細画面 (各 settings-panel) に進み、「‹ 設定」で戻る */
-const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsFeedback', 'settingsDev'];
+const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsAppInstall', 'settingsFeedback', 'settingsDev'];
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
 let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
@@ -5115,6 +5116,38 @@ function resetSettingsPage() {
   applySettingsPage();
   updateSettingsSummaries();
 }
+/* アプリ化の説明は、その端末のOS向けを最初に出し、他OS分は折りたたみへ */
+function detectInstallOs() {
+  const ua = navigator.userAgent || '';
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  if (/iPhone|iPad|iPod/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  if (/Win/i.test(platform) || /Windows/i.test(ua)) return 'windows';
+  if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return 'mac';
+  return 'other';
+}
+function isStandaloneApp() {
+  return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || navigator.standalone === true;
+}
+function setupAppInstallGuide() {
+  const primary = $('appInstallPrimary');
+  const other = $('appInstallOther');
+  const otherBody = $('appInstallOtherBody');
+  if (!primary || !other || !otherBody) return;
+  const os = detectInstallOs();
+  document.querySelectorAll('[data-install-os]').forEach((section) => {
+    if (section.dataset.installOs === os) primary.appendChild(section);
+    else otherBody.appendChild(section);
+  });
+  other.hidden = !otherBody.children.length;
+  const standalone = isStandaloneApp();
+  const standaloneNote = $('appInstallStandalone');
+  const browserNote = $('appInstallBrowser');
+  if (standaloneNote) standaloneNote.hidden = !standalone;
+  if (browserNote) browserNote.hidden = standalone;
+}
+setupAppInstallGuide();
 /* 一覧行の右側に出す現在の値の要約 */
 function updateSettingsSummaries() {
   const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
@@ -5125,6 +5158,7 @@ function updateSettingsSummaries() {
   set('settingsSummaryDisplay', { light: 'ライト', dark: 'ダーク', system: 'デバイスに合わせる' }[state.theme] || 'デバイスに合わせる');
   set('settingsSummaryNotify', !state.notify || !state.notify.enabled ? 'オフ'
     : (!state.notify.supported && !state.notify.updated) ? '種類がオフ' : 'オン');
+  set('settingsSummaryAppInstall', isStandaloneApp() ? 'アプリとして起動中' : 'ホーム画面に追加');
   set('settingsSummaryDev', 'ぴっつ (pizz-p2)');
 }
 document.querySelectorAll('[data-settings-open]').forEach((btn) => {
@@ -7460,7 +7494,36 @@ const I18N_EN = {
   '表示設定': 'Display settings',
   'アプリ内通知': 'In-app notifications',
   'その他': 'Other',
-  'フィードバックと開発者情報、紹介・変更履歴': 'Feedback, developer info, intro, and changelog',
+  'アプリ化の方法、フィードバックと開発者情報、紹介・変更履歴': 'Installing as an app, feedback, developer info, intro, and changelog',
+  'アプリとして使う方法': 'Use it as an app',
+  'ホーム画面に追加': 'Add to home screen',
+  'アプリとして起動中': 'Running as an app',
+  'MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。': 'MineModWatch works right in your browser, but adding it to your home screen or desktop lets you open it from an icon, like an app. It does not come from an app store, so it takes almost no extra space.',
+  '✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。': '✅ You are already running it as an app, so you can skip the steps below.',
+  'いまはブラウザで表示しています。下の手順で追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Follow the steps below to add it, then open it from its icon next time.',
+  'iPhone・iPad（Safari）': 'iPhone / iPad (Safari)',
+  'Safariでこのページを開きます': 'Open this page in Safari',
+  '画面下（iPadでは上）の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen (at the top on iPad)',
+  'メニューを下にスクロールして「ホーム画面に追加」を選びます': 'Scroll down in the menu and choose “Add to Home Screen”',
+  '名前を確認して「追加」を押します': 'Check the name and tap “Add”',
+  'ホーム画面にMineModWatchのアイコンができたら完了です。「ホーム画面に追加」が見当たらないときは、Safariで開き直してからもう一度共有メニューを見てください。': 'You are done once the MineModWatch icon appears on your home screen. If you cannot find “Add to Home Screen”, reopen this page in Safari and check the Share menu again.',
+  'Android（Chrome）': 'Android (Chrome)',
+  'Chromeでこのページを開きます': 'Open this page in Chrome',
+  '右上のメニュー（点が3つ並んだボタン）を押します': 'Tap the menu button (three dots) at the top right',
+  '「アプリをインストール」または「ホーム画面に追加」を選びます': 'Choose “Install app” or “Add to Home screen”',
+  '確認画面で「インストール」または「追加」を押します': 'Tap “Install” or “Add” on the confirmation screen',
+  '表示される名前は端末やChromeのバージョンで少し違います。ホーム画面にアイコンができたら完了です。': 'The exact wording varies by device and Chrome version. You are done once the icon appears on your home screen.',
+  'Windows（Chrome・Edge）': 'Windows (Chrome / Edge)',
+  'ChromeまたはEdgeでこのページを開きます': 'Open this page in Chrome or Edge',
+  'アドレスバーの右側にあるインストールのアイコン（画面に下向き矢印が付いたもの）を押します': 'Click the install icon (a screen with a down arrow) on the right side of the address bar',
+  '確認画面で「インストール」を押します': 'Click “Install” on the confirmation screen',
+  'アイコンが見当たらないときは、ブラウザのメニューから「アプリ」や「保存して共有」の中にあるインストール項目を探してください。完了すると、スタートメニューやタスクバーから開けるようになります。': 'If you cannot find the icon, look for an install option under “Apps” or “Save and share” in the browser menu. Once installed, you can open it from the Start menu or taskbar.',
+  'Mac（Chrome・Edge・Safari）': 'Mac (Chrome / Edge / Safari)',
+  'Safariの場合は、共有ボタンから「Dockに追加」を選ぶと、Dockのアイコンから開けます。完了すると、LaunchpadやDockから開けるようになります。': 'In Safari, choose “Add to Dock” from the Share button to open it from a Dock icon. Once installed, you can open it from Launchpad or the Dock.',
+  'その他の端末': 'Other devices',
+  'ブラウザのメニューに「アプリをインストール」「ホーム画面に追加」「Dockに追加」のような項目があれば、それを選んでください。項目が無いブラウザでは追加できないので、そのままブックマークして使うのがおすすめです。': 'If your browser menu has an option like “Install app”, “Add to Home screen”, or “Add to Dock”, choose it. If your browser has no such option, bookmarking this page is the easiest alternative.',
+  'ほかの端末での方法を見る': 'See how to do it on other devices',
+  '追加したアイコンから開いたとき、ブラウザで作ったプリセットが見えないことがあります。そのときは、元のブラウザで設定の「プリセットとチェック」からJSONを書き出し、アイコンから開いた方で取り込んでください。': 'Presets you made in the browser may not appear when you open the added icon. If that happens, export JSON from “Presets and checking” in Settings in the original browser, then import it in the app.',
   'フィードバック': 'Feedback',
   'バグ報告・要望': 'Bug reports & requests',
   'バグ報告・要望・感想はこちらから送れます（Googleフォームを使っています）。普段は折りたたまれていて、開いたときだけ読み込みます。フォームが表示されないときは、下のボタンからブラウザで開いてください。': 'Send bug reports, requests, and feedback here (it uses Google Forms). The form stays folded and only loads when you open it. If the form does not appear, open it in your browser with the button below.',

@@ -61,7 +61,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-2612308">
+<link rel="stylesheet" href="style.css?v=2.0-2612309">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -244,8 +244,14 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <h2 class="settings-category">その他<span class="settings-category-desc">フィードバックと開発者情報、紹介・変更履歴</span></h2>
+      <h2 class="settings-category">その他<span class="settings-category-desc">アプリ化の方法、フィードバックと開発者情報、紹介・変更履歴</span></h2>
       <div class="settings-list">
+        <button type="button" class="settings-row" data-settings-open="settingsAppInstall">
+          <span class="ic settings-row-icon" aria-hidden="true">📱</span>
+          <span class="settings-row-name">アプリとして使う方法</span>
+          <span class="settings-row-summary" id="settingsSummaryAppInstall">ホーム画面に追加</span>
+          <span class="settings-row-chevron" aria-hidden="true">›</span>
+        </button>
         <button type="button" class="settings-row" data-settings-open="settingsFeedback">
           <span class="ic settings-row-icon" aria-hidden="true">✉️</span>
           <span class="settings-row-name">フィードバック</span>
@@ -259,7 +265,7 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612308)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612309)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -463,6 +469,62 @@ try {
         <p class="note">チェック時にお知らせした内容は「お知らせ履歴」に残るので、見逃してもあとから見返せます。</p>
       </section>
 
+      <section class="panel settings-panel" id="settingsAppInstall" hidden>
+        <button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📱</span>アプリとして使う方法</h2>
+        <p class="note">MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。</p>
+        <p class="note" id="appInstallStandalone" hidden>✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。</p>
+        <p class="note" id="appInstallBrowser">いまはブラウザで表示しています。下の手順で追加すると、次からはアイコンから開けます。</p>
+        <div id="appInstallPrimary"></div>
+        <div data-install-os="ios">
+          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🍎</span>iPhone・iPad（Safari）</h3>
+          <ol class="install-steps">
+            <li>Safariでこのページを開きます</li>
+            <li>画面下（iPadでは上）の共有ボタン（四角から矢印が出ているアイコン）を押します</li>
+            <li>メニューを下にスクロールして「ホーム画面に追加」を選びます</li>
+            <li>名前を確認して「追加」を押します</li>
+          </ol>
+          <p class="note">ホーム画面にMineModWatchのアイコンができたら完了です。「ホーム画面に追加」が見当たらないときは、Safariで開き直してからもう一度共有メニューを見てください。</p>
+        </div>
+        <div data-install-os="android">
+          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🤖</span>Android（Chrome）</h3>
+          <ol class="install-steps">
+            <li>Chromeでこのページを開きます</li>
+            <li>右上のメニュー（点が3つ並んだボタン）を押します</li>
+            <li>「アプリをインストール」または「ホーム画面に追加」を選びます</li>
+            <li>確認画面で「インストール」または「追加」を押します</li>
+          </ol>
+          <p class="note">表示される名前は端末やChromeのバージョンで少し違います。ホーム画面にアイコンができたら完了です。</p>
+        </div>
+        <div data-install-os="windows">
+          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🪟</span>Windows（Chrome・Edge）</h3>
+          <ol class="install-steps">
+            <li>ChromeまたはEdgeでこのページを開きます</li>
+            <li>アドレスバーの右側にあるインストールのアイコン（画面に下向き矢印が付いたもの）を押します</li>
+            <li>確認画面で「インストール」を押します</li>
+          </ol>
+          <p class="note">アイコンが見当たらないときは、ブラウザのメニューから「アプリ」や「保存して共有」の中にあるインストール項目を探してください。完了すると、スタートメニューやタスクバーから開けるようになります。</p>
+        </div>
+        <div data-install-os="mac">
+          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🍎</span>Mac（Chrome・Edge・Safari）</h3>
+          <ol class="install-steps">
+            <li>ChromeまたはEdgeでこのページを開きます</li>
+            <li>アドレスバーの右側にあるインストールのアイコン（画面に下向き矢印が付いたもの）を押します</li>
+            <li>確認画面で「インストール」を押します</li>
+          </ol>
+          <p class="note">Safariの場合は、共有ボタンから「Dockに追加」を選ぶと、Dockのアイコンから開けます。完了すると、LaunchpadやDockから開けるようになります。</p>
+        </div>
+        <div data-install-os="other">
+          <h3 class="section-subtitle"><span class="ic" aria-hidden="true">💻</span>その他の端末</h3>
+          <p class="note">ブラウザのメニューに「アプリをインストール」「ホーム画面に追加」「Dockに追加」のような項目があれば、それを選んでください。項目が無いブラウザでは追加できないので、そのままブックマークして使うのがおすすめです。</p>
+        </div>
+        <details class="install-other" id="appInstallOther" hidden>
+          <summary>ほかの端末での方法を見る</summary>
+          <div id="appInstallOtherBody"></div>
+        </details>
+        <p class="note">追加したアイコンから開いたとき、ブラウザで作ったプリセットが見えないことがあります。そのときは、元のブラウザで設定の「プリセットとチェック」からJSONを書き出し、アイコンから開いた方で取り込んでください。</p>
+      </section>
+
       <section class="panel settings-panel" id="settingsDev" hidden>
         <button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🔧</span>開発者情報</h2>
@@ -498,7 +560,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-2612308"></script>
+<script src="app.js?v=2.0-2612309"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
