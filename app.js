@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612305)';
+const VERSION_LABEL = 'v2.0 (build:2612306)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1152,7 +1152,7 @@ async function checkAll() {
   if (checkingAll || checkingAllPresets || recheckingErrors) { showModUpdateToast(['チェック中です。終わってからもう一度押してください']); return; }
   const preset = activePreset();
   if (!preset) { showModUpdateToast(['プリセットを選択してください']); return; }
-  if (!state.version) { showModUpdateToast(['Minecraftバージョンがまだ選択されていません。設定タブの「チェック設定」で選んでください']); return; }
+  if (!state.version) { showModUpdateToast(['Minecraftバージョンがまだ選択されていません。設定タブの「プリセットとチェック」で選んでください']); return; }
   if (!navigator.onLine) { showModUpdateToast(['オフラインのためチェックできません。通信できる状態でもう一度押してください（前回の結果はそのまま表示しています）']); return; }
   // 派生先の未対応警告を出すため、派生プリセットの構成も一緒にチェックする
   const slugSet = new Set(effectiveMods(preset).map((e) => e.slug));
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612306, text: '設定の「チェック設定」と「プリセット管理」を「プリセットとチェック」にまとめました。バージョンやローダーはプリセットごとに決めるものなので、同じ画面で設定できます' },
     { build: 2612305, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
     { build: 2612304, text: '英語表示でサブタブ名が切れないようにし、サーバー用リストの取り込みや「未導入」のバックアップの細かいところを直しました' },
     { build: 2612303, text: 'MODのURL貼り付けや派生元の変更、プリセット作成の細かいところを直し、継承していたMODが無警告で消えないようにしました' },
@@ -5031,7 +5032,7 @@ function renderBackupNote() {
 }
 /* 設定タブ: iOSの「設定」アプリ風の階層型。一覧 (settingsHome) から
    カテゴリを選ぶと詳細画面 (各 settings-panel) に進み、「‹ 設定」で戻る */
-const SETTINGS_PAGES = ['settingsCheck', 'settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsDev'];
+const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsDev'];
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
 let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
@@ -5087,9 +5088,9 @@ function resetSettingsPage() {
 /* 一覧行の右側に出す現在の値の要約 */
 function updateSettingsSummaries() {
   const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
-  set('settingsSummaryCheck', (state.version || 'バージョン未選択') + ' / ' + loaderLabel(state.loader));
   const preset = activePreset();
-  set('settingsSummaryPreset', preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'));
+  set('settingsSummaryPreset', (preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'))
+    + '・' + (state.version || 'バージョン未選択') + ' / ' + loaderLabel(state.loader));
   set('settingsSummaryMod', preset ? effectiveMods(preset).length + ' MOD' : 'プリセット未選択');
   set('settingsSummaryDisplay', { light: 'ライト', dark: 'ダーク', system: 'デバイスに合わせる' }[state.theme] || 'デバイスに合わせる');
   set('settingsSummaryNotify', !state.notify || !state.notify.enabled ? 'オフ'
@@ -7403,9 +7404,11 @@ const I18N_EN = {
 
   // ===== Settings top (static) =====
   'よく使う設定': 'Common settings',
-  '対象の選択、プリセット、MODの追加・管理': 'Target selection, presets, adding and managing mods',
-  'チェック設定': 'Check settings',
+  'プリセットとチェック対象、MODの追加・管理': 'Presets and check target, adding and managing mods',
+  'プリセットとチェック': 'Presets and checking',
   'プリセット管理': 'Preset management',
+  'チェック対象（バージョンとローダー）': 'Check target (version and loader)',
+  'プリセット（起動構成）はMODの組み合わせの保存単位で、チェックするMinecraftバージョンとローダーはプリセットごとに決まります。ここでプリセットの管理と、選択中プリセットのチェック対象をまとめて設定できます。': 'A preset (launch configuration) is a saved combination of mods, and the Minecraft version and loader to check are set per preset. Manage presets and the selected preset’s check target together here.',
   'MODの追加・管理': 'Add / manage mods',
   '見た目とお知らせ': 'Appearance and notifications',
   '表示のしかたと、MOD更新のお知らせ': 'How things look, and mod update notifications',
@@ -7429,7 +7432,7 @@ const I18N_EN = {
   'Minecraftバージョンの選択肢を絞り込む': 'Filter Minecraft version options',
 
   // ===== Preset management (static) =====
-  'プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。': 'A preset (launch configuration) is a saved combination of mods. From each preset’s “…” menu you can rename, duplicate, change its parent, export, share, switch to, or delete it (derived presets can also be detached).',
+  '各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。': 'From each preset’s “…” menu you can rename, duplicate, change its parent, export, share, switch to, or delete it (derived presets can also be detached).',
   'プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。': 'You can reorder presets with the up/down arrow buttons on each row. Notes can be written from “Edit note” in each preset’s “…” menu (they are included in share links and JSON).',
   'プリセットを追加': 'Add preset',
   'プリセット比較': 'Compare presets',
@@ -7682,7 +7685,7 @@ const I18N_EN = {
   'チェック中です。終わってからもう一度押してください': 'A check is running. Please wait for it to finish, then tap again.',
   'チェック中はプリセットを切り替えられません。終わってからもう一度お試しください（結果は開始時点のプリセット・対象のものです）': 'You cannot switch presets while checking. Please try again after it finishes (results are for the preset and target at the start).',
   'チェック中は対象を変更できません。終わってからもう一度お試しください（結果は開始時点の対象のものです）': 'You cannot change the target while checking. Please try again after it finishes (results are for the target at the start).',
-  'Minecraftバージョンがまだ選択されていません。設定タブの「チェック設定」で選んでください': 'No Minecraft version is selected yet. Choose one in “Check settings” in the Settings tab.',
+  'Minecraftバージョンがまだ選択されていません。設定タブの「プリセットとチェック」で選んでください': 'No Minecraft version is selected yet. Choose one in “Presets and checking” in the Settings tab.',
   'オフラインのためチェックできません。通信できる状態でもう一度押してください（前回の結果はそのまま表示しています）': 'Cannot check while offline. Tap again once you are back online (previous results are still shown).',
   'チェック中です…終わったら結果をお知らせします': 'Checking… you will be notified when the results are ready.',
   'チェック結果は開始時点の対象（Minecraft ': 'Check results are for the target at the start (Minecraft ',

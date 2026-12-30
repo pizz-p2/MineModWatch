@@ -61,7 +61,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-2612305">
+<link rel="stylesheet" href="style.css?v=2.0-2612306">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -214,17 +214,11 @@ try {
     <section id="view-settings" class="view" hidden>
       <!-- 設定トップ: カテゴリ一覧 (押すと詳細画面へ進む) -->
       <div id="settingsHome">
-      <h2 class="settings-category">よく使う設定<span class="settings-category-desc">対象の選択、プリセット、MODの追加・管理</span></h2>
+      <h2 class="settings-category">よく使う設定<span class="settings-category-desc">プリセットとチェック対象、MODの追加・管理</span></h2>
       <div class="settings-list">
-        <button type="button" class="settings-row" data-settings-open="settingsCheck">
-          <span class="ic settings-row-icon" aria-hidden="true">🛠️</span>
-          <span class="settings-row-name">チェック設定</span>
-          <span class="settings-row-summary" id="settingsSummaryCheck"></span>
-          <span class="settings-row-chevron" aria-hidden="true">›</span>
-        </button>
         <button type="button" class="settings-row" data-settings-open="settingsPreset">
           <span class="ic settings-row-icon" aria-hidden="true">📦</span>
-          <span class="settings-row-name">プリセット管理</span>
+          <span class="settings-row-name">プリセットとチェック</span>
           <span class="settings-row-summary" id="settingsSummaryPreset"></span>
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
@@ -259,13 +253,21 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612305)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612306)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
-      <section class="panel settings-panel" id="settingsCheck" hidden>
+      <section class="panel settings-panel" id="settingsPreset" hidden>
         <button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>
-        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">🛠️</span>チェック設定</h2>
+        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセットとチェック</h2>
+        <p class="note">プリセット（起動構成）はMODの組み合わせの保存単位で、チェックするMinecraftバージョンとローダーはプリセットごとに決まります。ここでプリセットの管理と、選択中プリセットのチェック対象をまとめて設定できます。</p>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">📦</span>プリセット管理</h3>
+        <p class="note" id="presetManageNote">各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
+        <div id="backupNote" class="note" hidden></div>
+        <div id="presetList" class="preset-list"></div>
+        <p class="note" id="presetReorderNote">プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
+        <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🛠️</span>チェック対象（バージョンとローダー）</h3>
         <p class="note">ここで選んだMinecraftバージョンとローダーが、選択中プリセットの対応チェック対象になります（派生関係にあるプリセットにも同じ対象が反映されます。プリセットが無いときは、個別検索やおすすめの判定に使われます）。ローダーはFabricなど、MODを動かす土台の種類です。普段使っているものを選んでください。</p>
         <div class="controls">
           <div class="control">
@@ -284,16 +286,6 @@ try {
           </div>
           <a id="loaderLink" class="loader-link" href="https://fabricmc.net/use/installer/" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>Fabricの公式配布ページ</a>
         </div>
-      </section>
-
-      <section class="panel settings-panel" id="settingsPreset" hidden>
-        <button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>
-        <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">📦</span>プリセット管理</h2>
-        <p class="note" id="presetManageNote">プリセット（起動構成）はMODの組み合わせの保存単位です。各プリセットの「…」メニューから、名前変更・複製・派生元変更・エクスポート・プリセットの共有・切り替え・削除ができます（派生プリセットでは派生の解除もできます）。</p>
-        <div id="backupNote" class="note" hidden></div>
-        <div id="presetList" class="preset-list"></div>
-        <p class="note" id="presetReorderNote">プリセットの並び順は、各行の上下の矢印ボタンで変えられます。メモは各プリセットの「…」メニューの「メモを編集」から書けます（共有リンクやJSONにも含まれます）。</p>
-        <button type="button" id="presetAddBtn" class="btn"><span class="ic" aria-hidden="true">➕</span>プリセットを追加</button>
         <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🗂️</span>プリセット比較</h3>
         <p class="note">2つのプリセットを選ぶと、片方だけにあるMODと、両方にあるMODを並べて比べられます（派生元から継承しているMODも含みます）。</p>
         <div class="target-selects compare-selects">
@@ -486,7 +478,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-2612305"></script>
+<script src="app.js?v=2.0-2612306"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
