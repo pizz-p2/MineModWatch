@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123010)';
+const VERSION_LABEL = 'v2.0 (build:26123011)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123011, text: 'Androidやパソコンでは「アプリとして追加」ボタンを主役にし、手順の説明は「追加できなかった場合は？」にまとめました' },
     { build: 26123010, text: 'Androidやパソコンでは、設定の「アプリとして使う方法」からボタンひとつでアプリとして追加できるようになりました（対応ブラウザのみ）' },
     { build: 2612309, text: '設定に「アプリとして使う方法」が付きました。使っている端末に合わせた、ホーム画面やデスクトップへの追加手順が見られます' },
     { build: 2612308, text: 'フィードバックフォームは普段折りたたまれていて、開いたときだけ読み込むようになりました' },
@@ -5137,12 +5138,18 @@ function setupAppInstallGuide() {
   const otherBody = $('appInstallOtherBody');
   if (!primary || !other || !otherBody) return;
   const os = detectInstallOs();
-  document.querySelectorAll('[data-install-os]').forEach((section) => {
-    if (section.dataset.installOs === os) primary.appendChild(section);
-    else otherBody.appendChild(section);
-  });
-  other.hidden = !otherBody.children.length;
   const standalone = isStandaloneApp();
+  /* iOS/iPadOSはボタンが無いので手順が主役。それ以外はボタンが主役で、
+     自分の端末向け手順は「追加できなかった場合は？」の折りたたみへ */
+  const stepsFold = $('appInstallStepsFold');
+  const stepsBody = $('appInstallStepsBody');
+  document.querySelectorAll('[data-install-os]').forEach((section) => {
+    if (section.dataset.installOs !== os) otherBody.appendChild(section);
+    else if (os === 'ios' || !stepsBody) primary.appendChild(section);
+    else stepsBody.appendChild(section);
+  });
+  if (stepsFold) stepsFold.hidden = os === 'ios' || standalone || !stepsBody || !stepsBody.children.length;
+  other.hidden = !otherBody.children.length;
   const standaloneNote = $('appInstallStandalone');
   const browserNote = $('appInstallBrowser');
   if (standaloneNote) standaloneNote.hidden = !standalone;
@@ -7549,13 +7556,14 @@ const I18N_EN = {
   'アプリとして使う方法': 'Use it as an app',
   'アプリとして追加': 'Add as an app',
   'このボタンから、そのまま追加の確認画面を開けます。': 'Use this button to open the install confirmation right away.',
-  'このブラウザではボタンから追加できないか、まだ準備ができていません。下の手順で追加してください。': 'This browser cannot install from the button, or it is not ready yet. Please follow the steps below instead.',
+  'このブラウザではボタンから追加できないか、まだ準備ができていません。「追加できなかった場合は？」の手順で追加してください。': 'This browser cannot install from the button, or it is not ready yet. Please use the steps under “Could not add it?” instead.',
+  '追加できなかった場合は？': 'Could not add it?',
   '追加が完了しました。ホーム画面やデスクトップのアイコンから開けます。': 'Installed. You can now open it from the icon on your home screen or desktop.',
   'ホーム画面に追加': 'Add to home screen',
   'アプリとして起動中': 'Running as an app',
   'MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。': 'MineModWatch works right in your browser, but adding it to your home screen or desktop lets you open it from an icon, like an app. It does not come from an app store, so it takes almost no extra space.',
   '✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。': '✅ You are already running it as an app, so you can skip the steps below.',
-  'いまはブラウザで表示しています。下の手順で追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Follow the steps below to add it, then open it from its icon next time.',
+  'いまはブラウザで表示しています。追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Add it, and you can open it from its icon next time.',
   'iPhone・iPad（Safari）': 'iPhone / iPad (Safari)',
   'Safariでこのページを開きます': 'Open this page in Safari',
   '画面下（iPadでは上）の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen (at the top on iPad)',
