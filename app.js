@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123013)';
+const VERSION_LABEL = 'v2.0 (build:26123014)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123014, text: 'iOS 26以降のアプリ化手順に、Safariのタブ表示設定（コンパクト／下／上）ごとの共有ボタンの場所を併記しました' },
     { build: 26123013, text: 'アプリとして起動しているときは、設定の「アプリとして使う方法」で手順や追加ボタンを出さず、起動中であることだけを表示するようになりました' },
     { build: 26123012, text: 'iPhone・iPadのアプリ化手順が、iOSのバージョンに合わせて表示されるようになりました（共有ボタンの位置がバージョンで違うため）' },
     { build: 26123011, text: 'Androidやパソコンでは「アプリとして追加」ボタンを主役にし、手順の説明は「追加できなかった場合は？」にまとめました' },
@@ -7606,6 +7607,7 @@ const I18N_EN = {
   'いまはブラウザで表示しています。追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Add it, and you can open it from its icon next time.',
   'iPhone・iPad（Safari）': 'iPhone / iPad (Safari)',
   'iPhone（iOS 27以降）の手順です。': 'Steps for iPhone (iOS 27 or later).',
+  'これはSafariのタブ表示が「コンパクト」の場合の手順です。タブ表示が「下」や「上」の場合は、共有ボタン（四角から矢印が出ているアイコン）がそのまま見えているので、それを押して「ホーム画面に追加」を選んでください。': 'These steps are for Safari’s Compact tab layout. With the Bottom or Top layout, the Share button (a square with an arrow) is visible directly — tap it and choose “Add to Home Screen”.',
   'アドレス欄の左端にあるページメニューボタン（横線が並んだアイコン）を押して、「共有」を選びます': 'Tap the page menu button (stacked lines) at the left end of the address bar, then choose “Share”',
   'メニューを下にスクロールして「ホーム画面に追加」を選びます（見当たらないときは「表示を増やす」を押します）': 'Scroll down in the menu and choose “Add to Home Screen” (tap “View More” if you cannot find it)',
   '「Webアプリとして開く」がオンのまま、名前を確認して「追加」を押します': 'Leave “Open as Web App” on, check the name, and tap “Add”',
