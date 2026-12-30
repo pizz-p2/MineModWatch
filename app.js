@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612307)';
+const VERSION_LABEL = 'v2.0 (build:2612308)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612308, text: 'フィードバックフォームは普段折りたたまれていて、開いたときだけ読み込むようになりました' },
     { build: 2612307, text: '設定に「フィードバック」が付きました。バグ報告や要望をアプリ内から送れます' },
     { build: 2612306, text: '設定の「チェック設定」と「プリセット管理」を「プリセットとチェック」にまとめました。バージョンやローダーはプリセットごとに決めるものなので、同じ画面で設定できます' },
     { build: 2612305, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
@@ -5045,9 +5046,10 @@ function applySettingsPage() {
     if (panel) panel.hidden = settingsPage !== id;
   }
 }
-/* フィードバック (Googleフォーム埋め込み)。外部読み込みなので、
-   画面を開いたときに初めて読み込む。オフラインや読み込み失敗でも
-   画面が壊れないよう、状態表示と「ブラウザで開く」案内を出す */
+/* フィードバック (Googleフォーム埋め込み)。軽量化のため普段は
+   折りたたまれていて、開いたときに初めて読み込む (iframeのsrcは
+   開くまで設定しない)。オフラインや読み込み失敗でも画面が
+   壊れないよう、状態表示と「ブラウザで開く」案内を出す */
 let feedbackFormState = 'idle'; // idle | loading | loaded
 function loadFeedbackForm() {
   const frame = $('feedbackFrame');
@@ -5081,7 +5083,6 @@ function openSettingsPage(id, opts) {
   }
   settingsPage = id;
   applySettingsPage();
-  if (id === 'settingsFeedback') loadFeedbackForm();
   updateSettingsSummaries();
   if (!(opts && opts.keepScroll)) {
     const mainEl = $('mainContent');
@@ -5132,6 +5133,21 @@ document.querySelectorAll('[data-settings-open]').forEach((btn) => {
 document.querySelectorAll('[data-settings-back]').forEach((btn) => {
   btn.addEventListener('click', closeSettingsPage);
 });
+/* フィードバックフォームの折りたたみ。開いたときだけ読み込む */
+{
+  const toggle = $('feedbackToggle');
+  const body = $('feedbackBody');
+  const label = $('feedbackToggleLabel');
+  if (toggle && body) {
+    toggle.addEventListener('click', () => {
+      const open = body.hidden;
+      body.hidden = !open;
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (label) label.textContent = open ? 'フォームを折りたたむ' : 'フォームを開く';
+      if (open) loadFeedbackForm();
+    });
+  }
+}
 function renderSettings() {
   updateSettingsSummaries();
   renderCompareControls();
@@ -7447,7 +7463,9 @@ const I18N_EN = {
   'フィードバックと開発者情報、紹介・変更履歴': 'Feedback, developer info, intro, and changelog',
   'フィードバック': 'Feedback',
   'バグ報告・要望': 'Bug reports & requests',
-  'バグ報告・要望・感想はこちらから送れます。下のフォームに書いて送信してください（Googleフォームを使っています）。フォームが表示されないときは、下のボタンからブラウザで開いてください。': 'Send bug reports, requests, and feedback here. Fill in the form below and submit it (it uses Google Forms). If the form does not appear, open it in your browser with the button below.',
+  'バグ報告・要望・感想はこちらから送れます（Googleフォームを使っています）。普段は折りたたまれていて、開いたときだけ読み込みます。フォームが表示されないときは、下のボタンからブラウザで開いてください。': 'Send bug reports, requests, and feedback here (it uses Google Forms). The form stays folded and only loads when you open it. If the form does not appear, open it in your browser with the button below.',
+  'フォームを開く': 'Open the form',
+  'フォームを折りたたむ': 'Fold the form',
   'フィードバックフォーム': 'Feedback form',
   'フォームを読み込んでいます…': 'Loading the form…',
   'オフラインのためフォームを読み込めません。接続してから開き直すか、下のボタンからブラウザで開いてください。': 'The form cannot load while you are offline. Reconnect and reopen this page, or open it in your browser with the button below.',

@@ -61,7 +61,7 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-2612307">
+<link rel="stylesheet" href="style.css?v=2.0-2612308">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -259,7 +259,7 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612307)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612308)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -481,9 +481,12 @@ try {
       <section class="panel settings-panel" id="settingsFeedback" hidden>
         <button type="button" class="btn btn-small settings-back" data-settings-back><span aria-hidden="true">‹</span> 設定</button>
         <h2 class="section-title"><span class="ic ic-title" aria-hidden="true">✉️</span>フィードバック</h2>
-        <p class="note">バグ報告・要望・感想はこちらから送れます。下のフォームに書いて送信してください（Googleフォームを使っています）。フォームが表示されないときは、下のボタンからブラウザで開いてください。</p>
-        <p class="note" id="feedbackStatus" aria-live="polite">フォームを読み込んでいます…</p>
-        <iframe id="feedbackFrame" class="feedback-frame" title="フィードバックフォーム" loading="lazy" data-src="https://docs.google.com/forms/d/e/1FAIpQLSeUpqWUwDb4YBE92LlyFKJXU-b7ROfAg-uNFI6S1oy5ceJmZQ/viewform?embedded=true"></iframe>
+        <p class="note">バグ報告・要望・感想はこちらから送れます（Googleフォームを使っています）。普段は折りたたまれていて、開いたときだけ読み込みます。フォームが表示されないときは、下のボタンからブラウザで開いてください。</p>
+        <button type="button" id="feedbackToggle" class="btn" aria-expanded="false" aria-controls="feedbackBody"><span class="ic" aria-hidden="true">✉️</span><span id="feedbackToggleLabel">フォームを開く</span></button>
+        <div id="feedbackBody" hidden>
+          <p class="note" id="feedbackStatus" aria-live="polite"></p>
+          <iframe id="feedbackFrame" class="feedback-frame" title="フィードバックフォーム" loading="lazy" data-src="https://docs.google.com/forms/d/e/1FAIpQLSeUpqWUwDb4YBE92LlyFKJXU-b7ROfAg-uNFI6S1oy5ceJmZQ/viewform?embedded=true"></iframe>
+        </div>
         <div class="dev-info-links feedback-open-row">
           <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSeUpqWUwDb4YBE92LlyFKJXU-b7ROfAg-uNFI6S1oy5ceJmZQ/viewform?usp=publish-editor" target="_blank" rel="noopener"><span class="ic" aria-hidden="true">🔗</span>ブラウザで開く</a>
         </div>
@@ -495,7 +498,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-2612307"></script>
+<script src="app.js?v=2.0-2612308"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>
