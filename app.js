@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612312)';
+const VERSION_LABEL = 'v2.0 (build:2612313)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1718,6 +1718,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612313, text: 'MOD追加で「このMODだけ追加する」を選んだときに、派生先のプリセットが自前で持っていた前提MODまで消えてしまうのを直しました' },
     { build: 2612312, text: 'おすすめの候補が増えました' },
     { build: 26123018, text: '設定の「アプリとして使う方法」で、ホーム画面に追加するときのアプリアイコンを選べるようになりました。マイクラのアイテム風アイコンや自作画像が使えます。すでに追加済みのアイコンを変えたいときは、一度削除して追加し直してください（データはそのままです）' },
     { build: 26123017, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
@@ -4685,6 +4686,7 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
   slug = project.slug || slug;
   if (effectiveMods(preset).some((e) => e.slug === slug)) return 'exists';
   const missing = await missingDepsFor(slug, preset);
+  const addedDeps = []; // 実際にこのプリセットへ追加した前提MOD
   if (missing.length) {
     const idx = await choiceOverlay({
       title: '前提MODの確認',
@@ -4699,6 +4701,7 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
       for (const d of missing) {
         if (!effectiveMods(preset).some((e) => e.slug === d.slug)) {
           preset.mods.push(d.slug);
+          addedDeps.push(d.slug);
           // おすすめ経由では前提MODもまだ入れていないので、本体と同じく未導入にする
           if (fromRec) { preset.notInstalled = preset.notInstalled || {}; preset.notInstalled[d.slug] = true; }
           try { await fetchProject(d.slug); } catch { /* ignore */ }
@@ -4710,10 +4713,13 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
   if (effectiveMods(preset).some((e) => e.slug === slug)) return 'exists';
   preset.mods.push(slug);
   // 派生先が自前で持っていた同じMODは、継承側に隠れて削除できなくなるため除く
-  // (付け替え・取り込み時と同じ不変条件)
+  // (付け替え・取り込み時と同じ不変条件)。除くのは実際にこのプリセットへ
+  // 追加した分だけ。「このMODだけ追加」で前提MODを入れなかった場合に、
+  // 派生先が自前で持っていた前提MODまで消してしまわないようにする
+  const addedSlugs = new Set([slug, ...addedDeps]);
   for (const d of descendantsOf(preset.id)) {
-    d.mods = d.mods.filter((m) => m !== slug && !missing.some((x) => x.slug === m));
-    if (d.notInstalled) { delete d.notInstalled[slug]; }
+    d.mods = d.mods.filter((m) => !addedSlugs.has(m));
+    if (d.notInstalled) { for (const s of addedSlugs) delete d.notInstalled[s]; }
   }
   if (fromRec) { preset.notInstalled = preset.notInstalled || {}; preset.notInstalled[slug] = true; }
   save();
