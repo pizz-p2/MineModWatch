@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123015)';
+const VERSION_LABEL = 'v2.0 (build:26123016)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123016, text: 'iOS 26・27のiPhoneで、アプリ化手順がiOS 18以前向けになってしまうのを直しました。ほかのバージョンの手順も折りたたみから見られます' },
     { build: 26123015, text: 'アプリ化手順のiOSバージョン表記を「iOS 18以前」に直しました（iOSは18の次が26のため）' },
     { build: 26123014, text: 'iOS 26以降のアプリ化手順に、Safariのタブ表示設定（コンパクト／下／上）ごとの共有ボタンの場所を併記しました' },
     { build: 26123013, text: 'アプリとして起動しているときは、設定の「アプリとして使う方法」で手順や追加ボタンを出さず、起動中であることだけを表示するようになりました' },
@@ -5132,13 +5133,20 @@ function detectInstallOs() {
   if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return 'mac';
   return 'other';
 }
-/* iOS/iPadOSのメジャーバージョン。判定できなければ null */
+/* iOS/iPadOSのメジャーバージョン。判定できなければ null。
+   iOS 26以降のSafariはUAのOS表記が18_7で固定されていて実バージョンが
+   入らない (例: iOS 27でも「CPU iPhone OS 18_7 … Version/27.3」)。
+   実バージョンはSafariのVersion/側に出るので、そちらを優先する。
+   Chrome等 (CriOS等) はOS表記が実バージョンなのでそちらを使う。 */
 function detectIosMajorVersion() {
   const ua = navigator.userAgent || '';
+  const isSafari = !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|YaBrowser/i.test(ua);
+  if (isSafari) {
+    const safariMatch = ua.match(/Version\/(\d+)[\d.]* (?:Mobile\/\S+ )?Safari\//);
+    if (safariMatch) return parseInt(safariMatch[1], 10);
+  }
   const osMatch = ua.match(/(?:CPU (?:iPhone )?OS|iPhone OS) (\d+)[_.]/);
   if (osMatch) return parseInt(osMatch[1], 10);
-  const safariMatch = ua.match(/Version\/(\d+)[\d.]* Safari\//);
-  if (safariMatch) return parseInt(safariMatch[1], 10);
   return null;
 }
 function isIpadDevice() {
@@ -5146,7 +5154,9 @@ function isIpadDevice() {
   const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   return /iPad/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
 }
-/* 自分の端末向けの手順だけ残す。バージョン不明なら同じ端末種別の分を併記 */
+/* 自分の端末向けの手順を主役にし、同じ端末の他バージョン分は
+   「ほかのiOSバージョンの手順を見る」の折りたたみへ回す (判定が
+   外れても見られるように)。バージョン不明なら同じ端末種別の分を併記 */
 function filterIosInstallVariants() {
   const ipad = isIpadDevice();
   const version = detectIosMajorVersion();
@@ -5155,10 +5165,23 @@ function filterIosInstallVariants() {
     wanted = ipad ? (version >= 26 ? 'ipad26' : 'ipad-legacy')
       : (version >= 27 ? 'iphone27' : version >= 26 ? 'iphone26' : 'iphone-legacy');
   }
+  const fold = $('appInstallIosOtherVersions');
+  const foldBody = $('appInstallIosOtherVersionsBody');
   document.querySelectorAll('[data-ios-variant]').forEach((el) => {
     const variant = el.dataset.iosVariant;
-    el.hidden = wanted ? variant !== wanted : (ipad ? !variant.startsWith('ipad') : variant.startsWith('ipad'));
+    const sameDevice = ipad ? variant.startsWith('ipad') : !variant.startsWith('ipad');
+    if (!sameDevice) { el.hidden = true; return; }
+    if (!wanted || variant === wanted) {
+      el.hidden = false;
+      if (fold && el.parentNode === foldBody) fold.parentNode.insertBefore(el, fold);
+    } else if (foldBody) {
+      el.hidden = false;
+      foldBody.appendChild(el);
+    } else {
+      el.hidden = true;
+    }
   });
+  if (fold) fold.hidden = !wanted || !foldBody || !foldBody.children.length;
 }
 function isStandaloneApp() {
   return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
@@ -7642,6 +7665,7 @@ const I18N_EN = {
   'その他の端末': 'Other devices',
   'ブラウザのメニューに「アプリをインストール」「ホーム画面に追加」「Dockに追加」のような項目があれば、それを選んでください。項目が無いブラウザでは追加できないので、そのままブックマークして使うのがおすすめです。': 'If your browser menu has an option like “Install app”, “Add to Home screen”, or “Add to Dock”, choose it. If your browser has no such option, bookmarking this page is the easiest alternative.',
   'ほかの端末での方法を見る': 'See how to do it on other devices',
+  'ほかのiOSバージョンの手順を見る': 'See the steps for other iOS versions',
   '追加したアイコンから開いたとき、ブラウザで作ったプリセットが見えないことがあります。そのときは、元のブラウザで設定の「プリセットとチェック」からJSONを書き出し、アイコンから開いた方で取り込んでください。': 'Presets you made in the browser may not appear when you open the added icon. If that happens, export JSON from “Presets and checking” in Settings in the original browser, then import it in the app.',
   'フィードバック': 'Feedback',
   'バグ報告・要望': 'Bug reports & requests',
