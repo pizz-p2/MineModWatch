@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123011)';
+const VERSION_LABEL = 'v2.0 (build:26123012)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123012, text: 'iPhone・iPadのアプリ化手順が、iOSのバージョンに合わせて表示されるようになりました（共有ボタンの位置がバージョンで違うため）' },
     { build: 26123011, text: 'Androidやパソコンでは「アプリとして追加」ボタンを主役にし、手順の説明は「追加できなかった場合は？」にまとめました' },
     { build: 26123010, text: 'Androidやパソコンでは、設定の「アプリとして使う方法」からボタンひとつでアプリとして追加できるようになりました（対応ブラウザのみ）' },
     { build: 2612309, text: '設定に「アプリとして使う方法」が付きました。使っている端末に合わせた、ホーム画面やデスクトップへの追加手順が見られます' },
@@ -5128,6 +5129,34 @@ function detectInstallOs() {
   if (/Mac/i.test(platform) || /Macintosh|Mac OS X/i.test(ua)) return 'mac';
   return 'other';
 }
+/* iOS/iPadOSのメジャーバージョン。判定できなければ null */
+function detectIosMajorVersion() {
+  const ua = navigator.userAgent || '';
+  const osMatch = ua.match(/(?:CPU (?:iPhone )?OS|iPhone OS) (\d+)[_.]/);
+  if (osMatch) return parseInt(osMatch[1], 10);
+  const safariMatch = ua.match(/Version\/(\d+)[\d.]* Safari\//);
+  if (safariMatch) return parseInt(safariMatch[1], 10);
+  return null;
+}
+function isIpadDevice() {
+  const ua = navigator.userAgent || '';
+  const platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  return /iPad/i.test(ua) || (/Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+}
+/* 自分の端末向けの手順だけ残す。バージョン不明なら同じ端末種別の分を併記 */
+function filterIosInstallVariants() {
+  const ipad = isIpadDevice();
+  const version = detectIosMajorVersion();
+  let wanted = null;
+  if (version !== null) {
+    wanted = ipad ? (version >= 26 ? 'ipad26' : 'ipad-legacy')
+      : (version >= 27 ? 'iphone27' : version >= 26 ? 'iphone26' : 'iphone-legacy');
+  }
+  document.querySelectorAll('[data-ios-variant]').forEach((el) => {
+    const variant = el.dataset.iosVariant;
+    el.hidden = wanted ? variant !== wanted : (ipad ? !variant.startsWith('ipad') : variant.startsWith('ipad'));
+  });
+}
 function isStandaloneApp() {
   return !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
     || navigator.standalone === true;
@@ -5154,6 +5183,7 @@ function setupAppInstallGuide() {
   const browserNote = $('appInstallBrowser');
   if (standaloneNote) standaloneNote.hidden = !standalone;
   if (browserNote) browserNote.hidden = standalone;
+  if (os === 'ios') filterIosInstallVariants();
   setupAppInstallButton(os, standalone);
 }
 /* iOS/iPadOS以外 (Chromium系) 向け: beforeinstallprompt を受け取れたら
@@ -7565,6 +7595,19 @@ const I18N_EN = {
   '✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。': '✅ You are already running it as an app, so you can skip the steps below.',
   'いまはブラウザで表示しています。追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Add it, and you can open it from its icon next time.',
   'iPhone・iPad（Safari）': 'iPhone / iPad (Safari)',
+  'iPhone（iOS 27以降）の手順です。': 'Steps for iPhone (iOS 27 or later).',
+  'アドレス欄の左端にあるページメニューボタン（横線が並んだアイコン）を押して、「共有」を選びます': 'Tap the page menu button (stacked lines) at the left end of the address bar, then choose “Share”',
+  'メニューを下にスクロールして「ホーム画面に追加」を選びます（見当たらないときは「表示を増やす」を押します）': 'Scroll down in the menu and choose “Add to Home Screen” (tap “View More” if you cannot find it)',
+  '「Webアプリとして開く」がオンのまま、名前を確認して「追加」を押します': 'Leave “Open as Web App” on, check the name, and tap “Add”',
+  'iPhone（iOS 26）の手順です。': 'Steps for iPhone (iOS 26).',
+  'アドレス欄の横（画面右下）にある「…」ボタンを押して、「共有」を選びます': 'Tap the “…” button next to the address bar (bottom right), then choose “Share”',
+  'iPhone（iOS 25以前）の手順です。': 'Steps for iPhone (iOS 25 or earlier).',
+  '画面下の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen',
+  'iPad（iPadOS 26以降）の手順です。': 'Steps for iPad (iPadOS 26 or later).',
+  '画面上の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the top of the screen',
+  '「表示を増やす」を押して、「ホーム画面に追加」を選びます': 'Tap “View More”, then choose “Add to Home Screen”',
+  'iPad（iPadOS 25以前）の手順です。': 'Steps for iPad (iPadOS 25 or earlier).',
+  'ホーム画面にMineModWatchのアイコンができたら完了です。共有ボタンがそのまま見えている場合は、バージョンに関係なくそれを押してください（Safariのタブの表示設定で位置が変わります）。「ホーム画面に追加」が見当たらないときは、共有メニューのいちばん下の「アクションを編集」から追加できます。': 'You are done once the MineModWatch icon appears on your home screen. If the Share button is visible, tap it directly regardless of version (its position depends on Safari’s tab layout setting). If you cannot find “Add to Home Screen”, add it from “Edit Actions” at the very bottom of the share menu.',
   'Safariでこのページを開きます': 'Open this page in Safari',
   '画面下（iPadでは上）の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen (at the top on iPad)',
   'メニューを下にスクロールして「ホーム画面に追加」を選びます': 'Scroll down in the menu and choose “Add to Home Screen”',
