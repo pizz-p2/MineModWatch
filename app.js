@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.3 (build:2612297)';
+const VERSION_LABEL = 'v1.4 (build:2612311)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -118,6 +118,18 @@ const REC_CANDIDATES = [
   { slug: 'inventory-sorting', desc: 'インベントリやチェストの中身を自動で並び替える。', merit: '荷物整理の手間が減って探索に戻りやすくなる。' },
   { slug: 'wavey-capes', desc: 'マントが風になびくように動く演出を付ける。', merit: '移動中の見た目が生き生きして見える。' },
   { slug: 'custom-crosshair-mod', desc: '照準（クロスヘア）の形や色を自由に変えられる。', merit: '自分の見やすい照準で狙いやすくなる。' },
+  { slug: 'better-advancements', desc: '進捗画面を全画面で見やすく改良する。', merit: '進捗の達成状況や残りを追いやすくなる。' },
+  { slug: 'advancement-plaques', desc: '進捗達成の通知を大きなプラーク表示にする。', merit: '進捗を達成したときの達成感が増す。' },
+  { slug: 'toast-control', desc: '右上の通知（トースト）の表示を細かく調整できる。', merit: '通知が邪魔な場面でも画面が見やすくなる。' },
+  { slug: 'no-telemetry', desc: 'Minecraftのテレメトリ送信を止める。', merit: '余計なデータ送信を気にせず遊べる。' },
+  { slug: 'moreculling', desc: '見えていない部分の描画をさらに省略して軽くする。', merit: '重い場所でもFPSが安定しやすくなる。' },
+  { slug: 'cull-less-leaves', desc: '葉ブロックの描画を軽くしつつ見た目を保つ。', merit: '森の中でも軽さと見た目のバランスが良くなる。' },
+  { slug: 'do-a-barrel-roll', desc: 'エリトラ飛行でバレルロールなどの動きができる。', merit: '空を飛ぶのがぐっと楽しくなる。' },
+  { slug: 'better-third-person', desc: '三人称視点のカメラの動きをなめらかにする。', merit: '自分の姿を見ながらでも操作しやすくなる。' },
+  { slug: 'itemphysic', desc: '落ちているアイテムに物理っぽい動きを付ける。', merit: 'アイテムが地面で自然に見えるようになる。' },
+  { slug: 'elytra-trims', desc: 'エリトラに装飾（トリム）を付けられる。', merit: '自分のエリトラの見た目を個性的にできる。' },
+  { slug: 'controlify', desc: 'コントローラーでMinecraftを操作できるようにする。', merit: 'ゲームパッドでくつろいで遊べる。' },
+  { slug: 'language-reload', desc: '言語を変更したときの再読み込みを速くする。', merit: '言語を切り替えても待ち時間が短くなる。' },
 ];
 
 const LOADER_LINKS = {
@@ -239,7 +251,8 @@ function downloadBlob(blob, filename) {
   a.download = filename;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  // ダウンロード確認で待たされても失効しないよう長めに保つ
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
 }
 
 /* ================= 状態 ================= */
@@ -294,9 +307,9 @@ function normalizeState(v) {
   s.presets = presets.map((p) => ({
     id: typeof p.id === 'string' && p.id ? p.id : uid(),
     name: typeof p.name === 'string' && p.name ? p.name : 'プリセット',
-    mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m).map((m) => m.toLowerCase()))] : [],
+    mods: Array.isArray(p.mods) ? [...new Set(p.mods.filter((m) => typeof m === 'string' && m).map((m) => normalizeSlugOrId(m)))] : [],
     parentId: typeof p.parentId === 'string' ? p.parentId : null,
-    memo: typeof p.memo === 'string' ? p.memo.slice(0, 1000) : '',
+    memo: typeof p.memo === 'string' ? Array.from(p.memo).slice(0, 1000).join('') : '',
     notInstalled: (p.notInstalled && typeof p.notInstalled === 'object' && !Array.isArray(p.notInstalled)) ? p.notInstalled : {},
     // 対象はプリセットごと。旧データ (対象なし) は当時の全体設定を引き継ぐ
     version: typeof p.version === 'string' && p.version ? p.version : s.version,
@@ -311,8 +324,9 @@ function normalizeState(v) {
     seenIds.add(p.id);
     if (seenNames.has(p.name)) {
       let n = 2;
-      while (seenNames.has(`${p.name} (${n})`)) n++;
-      p.name = `${p.name} (${n})`;
+      const withSuffix = (k) => Array.from(p.name).slice(0, 100 - ` (${k})`.length).join('') + ` (${k})`;
+      while (seenNames.has(withSuffix(n))) n++;
+      p.name = withSuffix(n);
     }
     seenNames.add(p.name);
   }
@@ -386,6 +400,7 @@ function normalizeState(v) {
   return s;
 }
 let corruptStateRecovered = false;
+let corruptBackupSaved = false;
 function loadState() {
   let raw = null;
   try { raw = localStorage.getItem(LS_KEY); } catch { /* 読めない環境は初期状態 */ }
@@ -403,6 +418,7 @@ function loadState() {
         if (localStorage.getItem(LS_KEY + '.corrupt-backup') !== raw) {
           localStorage.setItem(LS_KEY + '.corrupt-backup', raw);
         }
+        corruptBackupSaved = true;
       } catch { /* 退避できなくても開くことは優先する */ }
     }
   }
@@ -675,8 +691,8 @@ async function api(path, opts, retried) {
     request.headers = Object.assign({ Accept: 'application/json' }, (opts && opts.headers) || {});
     const res = await fetch(API + path, request);
     if (!res.ok) {
-      // 一時的な混雑 (429/503) は少し待って1回だけ再試行する
-      if (!retried && (res.status === 429 || res.status === 503)) {
+      // 一時的な混雑・サーバーエラー (429/5xx) は少し待って1回だけ再試行する
+      if (!retried && (res.status === 429 || res.status >= 500)) {
         clearTimeout(timer);
         // Retry-Afterがあれば尊重し、無ければ少しばらして再試行する
         // (並行チェック全員が同じ瞬間に再試行して混雑を長引かせないため)
@@ -689,14 +705,24 @@ async function api(path, opts, retried) {
     }
     // 応答本文の受信が止まっても、タイムアウトで必ず終わらせる
     return await res.json();
+  } catch (err) {
+    // 通信断・タイムアウトも1回だけ再試行する (取得エラーで未対応扱いにしないため)。
+    // ただし再試行で作ったエラー (APIのステータス) はそのまま投げる
+    if (!retried && !(err && /^Modrinth API /.test(err.message || ''))) {
+      clearTimeout(timer);
+      await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
+      return api(path, opts, true);
+    }
+    throw err;
   } finally { clearTimeout(timer); }
 }
 let projects = {};      // slug -> project
 let projectById = {};   // id -> project
 const projectInFlight = {}; // 取得中のプロジェクト情報 (同じMODへの重複リクエストをまとめる)
 async function fetchProject(slugOrId) {
-  if (projects[slugOrId]) return projects[slugOrId];
-  if (projectById[slugOrId]) return projectById[slugOrId];
+  // 検索候補から入った部分情報 (_partial) は完全な情報として返さず取り直す
+  if (projects[slugOrId] && !projects[slugOrId]._partial) return projects[slugOrId];
+  if (projectById[slugOrId] && !projectById[slugOrId]._partial) return projectById[slugOrId];
   if (projectInFlight[slugOrId]) return projectInFlight[slugOrId];
   const fetching = (async () => {
     const p = await api('/project/' + encodeURIComponent(slugOrId));
@@ -1097,7 +1123,7 @@ async function checkAll() {
   // 右下ボタン等からの二重実行で結果が競合しないようにする。
   // 別のプリセットに切り替えたあとに押した場合も、無言で終わったように
   // 見えないよう理由を表示する
-  if (checkingAll) { showModUpdateToast(['チェック中です。終わってからもう一度押してください']); return; }
+  if (checkingAll || recheckingErrors) { showModUpdateToast(['チェック中です。終わってからもう一度押してください']); return; }
   const preset = activePreset();
   if (!preset) { showModUpdateToast(['プリセットを選択してください']); return; }
   if (!state.version) { showModUpdateToast(['Minecraftバージョンがまだ選択されていません。設定タブの「チェック設定」で選んでください']); return; }
@@ -1316,6 +1342,15 @@ function crc32(data) {
   return (c ^ 0xFFFFFFFF) >>> 0;
 }
 function zipStore(entries) {
+  // ZIP形式の上限 (件数u16・サイズ/オフセットu32) を超えると黙って壊れた
+  // ZIPになるため、超える場合はエラーにして知らせる
+  if (entries.length > 65535) throw new Error('zip too many entries');
+  let totalSize = 0;
+  for (const e of entries) {
+    if (new TextEncoder().encode(e.name).length > 65535) throw new Error('zip name too long');
+    totalSize += e.data.length + 1024;
+    if (e.data.length > 0xFFFFFFFF || totalSize > 0xFFFFFFFF) throw new Error('zip too large');
+  }
   const enc = new TextEncoder();
   const chunks = [];
   const central = [];
@@ -1622,6 +1657,17 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v1.4', released: '2026年12月31日', items: [
+    { build: 2612311, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
+    { build: 2612311, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
+    { build: 2612311, text: '対応割合のバーの色を、くっきりした緑のバーに直しました' },
+    { build: 2612311, text: 'おすすめに、既にプリセットへ入っているMODが出ないようにしました' },
+    { build: 2612311, text: '長い名前のプリセットも共有リンクで送れるようにし、壊れた共有リンクは理由を表示するようにしました' },
+    { build: 2612311, text: '派生元の変更で継承していたMODが無警告で消えないよう、確認を表示するようにしました' },
+    { build: 2612311, text: 'MODのURLやプロジェクトIDの貼り付け、JSONやZIPの取り込み・書き出しの細かい不具合を直しました' },
+    { build: 2612311, text: '通信が不安定なときの再試行や、チェック結果のコピー表示など、細かいところを直しました' },
+    { build: 2612311, text: 'おすすめの候補が12件増えました' },
+  ] },
   { version: 'v1.3', released: '2026年12月29日', items: [
     { build: 2612297, text: 'おすすめの候補が12件増えました' },
     { build: 2612285, text: 'ファイル取り込みの説明文の表記をそろえました' },
@@ -1926,7 +1972,7 @@ function updateEntriesSince(lastBuild) {
 function openIconUpdateInfo(backEntries) {
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アイコンの更新について</h3>
-    <p class="note">ホーム画面のアイコンを洗練しました。フレームを消してダイヤのツルハシだけのデザインにしたので、iPhone・iPadの角丸でも、Androidの丸やしずく型の切り抜きでも欠けません。</p>
+    <p class="note">アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。デザインはダイヤのツルハシのままです。</p>
     <p class="note">新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。</p>
     <div class="overlay-btns">${backEntries ? '<button type="button" class="btn" id="ovBack">アップデート内容に戻る</button>' : ''}<button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
@@ -1938,7 +1984,7 @@ function openIconUpdateInfo(backEntries) {
   okBtn.focus({ preventScroll: true });
 }
 function openUpdateNotes(entries) {
-  const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 26122541));
+  const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 2612311));
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アップデート内容</h3>
     <div class="changelog-list">${changelogEntriesHtml(entries, true)}
@@ -1996,6 +2042,7 @@ const TABS = ['home', 'rec', 'list', 'settings'];
 const REC_IDX = TABS.indexOf('rec'); // おすすめの位置 (サブタブジェスチャーの基準)
 const REC_VIEWS = ['today', 'later', 'past'];
 const SUB_STEP = 56; // サブタブ1段の高さ (52 + gap 4)
+const SUB_ROW_STEP = 65; // 横向きサブタブ列の中心までの距離 (列bottom66・高さ56・ボタン48とピル中心の差)
 const pcQuery = window.matchMedia('(min-width: 820px)');
 /* iPadは画面が広くてもPC表示にせず、iPhoneとほぼ同じ下部タブバー仕様にする */
 const isPcLayout = () => !IS_IPAD && pcQuery.matches;
@@ -2338,7 +2385,8 @@ function renderDrag() {
   const key = px.toFixed(3) + ',' + py.toFixed(3);
   if (key === lastDragKey) return; // 値が変わらないフレームは再描画しない
   lastDragKey = key;
-  els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-py * SUB_STEP}px, 0)`;
+  const pillY = drag.mode === 'sub' && horizontal ? py * SUB_ROW_STEP : py * SUB_STEP;
+  els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-pillY}px, 0)`;
   const hotTab = drag.mode === 'sub' ? REC_IDX : Math.round(px);
   tabBtns.forEach((b, i) => b.classList.toggle('active', i === hotTab));
   const hotSub = drag.hotSub;
@@ -2453,22 +2501,36 @@ window.addEventListener('pointercancel', (e) => endDrag(e, true));
    選択中のバージョン＋ローダーへの対応をその場で調べられる */
 let modSearch = { query: '', target: '', items: [], message: '', searching: false, searched: false };
 let modSearchSeq = 0;
+/* プロジェクトID (英数字8文字・大文字小文字を区別) は小文字化すると壊れるため、
+   IDらしい入力だけそのまま残し、スラッグは小文字にそろえる */
+function normalizeSlugOrId(value) {
+  const v = String(value || '').trim();
+  return /^[A-Za-z0-9]{8}$/.test(v) && /[A-Z]/.test(v) ? v : v.toLowerCase();
+}
 function parseModrinthSlug(input) {
   const text = String(input || '').trim();
-  if (!/modrinth\.com\//i.test(text)) {
+  // Markdownリンクや前後に文章が付いた貼り付けからもURL部分だけ拾う
+  const found = text.match(/(?:https?:\/\/)?(?:[a-z0-9-]+\.)*modrinth\.com\/[^\s)\]}>"']+/i);
+  if (!found) {
     // Modrinth以外のURL (CurseForge等) は名前検索に回さず理由を出す
-    if (/^https?:\/\//i.test(text)) return { invalid: true, reason: 'other' };
+    if (/^https?:\/\//i.test(text) || /^www\.[^\s]+\.[a-z]{2,}\//i.test(text)) return { invalid: true, reason: 'other' };
     return null;
   }
   try {
-    const url = new URL(/^https?:\/\//i.test(text) ? text : 'https://' + text);
+    const urlText = found[0].replace(/[.,;:]+$/, '');
+    const url = new URL(/^https?:\/\//i.test(urlText) ? urlText : 'https://' + urlText);
     if (!/(^|\.)modrinth\.com$/i.test(url.hostname)) return { invalid: true, reason: 'other' };
     const parts = url.pathname.split('/').filter(Boolean).map((x) => decodeURIComponent(x));
-    if ((parts[0] === 'mod' || parts[0] === 'project') && parts[1]) {
-      return { slug: parts[1].toLowerCase(), hasQuery: !!url.search };
+    const kind = (parts[0] || '').toLowerCase();
+    // API形式 (api.modrinth.com/v2/project/<slug>) も受け付ける
+    if (kind === 'v2' && (parts[1] || '').toLowerCase() === 'project' && parts[2]) {
+      return { slug: normalizeSlugOrId(parts[2]), hasQuery: !!url.search };
+    }
+    if ((kind === 'mod' || kind === 'project') && parts[1]) {
+      return { slug: normalizeSlugOrId(parts[1]), hasQuery: !!url.search };
     }
     const typeLabels = { shader: 'シェーダー', resourcepack: 'リソースパック', datapack: 'データパック', modpack: 'Modパック', plugin: 'プラグイン' };
-    if (typeLabels[parts[0]]) return { invalid: true, reason: 'type', typeLabel: typeLabels[parts[0]] };
+    if (typeLabels[kind]) return { invalid: true, reason: 'type', typeLabel: typeLabels[kind] };
     return { invalid: true };
   } catch {
     return { invalid: true };
@@ -2502,7 +2564,7 @@ async function searchIndividualMods(rawQuery) {
       return;
     }
     const directSlug = parsed ? parsed.slug
-      : (/^[a-z0-9][a-z0-9._-]*$/i.test(query) ? query.toLowerCase() : null);
+      : (/^[a-z0-9][a-z0-9._-]*$/i.test(query) ? normalizeSlugOrId(query) : null);
     if (directSlug) {
       try {
         const project = await fetchProject(directSlug);
@@ -2525,10 +2587,11 @@ async function searchIndividualMods(rawQuery) {
       candidates = (data.hits || []).map((h) => {
         const project = {
           id: h.project_id, slug: h.slug, title: h.title,
-          icon_url: h.icon_url || '', project_type: 'mod',
+          icon_url: h.icon_url || '', project_type: 'mod', _partial: true,
         };
-        projects[project.slug] = project;
-        if (project.id) projectById[project.id] = project;
+        // 検索候補は部分情報なので、取得済みの完全な情報を上書きしない
+        if (!projects[project.slug]) projects[project.slug] = project;
+        if (project.id && !projectById[project.id]) projectById[project.id] = projects[project.slug];
         return project;
       });
     }
@@ -3377,9 +3440,14 @@ function checkResultsText() {
   const parts = [
     `MineModWatch チェック結果`,
     `プリセット: ${preset.name}`,
-    `対象: Minecraft ${state.version || '…'} / ${loaderLabel(state.loader)}`,
+    hasResults()
+      ? `対象: ${resultsTargetLabel()}（チェック日時: ${checkedAtLabel()}）`
+      : `対象: Minecraft ${state.version || '…'} / ${loaderLabel(state.loader)}（まだチェックしていません）`,
     `対応済み ${counts.supported}件・備考あり ${counts.beta}件・未対応 ${counts.unsupported}件（全${eff.length}件）`,
   ];
+  if (resultsStale()) parts.push(`注意: 表示中の結果は現在の対象（Minecraft ${state.version || '…'} / ${loaderLabel(state.loader)}）とは違う対象のものです`);
+  const issue = checkIssueNote(eff);
+  if (issue) parts.push(`注意: ${issue}`);
   if (preset.memo) parts.push(`メモ: ${preset.memo}`);
   for (const [cls, label] of [['supported', '対応済み'], ['beta', '備考あり'], ['unsupported', '未対応']]) {
     const lines = linesFor(cls);
@@ -3605,7 +3673,12 @@ els.bundleBtn.addEventListener('click', async () => {
       if (!res.ok) throw new Error(String(res.status));
       // ZIP内で同名になると解凍時に上書きされてしまうため、重なったら番号を付ける。
       // パス区切りが混ざっていたらフォルダとして展開されないよう平らにする
-      let entryName = String(f.filename || (e.slug + '.jar')).replace(/[\\/]/g, '_');
+      let entryName = String(f.filename || (e.slug + '.jar')).replace(/[\\/]/g, '_').normalize('NFC');
+      // Windowsで展開すると末尾の空白・ピリオドが落ちて同名化したり、
+      // CON等の予約名は作れなかったりするため、先に避ける
+      entryName = entryName.replace(/[.\s]+(\.[^.]*)$/, '$1').replace(/[.\s]+$/, '');
+      if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(entryName)) entryName = '_' + entryName;
+      if (!entryName) entryName = e.slug + '.jar';
       if (usedNames.has(entryName.toLowerCase())) {
         const dot = entryName.lastIndexOf('.');
         const stem = dot > 0 ? entryName.slice(0, dot) : entryName;
@@ -3768,7 +3841,8 @@ function ensureRecSelection(dayNum) {
   const { targets, source } = recSelectionTargets();
   const targetKeys = targets.map(recTargetKey);
   // 「興味なし」の組み合わせが変わったら選び直す
-  const key = dayNum + '|' + targetKeys.join(',') + '|x:' + (state.notInterested || []).join(',');
+  const ownedSlugs = [...new Set(state.presets.flatMap((pr) => effectiveMods(pr).map((e) => e.slug)))].sort();
+  const key = dayNum + '|' + targetKeys.join(',') + '|x:' + (state.notInterested || []).join(',') + '|o:' + ownedSlugs.join(',');
   const cached = recSelectionCache[key];
   // 通信エラーで候補を飛ばした結果は固定せず、次に開いたときに再確認する
   if (cached && !(cached.result && cached.result.errors)) return cached;
@@ -3781,7 +3855,7 @@ function ensureRecSelection(dayNum) {
       result = { selected: [], checked: 0, errors: 0, targets, targetSource: source, noTarget: true };
     } else {
       const order = recCandidateOrder(dayNum, targetKeys)
-        .filter((cand) => !(state.notInterested || []).includes(cand.slug));
+        .filter((cand) => !(state.notInterested || []).includes(cand.slug) && !ownedSlugs.includes(cand.slug));
       const resolved = await resolveSupportedRecs(order, (cand) => recEligibleForTargets(cand, targets));
       result = { ...resolved, targets, targetSource: source, noTarget: false,
         ignoredCount: (state.notInterested || []).length, candidateCount: REC_CANDIDATES.length };
@@ -4091,6 +4165,7 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
   slug = project.slug || slug;
   if (effectiveMods(preset).some((e) => e.slug === slug)) return 'exists';
   const missing = await missingDepsFor(slug, preset);
+  const addedDeps = [];
   if (missing.length) {
     const idx = await choiceOverlay({
       title: '前提MODの確認',
@@ -4105,6 +4180,7 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
       for (const d of missing) {
         if (!effectiveMods(preset).some((e) => e.slug === d.slug)) {
           preset.mods.push(d.slug);
+          addedDeps.push(d.slug);
           // おすすめ経由では前提MODもまだ入れていないので、本体と同じく未導入にする
           if (fromRec) { preset.notInstalled = preset.notInstalled || {}; preset.notInstalled[d.slug] = true; }
           try { await fetchProject(d.slug); } catch { /* ignore */ }
@@ -4115,6 +4191,12 @@ async function addModToPreset(preset, slug, { fromRec } = {}) {
   // 連打や並行実行で同じMODが二重に入らないよう、追加直前にもう一度確認する
   if (effectiveMods(preset).some((e) => e.slug === slug)) return 'exists';
   preset.mods.push(slug);
+  // 派生先が自前で持っていた同じMODは、継承側に隠れて削除できなくなるため除く
+  // (付け替え・取り込み時と同じ不変条件)
+  for (const d of descendantsOf(preset.id)) {
+    d.mods = d.mods.filter((m) => m !== slug && !addedDeps.includes(m));
+    if (d.notInstalled) { delete d.notInstalled[slug]; }
+  }
   if (fromRec) { preset.notInstalled = preset.notInstalled || {}; preset.notInstalled[slug] = true; }
   save();
   return 'added';
@@ -4202,12 +4284,18 @@ function renderAddCandidates(hits) {
       : '<span class="badge ok">' + icon('shield') + `${esc(badgeTarget.version)} / ${esc(loaderLabel(badgeTarget.loader))} 対応済み</span>`;
   };
   if (badgeTarget.version) {
+    // 取得エラーは60秒で取り直す (セッション中ずっと「確認できませんでした」にしない)
+    for (const h of hits) {
+      const k = h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader;
+      const c = addHitBadgeCache[k];
+      if (c && c.error && Date.now() - (c.at || 0) > 60000) delete addHitBadgeCache[k];
+    }
     const missing = hits.filter((h) => !addHitBadgeCache[h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader]);
     if (missing.length) {
       Promise.all(missing.map(async (h) => {
         const key = h.slug + '|' + badgeTarget.version + '|' + badgeTarget.loader;
         try { addHitBadgeCache[key] = { result: await checkOne(h.slug, badgeTarget) }; }
-        catch { addHitBadgeCache[key] = { error: true }; }
+        catch { addHitBadgeCache[key] = { error: true, at: Date.now() }; }
       })).then(() => {
         // 候補が差し替わっていたら描き直さない
         if (lastAddHits === hits) renderAddCandidates(hits);
@@ -4292,7 +4380,7 @@ async function onAdd(e) {
       setMessage(modrinthUrlError(parsedUrl));
       return;
     }
-    let lower = parsedUrl && parsedUrl.slug ? parsedUrl.slug : q.toLowerCase();
+    let lower = parsedUrl && parsedUrl.slug ? parsedUrl.slug : normalizeSlugOrId(q);
     let isSlug = false;
     try { const project = await fetchProject(lower); lower = project.slug || lower; isSlug = true; } catch { /* 検索へ */ }
     if (isSlug) {
@@ -4301,6 +4389,11 @@ async function onAdd(e) {
       else if (res === 'exists') setMessage('すでに追加されています: ' + lower);
       else if (res === 'notfound') setMessage('Modrinthで見つかりませんでした: ' + lower);
       else if (res === 'notmod') setMessage('MODではありません（リソースパックやシェーダー等は追加できません）: ' + lower);
+      return;
+    }
+    if (parsedUrl) {
+      // URLで指定されたのに見つからない場合、URL文字列で名前検索しない
+      setMessage('そのURLのMODがModrinthで見つかりませんでした。URLを確認してください。');
       return;
     }
     try {
@@ -4764,7 +4857,9 @@ function createPresetFlow() {
       const next = () => {
         draft.name = input.value.trim();
         const baseSel = root.querySelector('#wzBase');
-        draft.baseId = baseSel && baseSel.value ? baseSel.value : null;
+        const newBaseId = baseSel && baseSel.value ? baseSel.value : null;
+        if (newBaseId !== draft.baseId) { draft.hits = []; draft.pending = null; }
+        draft.baseId = newBaseId;
         if (!draft.name) { showError('名前を入力してください。空のままでは進めません。'); input.focus(); return; }
         const dup = presetNameError(draft.name);
         if (dup) { showError(dup); input.focus(); input.select(); return; }
@@ -4825,8 +4920,12 @@ function createPresetFlow() {
       }
       bindNav(() => {
         if (!base()) {
-          draft.version = root.querySelector('#wzVersion').value;
-          draft.loader = root.querySelector('#wzLoader').value;
+          const v = root.querySelector('#wzVersion').value;
+          const l = root.querySelector('#wzLoader').value;
+          // 対象が変わったら古い候補バッジ・前提確認を残さない
+          if (v !== draft.version || l !== draft.loader) { draft.hits = []; draft.pending = null; }
+          draft.version = v;
+          draft.loader = l;
         }
         if (!target().version) { showError('Minecraftバージョンを選んでください。'); return; }
         draft.step = 3;
@@ -4903,7 +5002,7 @@ function createPresetFlow() {
               result: null, error: false,
             }));
             for (const h of hits) {
-              projects[h.slug] = projects[h.slug] || { slug: h.slug, title: h.title, icon_url: h.icon_url, project_type: 'mod' };
+              projects[h.slug] = projects[h.slug] || { slug: h.slug, title: h.title, icon_url: h.icon_url, project_type: 'mod', _partial: true };
             }
             // 対象への対応状況も候補に表示する
             await Promise.all(hits.map(async (h) => {
@@ -4956,6 +5055,11 @@ function createPresetFlow() {
         });
       }
       bindNav(() => {
+        if (draft.pending) {
+          draft.message = '前提MODの確認が残っています。「前提MODも追加」「このMODだけ追加」「追加しない」のどれかを選んでから作成してください。';
+          renderStep3KeepFocus();
+          return;
+        }
         const t = target();
         const p = { id: uid(), name: draft.name, mods: draft.mods.map((m) => m.slug),
           parentId: draft.baseId || null, memo: '', notInstalled: {}, version: t.version, loader: t.loader };
@@ -5018,7 +5122,7 @@ function createPresetFlow() {
         renderStep3KeepFocus();
         return;
       }
-      const slugOrName = parsedUrl && parsedUrl.slug ? parsedUrl.slug : q.toLowerCase();
+      const slugOrName = parsedUrl && parsedUrl.slug ? parsedUrl.slug : normalizeSlugOrId(q);
       let project = null;
       try { project = await fetchProject(slugOrName); } catch { /* 名前検索へ */ }
       if (draft.step !== 3) return;
@@ -5105,12 +5209,26 @@ async function duplicatePresetFlow(p) {
   save(); refreshPresetViews();
 }
 async function changeBaseFlow(p) {
+  if (checkingAll) { showModUpdateToast(['チェック中は派生元を変更できません。終わってからもう一度お試しください']); return; }
   const exclude = [p.id, ...descendantsOf(p.id).map((d) => d.id)];
   const baseId = await pickBasePreset({ title: '派生元を変更', excludeIds: exclude, currentId: p.parentId, note: '派生元を選ぶと、そのプリセットのMODを引き継いで、追加分だけを管理できます。「なし」にすると通常のプリセットになります。' });
   if (baseId === undefined || baseId === p.parentId) return;
   // 深さは新しい派生元の段数＋自分の派生先方向の高さで決まる
   // (自分の今の祖先の段数で見ると、派生先が深い場合に上限を超えて
   //  ルート側のMODが引き継がれなくなる)
+  // 旧派生元から継承していたMODのうち、新しい構成に残らない分は無警告で
+  // 消えないよう件数を出して確認する (全部残したい場合は「派生を解除」)
+  const oldInherited = p.parentId ? effectiveMods(presetById(p.parentId)).map((e) => e.slug) : [];
+  const newInherited = new Set(baseId ? effectiveMods(presetById(baseId)).map((e) => e.slug) : []);
+  const lost = oldInherited.filter((slug) => !newInherited.has(slug) && !p.mods.includes(slug));
+  if (lost.length) {
+    const ok = await confirmOverlay({
+      title: '派生元を変更',
+      body: `今の派生元から引き継いでいるMOD ${lost.length} 件が、このプリセットから外れます。引き継いだ分も全部残したい場合は、キャンセルして「派生を解除」を使ってください。`,
+      okLabel: '変更する',
+    });
+    if (!ok) return;
+  }
   if (baseId && presetChain(presetById(baseId)).length + presetSubtreeHeight(p) > 6) {
     await confirmOverlay({ title: '派生の上限', body: '派生は5段階までです。このプリセットには派生先があるため、選んだ派生元の下に付けると上限を超えてしまいます。別の派生元を選ぶか、「なし」にしてください。', okLabel: '閉じる', hideCancel: true });
     return;
@@ -5132,6 +5250,7 @@ async function changeBaseFlow(p) {
   save(); refreshPresetViews();
 }
 async function materializeFlow(p) {
+  if (checkingAll) { showModUpdateToast(['チェック中は派生を解除できません。終わってからもう一度お試しください']); return; }
   const ok = await confirmOverlay({
     title: '派生を解除',
     body: `派生元から引き継いでいるMODも含めて、すべて「${esc(p.name)}」自身のMODにしますか？派生元とのつながりはなくなります。`,
@@ -5246,6 +5365,9 @@ function presetExportEntry(p) {
     mods: p.mods.map((slug) => ({ slug, name: projects[slug] ? projects[slug].title : slug })),
   };
   if (p.memo) entry.memo = p.memo;
+  // 「未導入」もバックアップで失われないよう書き出す
+  const notInstalled = Object.keys(p.notInstalled || {}).filter((slug) => p.mods.includes(slug));
+  if (notInstalled.length) entry.notInstalled = notInstalled;
   return entry;
 }
 function buildPresetExport(presets) {
@@ -5258,7 +5380,11 @@ function buildPresetExport(presets) {
   };
 }
 function safeFileName(name) {
-  const cleaned = String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 80);
+  // 絵文字の途中で切らないよう書記素単位で詰め、末尾のピリオド・空白と
+  // Windowsの予約名も避ける
+  let cleaned = String(name || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '_').replace(/^[.\s]+|[.\s]+$/g, '');
+  cleaned = Array.from(cleaned).slice(0, 80).join('').replace(/[.\s]+$/g, '');
+  if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i.test(cleaned)) cleaned = '_' + cleaned;
   return cleaned || 'preset';
 }
 function exportStamp() {
@@ -5412,54 +5538,64 @@ function shareBytesReader(bytes) {
 }
 async function encodeShareData(presets) {
   // メモがあるときだけ新形式 (f./g.) を使う。メモが無ければ従来形式のままなので、
-  // 古いバージョンのアプリでも今まで通り開ける
-  const withMemo = presets.some((p) => p.memo);
+  // 古いバージョンのアプリでも今まで通り開ける。
+  // 名前などが255バイトを超える場合 (日本語の長い名前等) は、長さをvarintで
+  // 表す h./i. 形式にして、正規のプリセットを共有できない事態を避ける
+  const enc = new TextEncoder();
+  const longText = presets.some((p) => enc.encode(p.name || '').length > 255
+    || enc.encode(p.version || '').length > 255
+    || p.mods.some((slug) => !SHARE_MOD_INDEX.has(slug) && enc.encode(slug).length > 255));
+  const withMemo = longText || presets.some((p) => p.memo);
   const w = shareBytesWriter();
+  const text = longText ? w.textLong : w.text;
   w.u8(presets.length);
   presets.forEach((p, i) => {
     const parent = p.parentId ? presetById(p.parentId) : null;
     const baseIdx = parent ? presets.findIndex((q) => q.id === parent.id) : -1;
-    w.text(p.name);
+    text(p.name);
     w.u8(baseIdx >= 0 ? baseIdx + 1 : 0);
-    w.text(p.version || '');
+    text(p.version || '');
     const loaderIdx = SHARE_LOADERS.indexOf(p.loader || 'fabric');
     w.u8(loaderIdx >= 0 ? loaderIdx : 255);
-    if (loaderIdx < 0) w.text(p.loader || '');
+    if (loaderIdx < 0) text(p.loader || '');
     w.varint(p.mods.length);
     for (const slug of p.mods) {
       const idx = SHARE_MOD_INDEX.get(slug);
       if (idx !== undefined) w.varint(idx + 1);
-      else { w.varint(0); w.text(slug); }
+      else { w.varint(0); text(slug); }
     }
     if (withMemo) w.textLong(p.memo || '');
   });
   const bytes = w.bytes();
+  const prefix = longText ? ['h.', 'i.'] : withMemo ? ['f.', 'g.'] : ['d.', 'e.'];
   try {
-    return (withMemo ? 'f.' : 'd.') + bytesToBase64Url(await deflateBytes(bytes));
+    return prefix[0] + bytesToBase64Url(await deflateBytes(bytes));
   } catch { /* 圧縮できない環境では無圧縮で出す */ }
-  return (withMemo ? 'g.' : 'e.') + bytesToBase64Url(bytes);
+  return prefix[1] + bytesToBase64Url(bytes);
 }
 async function decodeShareData(text) {
   try {
     const raw = String(text || '');
-    if (raw.startsWith('d.') || raw.startsWith('e.') || raw.startsWith('f.') || raw.startsWith('g.')) {
-      const withMemo = raw[0] === 'f' || raw[0] === 'g';
+    if (['d.', 'e.', 'f.', 'g.', 'h.', 'i.'].some((x) => raw.startsWith(x))) {
+      const longText = raw[0] === 'h' || raw[0] === 'i';
+      const withMemo = longText || raw[0] === 'f' || raw[0] === 'g';
       let bytes = base64UrlToBytes(raw.slice(2));
-      if (raw[0] === 'd' || raw[0] === 'f') bytes = await inflateBytes(bytes);
+      if (raw[0] === 'd' || raw[0] === 'f' || raw[0] === 'h') bytes = await inflateBytes(bytes);
       const r = shareBytesReader(bytes);
+      const text = longText ? r.textLong : r.text;
       const count = r.u8();
       if (!count) throw new Error('bad share data');
       const presets = [];
       for (let i = 0; i < count; i++) {
-        const name = r.text();
+        const name = text();
         const baseCode = r.u8();
         // 派生元は前に出てきたプリセットだけを指せる (それ以外は壊れたリンク)
         if (baseCode > i) throw new Error('bad share data');
         const base = baseCode > 0 ? presets[baseCode - 1].name : null;
-        const version = r.text();
+        const version = text();
         const loaderCode = r.u8();
         if (loaderCode !== 255 && loaderCode >= SHARE_LOADERS.length) throw new Error('bad share data');
-        const loader = loaderCode === 255 ? r.text() : SHARE_LOADERS[loaderCode];
+        const loader = loaderCode === 255 ? text() : SHARE_LOADERS[loaderCode];
         const modCount = r.varint();
         const mods = [];
         for (let j = 0; j < modCount; j++) {
@@ -5467,7 +5603,7 @@ async function decodeShareData(text) {
           // 辞書に無い番号は、新しいバージョンで作られたリンクの可能性がある。
           // 黙ってMODを欠落させず、読み取れないものとして知らせる
           if (code > SHARE_MOD_DICT.length) throw new Error('bad share data');
-          mods.push(code === 0 ? r.text() : SHARE_MOD_DICT[code - 1]);
+          mods.push(code === 0 ? text() : SHARE_MOD_DICT[code - 1]);
         }
         const memo = withMemo ? r.textLong() : '';
         presets.push({ name, base, version, loader, mods, memo });
@@ -5555,9 +5691,24 @@ async function sharePresetFlow(p) {
 }
 /* 共有リンクで開かれた場合の取り込み。ハッシュは処理後に消して、
    再読み込みで何度も確認が出ないようにする。 */
+let handlingShareLink = false;
 async function handleShareLink() {
-  const m = /^#preset=([A-Za-z0-9_.-]+)$/.exec(location.hash || '');
-  if (!m) return;
+  if (handlingShareLink) return;
+  const hash = location.hash || '';
+  const m = /^#preset=([A-Za-z0-9_.-]+)$/.exec(hash);
+  if (!m) {
+    // #preset= で始まるのに読めない形 (末尾に文字が付いた等) は無言で
+    // 無視せず知らせる
+    if (hash.startsWith('#preset=')) {
+      handlingShareLink = true;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+      while (els.overlayRoot.firstElementChild) await new Promise((r) => setTimeout(r, 300));
+      await confirmOverlay({ title: '共有リンクを取り込めません', body: '共有リンクの形が正しくありません。リンクが途中で切れていないか、余分な文字が付いていないか確認してください。', okLabel: '閉じる', hideCancel: true });
+      handlingShareLink = false;
+    }
+    return;
+  }
+  handlingShareLink = true;
   try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
   // 初回紹介／アップデート内容が出ている間は、閉じるまで待ってから確認を出す
   while (els.overlayRoot.firstElementChild) {
@@ -5571,8 +5722,12 @@ async function handleShareLink() {
   } catch (err) {
     const message = err && err.message ? err.message : '共有リンクを読み取れませんでした。';
     await confirmOverlay({ title: '共有リンクを取り込めません', body: esc(message), okLabel: '閉じる', hideCancel: true });
+  } finally {
+    handlingShareLink = false;
   }
 }
+// 開いているタブに共有リンクを貼ってハッシュだけ変わった場合も取り込む
+window.addEventListener('hashchange', () => { handleShareLink(); });
 
 /* --- インポート: 解析と検証 --- */
 const SLUG_RE = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -5582,6 +5737,9 @@ function parsePresetImportData(data) {
   }
   if (data.format !== undefined && data.format !== PRESET_EXPORT_FORMAT) {
     throw new Error('MineModWatchのプリセットファイルではありません。');
+  }
+  if (data.formatVersion !== undefined && typeof data.formatVersion !== 'number') {
+    throw new Error('プリセットファイルの形式が違います。MineModWatchでエクスポートしたファイル（.json）を選んでください。');
   }
   if (typeof data.formatVersion === 'number' && data.formatVersion > PRESET_EXPORT_VERSION) {
     throw new Error('このファイルは新しい形式（formatVersion ' + data.formatVersion + '）のため、このバージョンでは読み込めません。');
@@ -5597,6 +5755,10 @@ function parsePresetImportData(data) {
     const name = typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : `インポートしたプリセット${i + 1}`;
     if (name.length > 100) throw new Error(`${i + 1}件目のプリセット名が長すぎます（100文字まで）。`);
     const base = typeof raw.base === 'string' && raw.base.trim() ? raw.base.trim() : null;
+    if (base && base.length > 100) throw new Error(`${i + 1}件目の派生元名が長すぎます。`);
+    if (raw.mods !== undefined && !Array.isArray(raw.mods)) {
+      throw new Error(`「${name}」のMOD一覧の形式が違います。ファイルが壊れていないか確認してください。`);
+    }
     const rawMods = Array.isArray(raw.mods) ? raw.mods : [];
     if (rawMods.length > 1000) throw new Error(`「${name}」のMODが多すぎます（上限1000件）。`);
     const mods = [];
@@ -5607,11 +5769,11 @@ function parsePresetImportData(data) {
       if (!slug) continue; // 欠けは許容して飛ばす
       if (slug.length > 128 || !SLUG_RE.test(slug)) throw new Error(`「${name}」に正しくないMODのID（スラッグ）「${slug.slice(0, 40)}」が含まれています。`);
       const lower = slug.toLowerCase();
-      if (!seen.has(lower)) { seen.add(lower); mods.push(lower); }
+      if (!seen.has(lower)) { seen.add(lower); mods.push(normalizeSlugOrId(slug)); }
     }
     const version = typeof raw.version === 'string' ? raw.version.trim() : '';
-    if (version && !/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(version)) {
-      throw new Error(`「${name}」のMinecraftバージョン「${version}」の形式が正しくありません。`);
+    if (version.length > 64 || (version && !/^[0-9A-Za-z][0-9A-Za-z._-]*$/.test(version))) {
+      throw new Error(`「${name}」のMinecraftバージョン「${version.slice(0, 40)}」の形式が正しくありません。`);
     }
     // 知らないローダーを黙って現在のローダーに置き換えると、違う対象の
     // プリセットとして取り込まれてしまうため、読み取れないものとして知らせる
@@ -5620,12 +5782,16 @@ function parsePresetImportData(data) {
     if (raw.loader != null && String(raw.loader).trim() !== '') {
       const normalized = String(raw.loader).trim().toLowerCase();
       if (!LOADERS.includes(normalized)) {
-        throw new Error(`「${name}」に、対応していないローダー「${String(raw.loader).trim()}」が含まれています。新しいバージョンで作られたファイルやリンクの場合は、アプリを最新版に更新してから取り込み直してください。`);
+        throw new Error(`「${name}」に、対応していないローダー「${String(raw.loader).trim().slice(0, 40)}」が含まれています。新しいバージョンで作られたファイルやリンクの場合は、アプリを最新版に更新してから取り込み直してください。`);
       }
       loader = normalized;
     }
-    const memo = typeof raw.memo === 'string' ? raw.memo.trim().slice(0, 1000) : '';
-    return { name, base, mods, version, loader, memo };
+    const memo = typeof raw.memo === 'string' ? Array.from(raw.memo.trim()).slice(0, 1000).join('') : '';
+    const notInstalled = Array.isArray(raw.notInstalled)
+      ? raw.notInstalled.filter((x) => typeof x === 'string' && mods.some((m) => m.toLowerCase() === x.trim().toLowerCase()))
+        .map((x) => mods.find((m) => m.toLowerCase() === x.trim().toLowerCase()))
+      : [];
+    return { name, base, mods, version, loader, memo, notInstalled };
   });
 }
 function parsePresetImportText(text) {
@@ -5641,15 +5807,17 @@ function planPresetImport(entries) {
   const planned = entries.map((entry) => {
     let finalName = entry.name;
     if (usedNames.has(finalName)) {
+      // 接尾辞で100文字を超えると再書き出し→再取り込みが壊れるため元名を詰める
       let n = 2;
-      while (usedNames.has(`${entry.name} (${n})`)) n++;
-      finalName = `${entry.name} (${n})`;
+      const withSuffix = (k) => Array.from(entry.name).slice(0, 100 - ` (${k})`.length).join('') + ` (${k})`;
+      while (usedNames.has(withSuffix(n))) n++;
+      finalName = withSuffix(n);
     }
     usedNames.add(finalName);
     return {
       name: entry.name, finalName, base: entry.base, mods: entry.mods.slice(),
       parent: null, parentLabel: null, warnings: [],
-      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, memo: entry.memo || '', notInstalled: {}, version: entry.version || '', loader: entry.loader || '' },
+      preset: { id: uid(), name: finalName, mods: entry.mods.slice(), parentId: null, memo: entry.memo || '', notInstalled: Object.fromEntries((entry.notInstalled || []).map((slug) => [slug, true])), version: entry.version || '', loader: entry.loader || '' },
     };
   });
   // 派生元の解決: ファイル内の同名 (最初の一致) を優先し、無ければ既存プリセットを探す。
@@ -5771,6 +5939,7 @@ function importPreviewOverlay(planned) {
       return `<div class="preset-import-row">
         <div class="rname">${icon(item.parentLabel ? 'derived' : 'chest', 'ic ic-sm')} ${esc(item.finalName)}${renamed ? ` <span class="rmeta">（元の名前: ${esc(item.name)}）</span>` : ''}</div>
         <div class="rmeta">${esc(meta)}</div>
+        ${item.preset.mods.length ? `<div class="rmeta">含まれるMOD: ${esc(item.preset.mods.slice(0, 5).join('、'))}${item.preset.mods.length > 5 ? ` ほか${item.preset.mods.length - 5}件` : ''}</div>` : ''}
         ${item.preset.memo ? `<div class="rmeta">${icon('memo', 'ic ic-sm')} ${esc(item.preset.memo)}</div>` : ''}
         ${item.warnings.map((w) => `<div class="rmeta warn">${icon('warn', 'ic ic-sm')} ${esc(w)}</div>`).join('')}
       </div>`;
@@ -6553,7 +6722,9 @@ async function init() {
     try { fn(); } catch (err) { console.error(err); }
   }
   if (corruptStateRecovered) {
-    showModUpdateToast(['保存データを読み取れなかったため、初期状態で開きました。元のデータは消さずに退避してあります。プリセットが消えて見える場合は、JSONエクスポートや共有リンクからの取り込みで戻せます']);
+    showModUpdateToast([corruptBackupSaved
+      ? '保存データを読み取れなかったため、初期状態で開きました。元のデータは消さずに退避してあります。プリセットが消えて見える場合は、JSONエクスポートや共有リンクからの取り込みで戻せます'
+      : '保存データを読み取れなかったため、初期状態で開きました。元のデータの退避にも失敗したため、プリセットはJSONエクスポートや共有リンクからの取り込みで戻してください']);
   }
   const releases = await populateVersions();
   const preset = activePreset();
