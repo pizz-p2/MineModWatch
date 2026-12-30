@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123017)';
+const VERSION_LABEL = 'v2.0 (build:26123018)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -227,6 +227,9 @@ function defaultState() {
     customColors: { accent: '#3c8527', bg: '#1a1a1a', panel: '#262626' }, // カスタムテーマの色
     checkHistory: [], // 統計用チェック履歴 [{at, presetName, target, counts, mods:{slug:cls}}] 新しい順・上限100
     serverPack: null, // サーバー用MODリスト {name, version, loader, mods, checkedAt, results}
+    appIcon: 'default', // アプリアイコンの選択 (プリセットID | 'custom')
+    appIconCustom: '', // 自作画像のアイコン (512x512に縮小したdata URI)
+    appIconData: '', // 適用中のアイコン画像 (data URI。既定のときは空で元のアイコンを使う)
   };
 }
 /* 旧バージョンの保存データや欠けたフィールドでも初期化が落ちないよう正規化する */
@@ -386,6 +389,12 @@ function normalizeState(v) {
       results: (s.serverPack.results && typeof s.serverPack.results === 'object' && !Array.isArray(s.serverPack.results)) ? s.serverPack.results : null,
     } : null;
   if (s.serverPack && !s.serverPack.mods.length) s.serverPack = null;
+  const iconData = (v) => (typeof v === 'string' && v.length <= 1200000
+    && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v)) ? v : '';
+  s.appIconCustom = iconData(s.appIconCustom);
+  s.appIconData = iconData(s.appIconData);
+  if (typeof s.appIcon !== 'string' || !s.appIcon) s.appIcon = 'default';
+  if (s.appIcon === 'custom' && !s.appIconCustom) { s.appIcon = 'default'; s.appIconData = ''; }
   return s;
 }
 let corruptStateRecovered = false;
@@ -1685,6 +1694,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123018, text: '設定の「アプリとして使う方法」で、ホーム画面に追加するときのアプリアイコンを選べるようになりました。マイクラのアイテム風アイコンや自作画像が使えます。すでに追加済みのアイコンを変えたいときは、一度削除して追加し直してください（データはそのままです）' },
     { build: 26123017, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
     { build: 26123016, text: 'iOS 26・27のiPhoneで、アプリ化手順がiOS 18以前向けになってしまうのを直しました。ほかのバージョンの手順も折りたたみから見られます' },
     { build: 26123015, text: 'アプリ化手順のiOSバージョン表記を「iOS 18以前」に直しました（iOSは18の次が26のため）' },
@@ -5272,6 +5282,353 @@ function setupAppInstallButton(os, standalone) {
   });
 }
 setupAppInstallGuide();
+/* ================= アプリアイコンの選択 =================
+   マイクラのアイテム風アイコン (自前のピクセルアート。公式テクスチャは
+   使わない) と自作画像から選べる。選んだ画像は512x512のdata URIにして
+   保存し、apple-touch-icon / favicon / manifest を動的に差し替える
+   (差し替え自体はindex.html側の __mmwApplyIconData が行い、再訪時は
+   app.js読み込み前にそちらで適用される)。
+   既にホーム画面に追加済みのアイコンは変わらない。次に追加するときに
+   使われるので、変えたい場合は削除して追加し直す必要がある。 */
+/* 既定のダイヤピッケル (32x32) の形。色違いはパレットだけ替える。
+   A=背景 B=素材の影 E=素材 F=明るい部分 G=ハイライト C/D/H=柄 */
+const PICKAXE_MAP = [
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAABBBBBBBBBBBBBBBAAAAAAA',
+  'AAAAACDBBBBBBBBBBBBBBBBBBBBAAAAA',
+  'AAAAADCBBBEEEEEEEEEEEEEEFGEBAAAA',
+  'AAABBEEEEEEEEEEEEEEEEEEEGGEAAAAA',
+  'AAABBEEEEEBBBBBBBBBBBBBBAAAAAAAA',
+  'AAABBEEEGGAAAAAAAAAAAAAAAAAAAAAA',
+  'AAABBEEBGEDAAAAAAAAAAAAAAAAAAAAA',
+  'AAABBEEBADCDDAAAAAAAAAAAAAAAAAAA',
+  'AAABBEEBAADHDDAAAAAAAAAAAAAAAAAA',
+  'AAABBEEBAADDCDDAAAAAAAAAAAAAAAAA',
+  'AAABBEEBAAADDHDDAAAAAAAAAAAAAAAA',
+  'AAABBEEBAAAADDCDDAAAAAAAAAAAAAAA',
+  'AAABBEEBAAAAADDHDDAAAAAAAAAAAAAA',
+  'AAABBFFBAAAAAADDCDDAAAAAAAAAAAAA',
+  'AAABBGGBAAAAAAADDHDDAAAAAAAAAAAA',
+  'AAABBEEAAAAAAAAADDCDDAAAAAAAAAAA',
+  'AAABBEEAAAAAAAAAADDHDDAAAAAAAAAA',
+  'AAABBBBAAAAAAAAAAADDCDDAAAAAAAAA',
+  'AAAABBAAAAAAAAAAAAADDHDDAAAAAAAA',
+  'AAAABBAAAAAAAAAAAAAADDCDDAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAADDHDDAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAADDCDDAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAADDHDDAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAADDDDDAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAADDCDAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAADDDAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+  'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+];
+const PICKAXE_HANDLE = { C: '#a9743a', D: '#5d3d17', H: '#7d5525' };
+/* 16x16のアイテム風アイコン。'.'は背景色 */
+const APP_ICON_PRESETS = [
+  { id: 'default', label: 'ダイヤのピッケル（既定）', preview: 'icons/icon.svg' },
+  { id: 'gold-pickaxe', label: '金のピッケル', map: PICKAXE_MAP,
+    palette: { A: '#26262a', B: '#8a6414', E: '#f5c542', F: '#ffd968', G: '#fff0b3', ...PICKAXE_HANDLE } },
+  { id: 'iron-pickaxe', label: '鉄のピッケル', map: PICKAXE_MAP,
+    palette: { A: '#26262a', B: '#6f6f6f', E: '#d8d8d8', F: '#eeeeee', G: '#ffffff', ...PICKAXE_HANDLE } },
+  { id: 'netherite-pickaxe', label: 'ネザライトのピッケル', map: PICKAXE_MAP,
+    palette: { A: '#20242c', B: '#2b2126', E: '#57434c', F: '#7d626e', G: '#b08d99', ...PICKAXE_HANDLE } },
+  { id: 'diamond-sword', label: 'ダイヤの剣', map: [
+    '................',
+    '.............D..',
+    '............DLD.',
+    '...........DLMD.',
+    '..........DLMD..',
+    '.........DLMD...',
+    '........DLMD....',
+    '...GG..DLMD.....',
+    '....GGDLMD......',
+    '.....GGMD.......',
+    '....HH.GG.......',
+    '...HH...........',
+    '..HH............',
+    '.GG.............',
+    '................',
+    '................',
+  ], palette: { '.': '#26262a', D: '#0a6e8c', M: '#12c3e6', L: '#a8ecf7', G: '#8a6414', H: '#5d3d17' } },
+  { id: 'grass-block', label: '草ブロック風', map: [
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+    'gGg..Gg.gG..gGg.',
+    'ddDddDdddDddDddd',
+    'dDdddsdddDddddsd',
+    'ddddDddddddDdddd',
+    'dsddddDdddsddddd',
+    'dddDdddddddDddsd',
+    'dddddsddDddddddd',
+    'dDdddddddddsdddD',
+    'ddddDdddsddddddd',
+    'dsdddddDddddDdds',
+    'dddDdddddddsdddd',
+    'dddddsdDddddddDd',
+  ], palette: { g: '#5aa843', G: '#6fbf4a', '.': '#7a5a33', d: '#8a6a3f', D: '#6e5230', s: '#9a9a9a' } },
+  { id: 'diamond', label: 'ダイヤモンド', map: [
+    '................',
+    '................',
+    '................',
+    '.....MMMMMM.....',
+    '....MLLMMMMM....',
+    '...MMLMMMMMMM...',
+    '...DDDDDDDDDD...',
+    '....MMLMMMMM....',
+    '.....MMLMMM.....',
+    '......MMMM......',
+    '.......MM.......',
+    '.......MM.......',
+    '................',
+    '................',
+    '................',
+    '................',
+  ], palette: { '.': '#26262a', D: '#0a6e8c', M: '#12c3e6', L: '#a8ecf7' } },
+  { id: 'ender-pearl', label: 'エンダーパール風', map: [
+    '................',
+    '................',
+    '................',
+    '.....DMMMMD.....',
+    '....DLLMMMMD....',
+    '...DMLMMMMMMD...',
+    '...MMMMMMMMMM...',
+    '...MMMMMMMMMM...',
+    '...MMMMMMLMMM...',
+    '...MMMMMMMLMM...',
+    '...DMMMMLMMMD...',
+    '....DMLMMMMD....',
+    '.....DMMMMD.....',
+    '................',
+    '................',
+    '................',
+  ], palette: { '.': '#191423', D: '#0e4a4a', M: '#178f8a', L: '#7fe8dd' } },
+  { id: 'creeper', label: 'クリーパー風', map: [
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+    'gG###gGgGg###gGg',
+    'Gg###gGgGg###gGg',
+    'gGgGgG##gGgGgGgG',
+    'GgGgG####gGgGgGg',
+    'gGgG####gGgGgGgG',
+    'GgGg##gg##gGgGgG',
+    'gGgG##gg##gGgGgG',
+    'GgGg##gg##gGgGgG',
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+    'gGgGgGgGgGgGgGgG',
+    'GgGgGgGgGgGgGgGg',
+  ], palette: { g: '#4a9e3f', G: '#5cb84f', '#': '#1a1a1a' } },
+  { id: 'tnt', label: 'TNT風', map: [
+    'RRRRRRRRRRRRRRRR',
+    'RrRrRrRrRrRrRrRr',
+    'RRRRRRRRRRRRRRRR',
+    'rRrRrRrRrRrRrRrR',
+    'RRRRRRRRRRRRRRRR',
+    'WWWWWWWWWWWWWWWW',
+    'W..#..#.#..#...W',
+    'W..#..##.#..#..W',
+    'W..#..#.#...#..W',
+    'WWWWWWWWWWWWWWWW',
+    'RRRRRRRRRRRRRRRR',
+    'rRrRrRrRrRrRrRrR',
+    'RRRRRRRRRRRRRRRR',
+    'RrRrRrRrRrRrRrRr',
+    'RRRRRRRRRRRRRRRR',
+    'dddddddddddddddd',
+  ], palette: { R: '#c93a2e', r: '#a82c22', W: '#e8e0d0', '#': '#2a2a2a', '.': '#e8e0d0', d: '#7a1f18' } },
+  { id: 'chest', label: 'チェスト風', map: [
+    '................',
+    '................',
+    '................',
+    '..DDDDDDDDDDDD..',
+    '..DLLLLLLLLLLD..',
+    '..DLMMMMMMMMLD..',
+    '..DDDDDDGGDDDD..',
+    '..DMMMMMGGMMMD..',
+    '..DMMMMMMMMMMD..',
+    '..DMMMMMMMMMMD..',
+    '..DMMMMMMMMMMD..',
+    '..DDDDDDDDDDDD..',
+    '................',
+    '................',
+    '................',
+    '................',
+  ], palette: { '.': '#26262a', D: '#5d3d17', M: '#a9743a', L: '#c08d4f', G: '#d9ae4a' } },
+];
+const APP_ICON_IDS = APP_ICON_PRESETS.map((p) => p.id);
+/* ピクセルアートのマップを512x512のPNG data URIにする。
+   主体は中央80%以内に収めてある (maskableの円形切り抜きでも切れない) か、
+   全面デザイン (草・クリーパー・TNT) なので、そのままmaskableにも使える */
+function appIconPresetDataUrl(preset) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const rows = preset.map.length;
+  const cell = 512 / rows;
+  preset.map.forEach((row, y) => {
+    let runStart = 0;
+    for (let x = 1; x <= row.length; x++) {
+      if (x === row.length || row[x] !== row[runStart]) {
+        ctx.fillStyle = preset.palette[row[runStart]] || '#26262a';
+        ctx.fillRect(runStart * cell, y * cell, (x - runStart) * cell, cell);
+        runStart = x;
+      }
+    }
+  });
+  return canvas.toDataURL('image/png');
+}
+let appIconPreviewCache = {};
+function appIconPreviewSrc(preset) {
+  if (preset.preview) return preset.preview;
+  if (!appIconPreviewCache[preset.id]) appIconPreviewCache[preset.id] = appIconPresetDataUrl(preset);
+  return appIconPreviewCache[preset.id];
+}
+/* 現在の選択を画面 (apple-touch-icon / favicon / manifest) に反映する。
+   実際の差し替えはindex.html側の関数に任せる (再訪時はapp.jsより前に
+   そちらで適用されるため、ロジックを1か所に寄せる) */
+function applyAppIcon() {
+  if (typeof window.__mmwApplyIconData === 'function') {
+    window.__mmwApplyIconData(state.appIconData || '');
+  }
+  document.querySelectorAll('[data-app-icon-choice]').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.appIconChoice === state.appIcon));
+  });
+}
+function setAppIconMessage(text) {
+  const el = $('appIconMessage');
+  if (el) el.textContent = text || '';
+}
+function selectAppIcon(id) {
+  if (id === 'custom') {
+    if (!state.appIconCustom) return;
+    state.appIcon = 'custom';
+    state.appIconData = state.appIconCustom;
+  } else {
+    const preset = APP_ICON_PRESETS.find((p) => p.id === id);
+    if (!preset) return;
+    state.appIcon = id;
+    state.appIconData = id === 'default' ? '' : appIconPreviewSrc(preset);
+  }
+  save();
+  applyAppIcon();
+  setAppIconMessage('アイコンを選びました。次にホーム画面やデスクトップへ追加するときに、このアイコンが使われます。すでに追加済みのアイコンを変えたいときは、一度削除して追加し直してください（データはそのままです）。');
+}
+function renderAppIconPicker() {
+  const grid = $('appIconGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  for (const preset of APP_ICON_PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'app-icon-choice';
+    btn.dataset.appIconChoice = preset.id;
+    btn.setAttribute('aria-pressed', String(state.appIcon === preset.id));
+    const img = document.createElement('img');
+    img.src = appIconPreviewSrc(preset);
+    img.alt = '';
+    img.width = 56;
+    img.height = 56;
+    const label = document.createElement('span');
+    label.textContent = preset.label;
+    btn.append(img, label);
+    btn.addEventListener('click', () => selectAppIcon(preset.id));
+    grid.appendChild(btn);
+  }
+  if (state.appIconCustom) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'app-icon-choice';
+    btn.dataset.appIconChoice = 'custom';
+    btn.setAttribute('aria-pressed', String(state.appIcon === 'custom'));
+    const img = document.createElement('img');
+    img.src = state.appIconCustom;
+    img.alt = '';
+    img.width = 56;
+    img.height = 56;
+    const label = document.createElement('span');
+    label.textContent = '自作画像';
+    btn.append(img, label);
+    btn.addEventListener('click', () => selectAppIcon('custom'));
+    grid.appendChild(btn);
+  }
+}
+/* 自作画像: 真ん中を正方形に切り抜いて512x512に縮小して保存する。
+   写真などPNGだと大きくなる場合はJPEGに落として保存容量を抑える */
+async function handleAppIconFile(file) {
+  if (!file) return;
+  try {
+    const bitmap = await createImageBitmap(file).catch(() => null);
+    let source = bitmap;
+    if (!source) {
+      source = await new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('load')); };
+        img.src = url;
+      });
+    }
+    const w = source.width;
+    const h = source.height;
+    if (!w || !h) throw new Error('size');
+    const side = Math.min(w, h);
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 512, 512);
+    if (bitmap && bitmap.close) bitmap.close();
+    let data = canvas.toDataURL('image/png');
+    if (data.length > 400000) {
+      // 透明部分は暗い背景で埋めてJPEG化する
+      const flat = document.createElement('canvas');
+      flat.width = 512;
+      flat.height = 512;
+      const fctx = flat.getContext('2d');
+      fctx.fillStyle = '#26262a';
+      fctx.fillRect(0, 0, 512, 512);
+      fctx.drawImage(canvas, 0, 0);
+      data = flat.toDataURL('image/jpeg', 0.88);
+    }
+    state.appIconCustom = data;
+    renderAppIconPicker();
+    selectAppIcon('custom');
+  } catch (e) {
+    setAppIconMessage('画像を読み取れませんでした。別の画像で試してください。');
+  }
+}
+function setupAppIconPicker() {
+  if (state.appIcon !== 'custom' && !APP_ICON_IDS.includes(state.appIcon)) {
+    state.appIcon = 'default';
+    state.appIconData = '';
+  }
+  renderAppIconPicker();
+  const input = $('appIconFile');
+  if (input) {
+    input.addEventListener('change', () => {
+      handleAppIconFile(input.files && input.files[0]);
+      input.value = '';
+    });
+  }
+  /* 保存済みの選択なのに適用用データが無い (旧データ等) 場合は作り直す */
+  if (state.appIcon !== 'default' && state.appIcon !== 'custom' && !state.appIconData) {
+    const preset = APP_ICON_PRESETS.find((p) => p.id === state.appIcon);
+    if (preset) state.appIconData = appIconPreviewSrc(preset);
+  }
+  applyAppIcon();
+}
+setupAppIconPicker();
 /* 一覧行の右側に出す現在の値の要約 */
 function updateSettingsSummaries() {
   const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
@@ -7134,6 +7491,8 @@ window.addEventListener('storage', (e) => {
   if (typeof applyLightMode === 'function') applyLightMode();
   if (typeof applyLanguage === 'function') applyLanguage();
   applyShowUpdateNotesSwitch();
+  if (typeof applyAppIcon === 'function') applyAppIcon();
+  if (typeof renderAppIconPicker === 'function') renderAppIconPicker();
   refreshPresetViews();
   syncRecTabLabel();
   if (keepInput) {
@@ -7678,6 +8037,26 @@ const I18N_EN = {
   'オフラインのためフォームを読み込めません。接続してから開き直すか、下のボタンからブラウザで開いてください。': 'The form cannot load while you are offline. Reconnect and reopen this page, or open it in your browser with the button below.',
   '読み込みに時間がかかっています。表示されないときは、下のボタンからブラウザで開いてください。': 'Loading is taking a while. If the form does not appear, open it in your browser with the button below.',
   'ブラウザで開く': 'Open in browser',
+  'アプリアイコンを選ぶ': 'Choose an app icon',
+  'アプリアイコンの選択': 'App icon choices',
+  'ホーム画面やデスクトップに追加するときのアイコンを選べます。マイクラのアイテム風アイコンのほか、自作画像も使えます。選んだアイコンは次に追加するときに使われます。すでに追加済みのアイコンは変わらないので、変えたいときは一度削除して追加し直してください（プリセットなどのデータはそのままです）。端末やブラウザによっては、選んだアイコンにならない場合があります。': 'Choose the icon used when you add this app to your home screen or desktop. Pick a Minecraft-item-style icon, or use your own image. The chosen icon applies the next time you add the app. An icon you already added will not change, so remove it and add it again to switch (your presets and other data stay as they are). On some devices and browsers, the chosen icon may not be used.',
+  '自作画像を選ぶ': 'Choose your own image',
+  'アイコンにする画像を選ぶ': 'Choose an image for the icon',
+  '自作画像は真ん中を正方形に切り抜いて、512×512に縮小してこの端末に保存します（サーバーには送りません）。': 'Your image is center-cropped to a square, resized to 512×512, and saved on this device only (it is not sent to a server).',
+  'ダイヤのピッケル（既定）': 'Diamond pickaxe (default)',
+  '金のピッケル': 'Gold pickaxe',
+  '鉄のピッケル': 'Iron pickaxe',
+  'ネザライトのピッケル': 'Netherite pickaxe',
+  'ダイヤの剣': 'Diamond sword',
+  '草ブロック風': 'Grass-block style',
+  'ダイヤモンド': 'Diamond',
+  'エンダーパール風': 'Ender-pearl style',
+  'クリーパー風': 'Creeper style',
+  'TNT風': 'TNT style',
+  'チェスト風': 'Chest style',
+  '自作画像': 'Your image',
+  'アイコンを選びました。次にホーム画面やデスクトップへ追加するときに、このアイコンが使われます。すでに追加済みのアイコンを変えたいときは、一度削除して追加し直してください（データはそのままです）。': 'Icon selected. It will be used the next time you add this app to your home screen or desktop. To change an icon you already added, remove it and add it again (your data stays as it is).',
+  '画像を読み取れませんでした。別の画像で試してください。': 'Could not read that image. Please try a different one.',
   '開発者情報': 'Developer info',
   'MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。': 'Mod information comes from Modrinth. MineModWatch is released under the MIT License.',
   '紹介をもう一度見る': 'View the intro again',

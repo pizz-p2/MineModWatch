@@ -69,7 +69,88 @@ window.addEventListener('beforeinstallprompt', function (e) {
   window.__mmwInstallPrompt = e;
 });
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-26123017">
+<script>
+/* アプリアイコンの選択をapp.js読み込み前に反映する。
+   ホーム画面への追加はその時点のapple-touch-icon / manifestを見るため、
+   再訪時も選択済みアイコンが使われるよう早めに差し替える。
+   差し替えの実処理はここに置き、app.js側 (選択変更時) からも呼ぶ。 */
+(function () {
+  var originals = null;
+  var blobUrl = null;
+  function captureOriginals() {
+    if (originals) return originals;
+    var apple = document.querySelector('link[rel="apple-touch-icon"]');
+    var manifest = document.querySelector('link[rel="manifest"]');
+    var icons = document.querySelectorAll('link[rel~="icon"]');
+    originals = {
+      apple: apple ? apple.getAttribute('href') : null,
+      manifest: manifest ? manifest.getAttribute('href') : null,
+      icons: Array.prototype.map.call(icons, function (el) { return el.getAttribute('href'); }),
+    };
+    return originals;
+  }
+  window.__mmwApplyIconData = function (data) {
+    try {
+      var orig = captureOriginals();
+      var apple = document.querySelector('link[rel="apple-touch-icon"]');
+      var manifestLink = document.querySelector('link[rel="manifest"]');
+      var icons = document.querySelectorAll('link[rel~="icon"]');
+      if (!data) {
+        if (apple && orig.apple) apple.setAttribute('href', orig.apple);
+        if (manifestLink && orig.manifest) manifestLink.setAttribute('href', orig.manifest);
+        icons.forEach(function (el, i) { if (orig.icons[i]) el.setAttribute('href', orig.icons[i]); });
+        if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+        return;
+      }
+      if (apple) apple.setAttribute('href', data);
+      icons.forEach(function (el) { el.setAttribute('href', data); });
+      /* manifestはBlobで動的に作る。Blob内では相対URLが解決できないため、
+         start_url / scope / ショートカットは絶対URLにする。
+         内容はmanifest.webmanifestと合わせること */
+      var base = new URL('.', location.href).href;
+      var type = data.indexOf('data:image/jpeg') === 0 ? 'image/jpeg' : 'image/png';
+      var icon = { src: data, sizes: '512x512', type: type };
+      var manifest = {
+        name: 'MineModWatch',
+        short_name: 'MineModWatch',
+        description: 'Minecraft MODの対応バージョンをModrinthでチェックするツール',
+        lang: 'ja',
+        dir: 'ltr',
+        id: base,
+        start_url: base,
+        scope: base,
+        display: 'standalone',
+        display_override: ['standalone', 'minimal-ui'],
+        orientation: 'any',
+        background_color: '#1a1a1a',
+        theme_color: '#1a1a1a',
+        categories: ['utilities'],
+        prefer_related_applications: false,
+        icons: [
+          { src: data, sizes: '512x512', type: type, purpose: 'any' },
+          { src: data, sizes: '512x512', type: type, purpose: 'maskable' },
+        ],
+        shortcuts: [
+          { name: 'MOD一覧', short_name: 'MOD一覧', description: '選択中プリセットのMOD対応状況を見る', url: base + '?tab=list', icons: [icon] },
+          { name: '今日のおすすめ', short_name: 'おすすめ', description: '今日のおすすめMODを見る', url: base + '?tab=rec', icons: [icon] },
+          { name: '設定', short_name: '設定', description: 'プリセットの管理や表示設定', url: base + '?tab=settings', icons: [icon] },
+        ],
+      };
+      var nextBlob = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+      if (manifestLink) manifestLink.setAttribute('href', nextBlob);
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      blobUrl = nextBlob;
+    } catch (e) { /* 差し替えできなくても既定アイコンで追加できる */ }
+  };
+  try {
+    var saved = JSON.parse(localStorage.getItem('minemodwatch.v1.state')) || {};
+    if (saved.appIconData && /^data:image\/(png|jpeg);base64,/.test(saved.appIconData)) {
+      window.__mmwApplyIconData(saved.appIconData);
+    }
+  } catch (e) { /* 読めなければ既定アイコンのまま */ }
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=2.0-26123018">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -273,7 +354,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:26123017)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:26123018)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -585,6 +666,14 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <summary>ほかの端末での方法を見る</summary>
           <div id="appInstallOtherBody"></div>
         </details>
+        <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🖼️</span>アプリアイコンを選ぶ</h3>
+        <p class="note">ホーム画面やデスクトップに追加するときのアイコンを選べます。マイクラのアイテム風アイコンのほか、自作画像も使えます。選んだアイコンは次に追加するときに使われます。すでに追加済みのアイコンは変わらないので、変えたいときは一度削除して追加し直してください（プリセットなどのデータはそのままです）。端末やブラウザによっては、選んだアイコンにならない場合があります。</p>
+        <div id="appIconGrid" class="app-icon-grid" role="group" aria-label="アプリアイコンの選択"></div>
+        <div class="preset-io-btns">
+          <label class="btn"><span class="ic" aria-hidden="true">🖼️</span>自作画像を選ぶ<input id="appIconFile" type="file" accept="image/*" class="visually-hidden-file" aria-label="アイコンにする画像を選ぶ"></label>
+        </div>
+        <p class="note">自作画像は真ん中を正方形に切り抜いて、512×512に縮小してこの端末に保存します（サーバーには送りません）。</p>
+        <p class="message" id="appIconMessage" aria-live="polite"></p>
         <p class="note" id="appInstallDataNote">追加したアイコンから開いたとき、ブラウザで作ったプリセットが見えないことがあります。そのときは、元のブラウザで設定の「プリセットとチェック」からJSONを書き出し、アイコンから開いた方で取り込んでください。</p>
       </section>
 
@@ -623,7 +712,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-26123017"></script>
+<script src="app.js?v=2.0-26123018"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

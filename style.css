@@ -2936,3 +2936,18 @@ html.low-power[data-biome] body { background-image: none; background-attachment:
 .install-steps li { margin: 4px 0; }
 .install-other { margin: 16px 0 4px; }
 .install-other summary { cursor: pointer; font-size: 13px; padding: 8px 0; }
+
+/* アプリアイコンの選択: プレビュー付きのボタン列 */
+.app-icon-grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.app-icon-choice {
+  width: 84px; padding: 8px 4px; border: 2px solid var(--border-mid);
+  background: var(--panel-dark); color: var(--text); cursor: pointer;
+  font: inherit; font-size: 12px; line-height: 1.35;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.app-icon-choice img {
+  width: 56px; height: 56px; display: block;
+  border-radius: 12px; image-rendering: pixelated;
+}
+.app-icon-choice[aria-pressed="true"] { outline: 2px solid var(--xp); outline-offset: 1px; }
+.app-icon-choice:focus-visible { outline: 3px solid var(--xp); outline-offset: 2px; }
