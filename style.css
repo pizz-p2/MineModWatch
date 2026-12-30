@@ -2914,3 +2914,19 @@ html.low-power[data-biome] body { background-image: none; background-attachment:
   html[lang="en"]:not(.is-ipad) .sub-column { width: 248px; }
   html[lang="en"]:not(.is-ipad) .tab-label-rec { font-size: 12px; letter-spacing: -0.3px; }
 }
+
+/* フィードバック (Googleフォーム埋め込み)。開いたときだけ読み込むので
+   軽量モードやオフラインでも設定画面自体は壊れない */
+.feedback-frame {
+  display: block; width: 100%;
+  /* 画面の高さに合わせて大きく取り、フォーム内スクロールと
+     ページスクロールが競合しにくくする (短い画面でも最低限の高さは確保) */
+  height: clamp(620px, calc(100dvh - 190px), 1100px);
+  border: 2px solid; border-color: var(--border-dark) var(--border-light) var(--border-light) var(--border-dark);
+  background: #fff;
+}
+.feedback-open-row { margin-top: 10px; }
+/* スマホではパネルの左右余白ぶんまで広げて、書きやすくする */
+@media (max-width: 640px) {
+  .feedback-frame { width: calc(100% + 32px); margin-left: -16px; margin-right: -16px; }
+}

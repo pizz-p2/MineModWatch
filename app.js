@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612306)';
+const VERSION_LABEL = 'v2.0 (build:2612307)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612307, text: '設定に「フィードバック」が付きました。バグ報告や要望をアプリ内から送れます' },
     { build: 2612306, text: '設定の「チェック設定」と「プリセット管理」を「プリセットとチェック」にまとめました。バージョンやローダーはプリセットごとに決めるものなので、同じ画面で設定できます' },
     { build: 2612305, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
     { build: 2612304, text: '英語表示でサブタブ名が切れないようにし、サーバー用リストの取り込みや「未導入」のバックアップの細かいところを直しました' },
@@ -5032,7 +5033,7 @@ function renderBackupNote() {
 }
 /* 設定タブ: iOSの「設定」アプリ風の階層型。一覧 (settingsHome) から
    カテゴリを選ぶと詳細画面 (各 settings-panel) に進み、「‹ 設定」で戻る */
-const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsDev'];
+const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'settingsNotify', 'settingsFeedback', 'settingsDev'];
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
 let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
@@ -5044,6 +5045,33 @@ function applySettingsPage() {
     if (panel) panel.hidden = settingsPage !== id;
   }
 }
+/* フィードバック (Googleフォーム埋め込み)。外部読み込みなので、
+   画面を開いたときに初めて読み込む。オフラインや読み込み失敗でも
+   画面が壊れないよう、状態表示と「ブラウザで開く」案内を出す */
+let feedbackFormState = 'idle'; // idle | loading | loaded
+function loadFeedbackForm() {
+  const frame = $('feedbackFrame');
+  const status = $('feedbackStatus');
+  if (!frame || feedbackFormState === 'loaded') return;
+  if (navigator.onLine === false) {
+    if (status) status.textContent = 'オフラインのためフォームを読み込めません。接続してから開き直すか、下のボタンからブラウザで開いてください。';
+    return;
+  }
+  if (feedbackFormState === 'loading') return;
+  feedbackFormState = 'loading';
+  if (status) status.textContent = 'フォームを読み込んでいます…';
+  const timer = setTimeout(() => {
+    if (feedbackFormState === 'loading' && status) {
+      status.textContent = '読み込みに時間がかかっています。表示されないときは、下のボタンからブラウザで開いてください。';
+    }
+  }, 15000);
+  frame.addEventListener('load', () => {
+    feedbackFormState = 'loaded';
+    clearTimeout(timer);
+    if (status) status.textContent = '';
+  }, { once: true });
+  frame.src = frame.dataset.src;
+}
 function openSettingsPage(id, opts) {
   if (!SETTINGS_PAGES.includes(id)) return;
   if (!settingsPage) {
@@ -5053,6 +5081,7 @@ function openSettingsPage(id, opts) {
   }
   settingsPage = id;
   applySettingsPage();
+  if (id === 'settingsFeedback') loadFeedbackForm();
   updateSettingsSummaries();
   if (!(opts && opts.keepScroll)) {
     const mainEl = $('mainContent');
@@ -7415,7 +7444,15 @@ const I18N_EN = {
   '表示設定': 'Display settings',
   'アプリ内通知': 'In-app notifications',
   'その他': 'Other',
-  '開発者情報と、紹介・変更履歴': 'Developer info, intro, and changelog',
+  'フィードバックと開発者情報、紹介・変更履歴': 'Feedback, developer info, intro, and changelog',
+  'フィードバック': 'Feedback',
+  'バグ報告・要望': 'Bug reports & requests',
+  'バグ報告・要望・感想はこちらから送れます。下のフォームに書いて送信してください（Googleフォームを使っています）。フォームが表示されないときは、下のボタンからブラウザで開いてください。': 'Send bug reports, requests, and feedback here. Fill in the form below and submit it (it uses Google Forms). If the form does not appear, open it in your browser with the button below.',
+  'フィードバックフォーム': 'Feedback form',
+  'フォームを読み込んでいます…': 'Loading the form…',
+  'オフラインのためフォームを読み込めません。接続してから開き直すか、下のボタンからブラウザで開いてください。': 'The form cannot load while you are offline. Reconnect and reopen this page, or open it in your browser with the button below.',
+  '読み込みに時間がかかっています。表示されないときは、下のボタンからブラウザで開いてください。': 'Loading is taking a while. If the form does not appear, open it in your browser with the button below.',
+  'ブラウザで開く': 'Open in browser',
   '開発者情報': 'Developer info',
   'MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。': 'Mod information comes from Modrinth. MineModWatch is released under the MIT License.',
   '紹介をもう一度見る': 'View the intro again',
