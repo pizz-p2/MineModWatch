@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123016)';
+const VERSION_LABEL = 'v2.0 (build:26123017)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123017, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
     { build: 26123016, text: 'iOS 26・27のiPhoneで、アプリ化手順がiOS 18以前向けになってしまうのを直しました。ほかのバージョンの手順も折りたたみから見られます' },
     { build: 26123015, text: 'アプリ化手順のiOSバージョン表記を「iOS 18以前」に直しました（iOSは18の次が26のため）' },
     { build: 26123014, text: 'iOS 26以降のアプリ化手順に、Safariのタブ表示設定（コンパクト／下／上）ごとの共有ボタンの場所を併記しました' },
