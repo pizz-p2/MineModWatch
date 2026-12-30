@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123014)';
+const VERSION_LABEL = 'v2.0 (build:26123015)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123015, text: 'アプリ化手順のiOSバージョン表記を「iOS 18以前」に直しました（iOSは18の次が26のため）' },
     { build: 26123014, text: 'iOS 26以降のアプリ化手順に、Safariのタブ表示設定（コンパクト／下／上）ごとの共有ボタンの場所を併記しました' },
     { build: 26123013, text: 'アプリとして起動しているときは、設定の「アプリとして使う方法」で手順や追加ボタンを出さず、起動中であることだけを表示するようになりました' },
     { build: 26123012, text: 'iPhone・iPadのアプリ化手順が、iOSのバージョンに合わせて表示されるようになりました（共有ボタンの位置がバージョンで違うため）' },
@@ -7613,12 +7614,12 @@ const I18N_EN = {
   '「Webアプリとして開く」がオンのまま、名前を確認して「追加」を押します': 'Leave “Open as Web App” on, check the name, and tap “Add”',
   'iPhone（iOS 26）の手順です。': 'Steps for iPhone (iOS 26).',
   'アドレス欄の横（画面右下）にある「…」ボタンを押して、「共有」を選びます': 'Tap the “…” button next to the address bar (bottom right), then choose “Share”',
-  'iPhone（iOS 25以前）の手順です。': 'Steps for iPhone (iOS 25 or earlier).',
+  'iPhone（iOS 18以前）の手順です。': 'Steps for iPhone (iOS 18 or earlier).',
   '画面下の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen',
   'iPad（iPadOS 26以降）の手順です。': 'Steps for iPad (iPadOS 26 or later).',
   '画面上の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the top of the screen',
   '「表示を増やす」を押して、「ホーム画面に追加」を選びます': 'Tap “View More”, then choose “Add to Home Screen”',
-  'iPad（iPadOS 25以前）の手順です。': 'Steps for iPad (iPadOS 25 or earlier).',
+  'iPad（iPadOS 18以前）の手順です。': 'Steps for iPad (iPadOS 18 or earlier).',
   'ホーム画面にMineModWatchのアイコンができたら完了です。共有ボタンがそのまま見えている場合は、バージョンに関係なくそれを押してください（Safariのタブの表示設定で位置が変わります）。「ホーム画面に追加」が見当たらないときは、共有メニューのいちばん下の「アクションを編集」から追加できます。': 'You are done once the MineModWatch icon appears on your home screen. If the Share button is visible, tap it directly regardless of version (its position depends on Safari’s tab layout setting). If you cannot find “Add to Home Screen”, add it from “Edit Actions” at the very bottom of the share menu.',
   'Safariでこのページを開きます': 'Open this page in Safari',
   '画面下（iPadでは上）の共有ボタン（四角から矢印が出ているアイコン）を押します': 'Tap the Share button (a square with an arrow) at the bottom of the screen (at the top on iPad)',
