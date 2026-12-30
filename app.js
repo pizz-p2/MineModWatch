@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123018)';
+const VERSION_LABEL = 'v2.0 (build:2612312)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -106,6 +106,30 @@ const REC_CANDIDATES = [
   { slug: 'carry-on', desc: 'チェストやモブを持ち上げて運べるようにする。', merit: '中身入りのまま引っ越しや配置換えができる。' },
   { slug: 'durability-tooltip', desc: '道具の残り耐久値をツールチップに表示する。', merit: '大事な道具が壊れる前に気付ける。' },
   { slug: 'ambient-sounds', desc: '森や洞窟など場所ごとの環境音を追加する。', merit: '景色に合わせた音で没入感が増す。' },
+  { slug: 'rei', desc: 'レシピとアイテムをゲーム内で検索できる表示MOD。', merit: 'クラフト材料を調べるために画面を切り替えなくて済む。' },
+  { slug: 'yacl', desc: '多くのMODの設定画面で使われる設定ライブラリ。', merit: '設定画面のあるMODをまとめて使いやすくなる。' },
+  { slug: 'chatpatches', desc: 'チャット履歴を長く残し、検索やコピーもできるようにする。', merit: 'マルチで大事な発言を見失いにくくなる。' },
+  { slug: 'ears', desc: 'スキンに耳やしっぽなどの立体パーツを付けられる。', merit: '自分のスキンの個性をぐっと出せる。' },
+  { slug: 'modelfix', desc: 'ブロックモデルの隙間から見える線を直す。', merit: '建築の継ぎ目が綺麗に見えるようになる。' },
+  { slug: 'particle-rain', desc: '雨や雪の粒子表現を豊かにする。', merit: '天気が変わったときの景色の雰囲気が増す。' },
+  { slug: 'ok-zoomer', desc: 'キー操作でなめらかに視野をズームできる。', merit: '遠くの地形や建築をその場で確認できる。' },
+  { slug: 'shoulder-surfing-reloaded', desc: '三人称視点を肩越しの位置に調整できる。', merit: '自分の姿を見ながらでも前方が見やすくなる。' },
+  { slug: 'better-mount-hud', desc: '馬などに乗ったときのHUD表示を見やすくする。', merit: '乗り物の体力や自分の状態を同時に確認できる。' },
+  { slug: 'inventory-sorting', desc: 'インベントリやチェストの中身を自動で並び替える。', merit: '荷物整理の手間が減って探索に戻りやすくなる。' },
+  { slug: 'wavey-capes', desc: 'マントが風になびくように動く演出を付ける。', merit: '移動中の見た目が生き生きして見える。' },
+  { slug: 'custom-crosshair-mod', desc: '照準（クロスヘア）の形や色を自由に変えられる。', merit: '自分の見やすい照準で狙いやすくなる。' },
+  { slug: 'better-advancements', desc: '進捗画面を全画面で見やすく改良する。', merit: '進捗の達成状況や残りを追いやすくなる。' },
+  { slug: 'advancement-plaques', desc: '進捗達成の通知を大きなプラーク表示にする。', merit: '進捗を達成したときの達成感が増す。' },
+  { slug: 'toast-control', desc: '右上の通知（トースト）の表示を細かく調整できる。', merit: '通知が邪魔な場面でも画面が見やすくなる。' },
+  { slug: 'no-telemetry', desc: 'Minecraftのテレメトリ送信を止める。', merit: '余計なデータ送信を気にせず遊べる。' },
+  { slug: 'moreculling', desc: '見えていない部分の描画をさらに省略して軽くする。', merit: '重い場所でもFPSが安定しやすくなる。' },
+  { slug: 'cull-less-leaves', desc: '葉ブロックの描画を軽くしつつ見た目を保つ。', merit: '森の中でも軽さと見た目のバランスが良くなる。' },
+  { slug: 'do-a-barrel-roll', desc: 'エリトラ飛行でバレルロールなどの動きができる。', merit: '空を飛ぶのがぐっと楽しくなる。' },
+  { slug: 'better-third-person', desc: '三人称視点のカメラの動きをなめらかにする。', merit: '自分の姿を見ながらでも操作しやすくなる。' },
+  { slug: 'itemphysic', desc: '落ちているアイテムに物理っぽい動きを付ける。', merit: 'アイテムが地面で自然に見えるようになる。' },
+  { slug: 'elytra-trims', desc: 'エリトラに装飾（トリム）を付けられる。', merit: '自分のエリトラの見た目を個性的にできる。' },
+  { slug: 'controlify', desc: 'コントローラーでMinecraftを操作できるようにする。', merit: 'ゲームパッドでくつろいで遊べる。' },
+  { slug: 'language-reload', desc: '言語を変更したときの再読み込みを速くする。', merit: '言語を切り替えても待ち時間が短くなる。' },
 ];
 
 const LOADER_LINKS = {
@@ -1694,6 +1718,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612312, text: 'おすすめの候補が増えました' },
     { build: 26123018, text: '設定の「アプリとして使う方法」で、ホーム画面に追加するときのアプリアイコンを選べるようになりました。マイクラのアイテム風アイコンや自作画像が使えます。すでに追加済みのアイコンを変えたいときは、一度削除して追加し直してください（データはそのままです）' },
     { build: 26123017, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
     { build: 26123016, text: 'iOS 26・27のiPhoneで、アプリ化手順がiOS 18以前向けになってしまうのを直しました。ほかのバージョンの手順も折りたたみから見られます' },
@@ -2039,7 +2064,7 @@ function updateEntriesSince(lastBuild) {
 function openIconUpdateInfo(backEntries) {
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アイコンの更新について</h3>
-    <p class="note">ホーム画面のアイコンを洗練しました。フレームを消してダイヤのツルハシだけのデザインにしたので、iPhone・iPadの角丸でも、Androidの丸やしずく型の切り抜きでも欠けません。</p>
+    <p class="note">アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。デザインはダイヤのツルハシのままです。</p>
     <p class="note">新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。</p>
     <div class="overlay-btns">${backEntries ? '<button type="button" class="btn" id="ovBack">アップデート内容に戻る</button>' : ''}<button type="button" class="btn btn-green" id="ovOk">${icon('check')}OK</button></div>`,
     markBuildSeen);
@@ -2051,7 +2076,7 @@ function openIconUpdateInfo(backEntries) {
   okBtn.focus({ preventScroll: true });
 }
 function openUpdateNotes(entries) {
-  const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 26122541));
+  const hasIconUpdate = entries.some((entry) => entry.items.some((item) => item.build === 26123017));
   const ov = openOverlay(`
     <h3>${icon('sparkles')}アップデート内容</h3>
     <div class="changelog-list" data-i18n-skip lang="ja">${changelogEntriesHtml(entries, true)}
@@ -8767,7 +8792,7 @@ const I18N_EN = {
   '開発者: ぴっつ (pizz-p2)': 'Developer: Pizz (pizz-p2)',
   'はじめる': 'Get started',
   'アイコンの更新について': 'About the icon update',
-  'ホーム画面のアイコンを洗練しました。フレームを消してダイヤのツルハシだけのデザインにしたので、iPhone・iPadの角丸でも、Androidの丸やしずく型の切り抜きでも欠けません。': 'The home-screen icon has been refined. The frame is gone, leaving just the diamond pickaxe, so it will not be clipped by iPhone/iPad rounded corners or Android circle/teardrop masks.',
+  'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。デザインはダイヤのツルハシのままです。': 'The home-screen icon has been refined. The frame is gone, leaving just the diamond pickaxe, so it will not be clipped by iPhone/iPad rounded corners or Android circle/teardrop masks.',
   '新しいアイコンは、ホーム画面に追加し直すと適用されます。いまのアイコンを長押しして削除し、ブラウザでこのページを開いて「ホーム画面に追加」をもう一度行ってください。プリセットなどのデータは消えません。': 'The new icon applies when you add it to your home screen again. Long-press the current icon to remove it, open this page in your browser, and use “Add to Home Screen” again. Your presets and other data will not be lost.',
   'アップデート内容': 'What’s new',
   'アップデート内容に戻る': 'Back to what’s new',
