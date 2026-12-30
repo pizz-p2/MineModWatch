@@ -2916,3 +2916,10 @@ html.low-power[data-biome] body { background-image: none; background-attachment:
 .theme-swatch:focus-visible, .color-pickers input[type="color"]:focus-visible {
   outline: 3px solid var(--xp); outline-offset: 2px;
 }
+
+/* 夜間粗探し 2026-12-30: 英語表示ではサブタブ名が長く切れるため幅を広げる */
+@media (min-width: 820px) {
+  html[lang="en"]:not(.is-ipad) .sub-panel,
+  html[lang="en"]:not(.is-ipad) .sub-column { width: 248px; }
+  html[lang="en"]:not(.is-ipad) .tab-label-rec { font-size: 12px; letter-spacing: -0.3px; }
+}
