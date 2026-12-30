@@ -61,7 +61,15 @@ try {
   }
 } catch (e) { /* 読めなければ既定のまま */ }
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-2612309">
+<script>
+/* インストール案内イベントはapp.js読み込み前に来ることがあるので先に受け取る */
+window.__mmwInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.__mmwInstallPrompt = e;
+});
+</script>
+<link rel="stylesheet" href="style.css?v=2.0-26123010">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
@@ -265,7 +273,7 @@ try {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2612309)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:26123010)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -475,6 +483,12 @@ try {
         <p class="note">MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。</p>
         <p class="note" id="appInstallStandalone" hidden>✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。</p>
         <p class="note" id="appInstallBrowser">いまはブラウザで表示しています。下の手順で追加すると、次からはアイコンから開けます。</p>
+        <div id="appInstallButtonRow" hidden>
+          <button type="button" id="appInstallBtn" class="btn" disabled><span class="ic" aria-hidden="true">📱</span>アプリとして追加</button>
+          <p class="note" id="appInstallButtonReady" hidden>このボタンから、そのまま追加の確認画面を開けます。</p>
+          <p class="note" id="appInstallButtonUnavailable">このブラウザではボタンから追加できないか、まだ準備ができていません。下の手順で追加してください。</p>
+          <p class="note" id="appInstallButtonDone" hidden>追加が完了しました。ホーム画面やデスクトップのアイコンから開けます。</p>
+        </div>
         <div id="appInstallPrimary"></div>
         <div data-install-os="ios">
           <h3 class="section-subtitle"><span class="ic" aria-hidden="true">🍎</span>iPhone・iPad（Safari）</h3>
@@ -560,7 +574,7 @@ try {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-2612309"></script>
+<script src="app.js?v=2.0-26123010"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

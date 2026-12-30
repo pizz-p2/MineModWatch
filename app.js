@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612309)';
+const VERSION_LABEL = 'v2.0 (build:26123010)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123010, text: 'Androidやパソコンでは、設定の「アプリとして使う方法」からボタンひとつでアプリとして追加できるようになりました（対応ブラウザのみ）' },
     { build: 2612309, text: '設定に「アプリとして使う方法」が付きました。使っている端末に合わせた、ホーム画面やデスクトップへの追加手順が見られます' },
     { build: 2612308, text: 'フィードバックフォームは普段折りたたまれていて、開いたときだけ読み込むようになりました' },
     { build: 2612307, text: '設定に「フィードバック」が付きました。バグ報告や要望をアプリ内から送れます' },
@@ -5146,6 +5147,56 @@ function setupAppInstallGuide() {
   const browserNote = $('appInstallBrowser');
   if (standaloneNote) standaloneNote.hidden = !standalone;
   if (browserNote) browserNote.hidden = standalone;
+  setupAppInstallButton(os, standalone);
+}
+/* iOS/iPadOS以外 (Chromium系) 向け: beforeinstallprompt を受け取れたら
+   「アプリとして追加」ボタンを有効にし、押したらそのまま確認画面を出す。
+   イベントが来ていない/対応していない環境では無効表示のまま案内する */
+let deferredInstallPrompt = window.__mmwInstallPrompt || null;
+function updateAppInstallButton() {
+  const btn = $('appInstallBtn');
+  if (!btn) return;
+  const ready = !!deferredInstallPrompt;
+  btn.disabled = !ready;
+  const readyNote = $('appInstallButtonReady');
+  const unavailableNote = $('appInstallButtonUnavailable');
+  if (readyNote) readyNote.hidden = !ready;
+  if (unavailableNote) unavailableNote.hidden = ready;
+}
+function setupAppInstallButton(os, standalone) {
+  const row = $('appInstallButtonRow');
+  const btn = $('appInstallBtn');
+  if (!row || !btn) return;
+  if (os === 'ios' || standalone) { row.hidden = true; return; }
+  row.hidden = false;
+  updateAppInstallButton();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    updateAppInstallButton();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    btn.disabled = true;
+    const readyNote = $('appInstallButtonReady');
+    const unavailableNote = $('appInstallButtonUnavailable');
+    const doneNote = $('appInstallButtonDone');
+    if (readyNote) readyNote.hidden = true;
+    if (unavailableNote) unavailableNote.hidden = true;
+    if (doneNote) doneNote.hidden = false;
+    updateSettingsSummaries();
+  });
+  btn.addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    const promptEvent = deferredInstallPrompt;
+    deferredInstallPrompt = null;
+    btn.disabled = true;
+    try {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+    } catch (e) { /* 確認画面が出せなくても下の手順で追加できる */ }
+    updateAppInstallButton();
+  });
 }
 setupAppInstallGuide();
 /* 一覧行の右側に出す現在の値の要約 */
@@ -7496,6 +7547,10 @@ const I18N_EN = {
   'その他': 'Other',
   'アプリ化の方法、フィードバックと開発者情報、紹介・変更履歴': 'Installing as an app, feedback, developer info, intro, and changelog',
   'アプリとして使う方法': 'Use it as an app',
+  'アプリとして追加': 'Add as an app',
+  'このボタンから、そのまま追加の確認画面を開けます。': 'Use this button to open the install confirmation right away.',
+  'このブラウザではボタンから追加できないか、まだ準備ができていません。下の手順で追加してください。': 'This browser cannot install from the button, or it is not ready yet. Please follow the steps below instead.',
+  '追加が完了しました。ホーム画面やデスクトップのアイコンから開けます。': 'Installed. You can now open it from the icon on your home screen or desktop.',
   'ホーム画面に追加': 'Add to home screen',
   'アプリとして起動中': 'Running as an app',
   'MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。': 'MineModWatch works right in your browser, but adding it to your home screen or desktop lets you open it from an icon, like an app. It does not come from an app store, so it takes almost no extra space.',
