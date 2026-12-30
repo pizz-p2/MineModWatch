@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:26123012)';
+const VERSION_LABEL = 'v2.0 (build:26123013)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 26123013, text: 'アプリとして起動しているときは、設定の「アプリとして使う方法」で手順や追加ボタンを出さず、起動中であることだけを表示するようになりました' },
     { build: 26123012, text: 'iPhone・iPadのアプリ化手順が、iOSのバージョンに合わせて表示されるようになりました（共有ボタンの位置がバージョンで違うため）' },
     { build: 26123011, text: 'Androidやパソコンでは「アプリとして追加」ボタンを主役にし、手順の説明は「追加できなかった場合は？」にまとめました' },
     { build: 26123010, text: 'Androidやパソコンでは、設定の「アプリとして使う方法」からボタンひとつでアプリとして追加できるようになりました（対応ブラウザのみ）' },
@@ -5183,6 +5184,15 @@ function setupAppInstallGuide() {
   const browserNote = $('appInstallBrowser');
   if (standaloneNote) standaloneNote.hidden = !standalone;
   if (browserNote) browserNote.hidden = standalone;
+  /* アプリとして起動中 (display-mode: standalone / iOSのnavigator.standalone) は
+     手順も追加ボタンも不要なので、「起動しています」だけ残して全部隠す */
+  if (standalone) {
+    for (const id of ['appInstallIntro', 'appInstallButtonRow', 'appInstallPrimary',
+      'appInstallStepsFold', 'appInstallOther', 'appInstallDataNote']) {
+      const el = $(id);
+      if (el) el.hidden = true;
+    }
+  }
   if (os === 'ios') filterIosInstallVariants();
   setupAppInstallButton(os, standalone);
 }
@@ -7592,7 +7602,7 @@ const I18N_EN = {
   'ホーム画面に追加': 'Add to home screen',
   'アプリとして起動中': 'Running as an app',
   'MineModWatchはブラウザでそのまま使えますが、ホーム画面やデスクトップに追加すると、アイコンからアプリのように開けます。アプリストアから入れるものではないので、追加しても容量はほとんど増えません。': 'MineModWatch works right in your browser, but adding it to your home screen or desktop lets you open it from an icon, like an app. It does not come from an app store, so it takes almost no extra space.',
-  '✅ いまはアプリとして起動しています。追加は完了しているので、下の手順は不要です。': '✅ You are already running it as an app, so you can skip the steps below.',
+  '✅ いまはアプリとして起動しています。': '✅ You are running this as an app.',
   'いまはブラウザで表示しています。追加すると、次からはアイコンから開けます。': 'You are viewing this in a browser. Add it, and you can open it from its icon next time.',
   'iPhone・iPad（Safari）': 'iPhone / iPad (Safari)',
   'iPhone（iOS 27以降）の手順です。': 'Steps for iPhone (iOS 27 or later).',
