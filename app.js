@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612304)';
+const VERSION_LABEL = 'v2.0 (build:2612305)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1685,6 +1685,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612305, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
     { build: 2612304, text: '英語表示でサブタブ名が切れないようにし、サーバー用リストの取り込みや「未導入」のバックアップの細かいところを直しました' },
     { build: 2612303, text: 'MODのURL貼り付けや派生元の変更、プリセット作成の細かいところを直し、継承していたMODが無警告で消えないようにしました' },
     { build: 2612302, text: '長い名前のプリセットも共有リンクで送れるようにし、壊れた共有リンクや取り込みファイルの細かいところ、ZIPのファイル名まわりを直しました' },
@@ -2085,7 +2086,8 @@ function maybeShowIntroOrUpdate() {
 const TABS = ['home', 'rec', 'list', 'settings'];
 const REC_IDX = TABS.indexOf('rec'); // おすすめの位置 (サブタブジェスチャーの基準)
 const REC_VIEWS = ['today', 'later', 'past'];
-const SUB_STEP = 56; // サブタブ1段の高さ (52 + gap 4)
+const SUB_STEP = 56; // 縦サブタブ1段の高さ (52 + gap 4)
+const SUB_ROW_STEP = 65; // 横向きサブタブ列の中心までの距離 (列bottom66・高さ56・ボタン48とピル中心の差)
 const pcQuery = window.matchMedia('(min-width: 820px)');
 /* iPadは画面が広くてもPC表示にせず、iPhoneとほぼ同じ下部タブバー仕様にする */
 const isPcLayout = () => !IS_IPAD && pcQuery.matches;
@@ -2428,7 +2430,10 @@ function renderDrag() {
   const key = px.toFixed(3) + ',' + py.toFixed(3);
   if (key === lastDragKey) return; // 値が変わらないフレームは再描画しない
   lastDragKey = key;
-  els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-py * SUB_STEP}px, 0)`;
+  /* 横向き列はタブバーの上に隙間を空けて置く分、縦表示の1段 (56px) では
+     ピルが列の中心まで届かない。横向きのときだけ実際の中心距離で上げる */
+  const pillY = drag.mode === 'sub' && horizontal ? py * SUB_ROW_STEP : py * SUB_STEP;
+  els.tabPill.style.transform = `translate3d(${px * drag.itemW}px, ${-pillY}px, 0)`;
   const hotTab = drag.mode === 'sub' ? REC_IDX : Math.round(px);
   tabBtns.forEach((b, i) => b.classList.toggle('active', i === hotTab));
   const hotSub = drag.hotSub;
