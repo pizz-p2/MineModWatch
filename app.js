@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v1.4 (build:2612311)';
+const VERSION_LABEL = 'v1.5 (build:2612316)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -130,6 +130,18 @@ const REC_CANDIDATES = [
   { slug: 'elytra-trims', desc: 'エリトラに装飾（トリム）を付けられる。', merit: '自分のエリトラの見た目を個性的にできる。' },
   { slug: 'controlify', desc: 'コントローラーでMinecraftを操作できるようにする。', merit: 'ゲームパッドでくつろいで遊べる。' },
   { slug: 'language-reload', desc: '言語を変更したときの再読み込みを速くする。', merit: '言語を切り替えても待ち時間が短くなる。' },
+  { slug: 'no-chat-reports', desc: 'チャットの通報機能を無効化して、発言の署名を止める。', merit: 'マルチプレイでチャットを気にせず話しやすくなる。' },
+  { slug: 'debugify', desc: 'Minecraft本体の細かい不具合をまとめて直す。', merit: '地味なバグに悩まされずに遊べる。' },
+  { slug: 'alternate-current', desc: 'レッドストーン信号の処理を効率化する。', merit: '大きな回路でも処理が重くなりにくい。' },
+  { slug: 'vmp-fabric', desc: 'プレイヤーやエンティティの処理を並列化して軽くする。', merit: 'マルチプレイやモブが多い場所でも安定しやすい。' },
+  { slug: 'smooth-swapping', desc: 'インベントリでアイテムを持ち替える動きをなめらかにする。', merit: '荷物整理の操作が気持ちよくなる。' },
+  { slug: 'ping-wheel', desc: 'マルチプレイで場所を指して仲間に知らせられる。', merit: '「あそこ」と伝えたいときに言葉より早く伝わる。' },
+  { slug: 'simple-voice-chat', desc: 'ゲーム内で近くのプレイヤーとボイスチャットできる。', merit: 'マルチプレイで距離感のある会話が楽しめる。' },
+  { slug: 'terralith', desc: 'バイオームや地形を大幅に増やす生成系MOD。', merit: '探索するたびに新しい景色に出会える。' },
+  { slug: 'tectonic', desc: '山や谷など地形の起伏を大きく作り替える。', merit: '景色の迫力が増して拠点探しが楽しくなる。' },
+  { slug: 'supplementaries', desc: '看板や壺など、建築と暮らしの小物をたくさん追加する。', merit: '拠点の装飾や便利な仕掛けの幅が広がる。' },
+  { slug: 'better-combat', desc: '武器を振るアニメーションや攻撃の当たり判定を改良する。', merit: '戦闘の手応えが見た目にも伝わる。' },
+  { slug: 'universal-graves', desc: '倒れた場所に墓石ができて、アイテムを回収できる。', merit: '全ロスの心配が減って探索に挑みやすくなる。' },
 ];
 
 const LOADER_LINKS = {
@@ -887,22 +899,41 @@ async function checkOne(slug, target = { version: state.version, loader: state.l
   };
 }
 
-/* 前提の状態: missing (リストに無い) / blocked (リスト内だが未対応) */
+/* 前提MODが実効リストのどのslugに当たるか。
+   プロジェクト情報 (projects) が未取得でも判定が変わらないよう、
+   依存情報に保存してあるslugでの照合を優先し、ID照合は補助にする
+   (プリセット切替直後やオフライン再読み込みでprojectsが空でも、
+   入っている前提を「不足」と誤判定したり、前提未対応を見逃したりしない) */
+function depEntrySlug(d, eff) {
+  if (d.slug && eff.some((e) => e.slug === d.slug)) return d.slug;
+  const entry = eff.find((e) => projects[e.slug] && projects[e.slug].id === d.id);
+  return entry ? entry.slug : null;
+}
+/* 前提の状態: missing (リストに無い) / blocked (リスト内だが未対応。
+   前提の前提が未対応で使えない場合もblockedに含める) */
 function depStatus(slug, eff) {
   const r = resultFor(slug);
   if (!r || !Array.isArray(r.deps) || !r.deps.length) return { missing: [], blocked: [] };
-  const ids = new Set();
-  for (const e of eff) { const p = projects[e.slug]; if (p) ids.add(p.id); }
   const missing = [], blocked = [];
   for (const d of r.deps) {
-    if (!ids.has(d.id)) missing.push(d);
-    else {
-      const depEntry = eff.find((e) => projects[e.slug] && projects[e.slug].id === d.id);
-      const dr = depEntry ? resultFor(depEntry.slug) : null;
-      if (dr && !dr.supported) blocked.push(d);
-    }
+    const depSlug = depEntrySlug(d, eff);
+    if (!depSlug) missing.push(d);
+    else if (depBlocked(depSlug, eff, new Set([slug]))) blocked.push(d);
   }
   return { missing, blocked };
+}
+/* そのMODが「未対応、または前提が未対応で使えない」か (循環ガード付き) */
+function depBlocked(slug, eff, seen) {
+  const r = resultFor(slug);
+  if (!r) return false; // 未チェックは未対応とは言い切れない
+  if (r.error || !r.supported) return true;
+  if (seen.has(slug)) return false;
+  seen.add(slug);
+  for (const d of (Array.isArray(r.deps) ? r.deps : [])) {
+    const depSlug = depEntrySlug(d, eff);
+    if (depSlug && depBlocked(depSlug, eff, seen)) return true;
+  }
+  return false;
 }
 /* 対応状況の分類: supported (正式版で対応) / beta (ベータ版・アルファ版のみ対応、
    または親バージョン対応で対象パッチは未確認) /
@@ -942,6 +973,29 @@ function classify(slug, eff) {
   if (r.error) return 'unsupported';
   if (!r.supported) return 'unsupported';
   if (depStatus(slug, eff).blocked.length) return 'unsupported';
+  return isBetaResult(r) ? 'beta' : 'supported';
+}
+/* 保存していない結果 (試しチェック) でも本チェックと同じ数え方にする分類。
+   前提MODが未対応なら使えないものとして数える (前提の前提まで辿る) */
+function classifyWith(slug, eff, bySlug) {
+  const r = Object.prototype.hasOwnProperty.call(bySlug, slug) ? bySlug[slug] : null;
+  if (!r) return 'unchecked';
+  if (r.error || !r.supported) return 'unsupported';
+  const blocked = (s, seen) => {
+    const dr = Object.prototype.hasOwnProperty.call(bySlug, s) ? bySlug[s] : null;
+    if (!dr) return false;
+    if (dr.error || !dr.supported) return true;
+    if (seen.has(s)) return false;
+    seen.add(s);
+    return (dr.deps || []).some((d) => {
+      const depSlug = depEntrySlug(d, eff);
+      return depSlug && blocked(depSlug, seen);
+    });
+  };
+  for (const d of (r.deps || [])) {
+    const depSlug = depEntrySlug(d, eff);
+    if (depSlug && blocked(depSlug, new Set([slug]))) return 'unsupported';
+  }
   return isBetaResult(r) ? 'beta' : 'supported';
 }
 /* サマリー用の内訳: 対応済み / 対応（ベータ版） / 未対応 (未チェック含む) */
@@ -1657,6 +1711,12 @@ function openMenu(anchorEl, items) {
    各項目の build は画面には出さず、起動直後のアップデート内容で
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
+  { version: 'v1.5', released: '2026年12月31日', items: [
+    { build: 2612316, text: '前提MODが未対応で使えないMODを、試しチェックでも対応済みに数えないようにしました' },
+    { build: 2612316, text: 'プリセットを切り替えた直後などに、入っている前提MODを「不足」と表示したり、前提が未対応なのに使えるように見えたりする判定の誤りを直しました' },
+    { build: 2612316, text: '前提MODのさらに前提が未対応の場合も、使えないものとして正しく数えるようにしました' },
+    { build: 2612316, text: 'おすすめの候補が12件増えました' },
+  ] },
   { version: 'v1.4', released: '2026年12月31日', items: [
     { build: 2612311, text: 'アプリアイコンの色ムラをなくして、くっきりしたピクセルアートに描き直しました。ホーム画面のアイコンは、一度削除して追加し直すと新しくなります（データはそのままです）' },
     { build: 2612311, text: 'タブをスライドしたときにサブタブまで上がりきらなかったのを直し、選択中のサブタブの枠をなくしました' },
@@ -3511,8 +3571,8 @@ async function trialCheckFlow() {
     const clsOf = (slug) => {
       const r = results[slug];
       if (!r) return 'error';
-      if (!r.supported) return 'unsupported';
-      return isBetaResult(r) ? 'beta' : 'supported';
+      // 本チェックと同じく、前提MODが未対応なら使えないものとして数える
+      return classifyWith(slug, eff, results);
     };
     const counts = { supported: 0, beta: 0, unsupported: 0, error: 0 };
     for (const e of eff) counts[clsOf(e.slug)]++;
@@ -3688,7 +3748,7 @@ els.bundleBtn.addEventListener('click', async () => {
         entryName = `${stem} (${n})${ext}`;
       }
       usedNames.add(entryName.toLowerCase());
-      entries.push({ name: entryName, data: new Uint8Array(await res.arrayBuffer()), note: e.note, projectId: e.projectId, deps: e.deps });
+      entries.push({ name: entryName, data: new Uint8Array(await res.arrayBuffer()), note: e.note, slug: e.slug, projectId: e.projectId, deps: e.deps });
     } catch {
       if (bundleAbort.signal.aborted) { bundleCancelled = true; break; }
       failed.push(e.name);
@@ -3710,11 +3770,12 @@ els.bundleBtn.addEventListener('click', async () => {
   // 本体だけZIPに入ってしまうため、不足分を知らせる (既にmodsフォルダに
   // 入れている場合もあるので、ダウンロード自体は止めない)
   const downloadedIds = new Set(entries.map((x) => x.projectId).filter(Boolean));
+  const downloadedSlugs = new Set(entries.map((x) => x.slug).filter(Boolean));
   const missingDepNames = [];
   const seenDepIds = new Set();
   for (const x of entries) {
     for (const d of x.deps || []) {
-      if (!d.id || downloadedIds.has(d.id) || seenDepIds.has(d.id)) continue;
+      if (!d.id || downloadedIds.has(d.id) || (d.slug && downloadedSlugs.has(d.slug)) || seenDepIds.has(d.id)) continue;
       seenDepIds.add(d.id);
       missingDepNames.push(d.name || d.id);
     }
@@ -4150,9 +4211,7 @@ async function missingDepsFor(slug, preset) {
     deps = r.deps;
   } catch { return []; }
   const eff = effectiveMods(preset);
-  const ids = new Set();
-  for (const e of eff) { const p = projects[e.slug]; if (p) ids.add(p.id); }
-  return deps.filter((d) => !ids.has(d.id) && d.slug && d.slug !== slug);
+  return deps.filter((d) => d.slug && d.slug !== slug && !depEntrySlug(d, eff));
 }
 async function addModToPreset(preset, slug, { fromRec } = {}) {
   if (effectiveMods(preset).some((e) => e.slug === slug)) return 'exists';
