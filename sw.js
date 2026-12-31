@@ -2,15 +2,15 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v2.0-2612313';
+const CACHE_NAME = 'minemodwatch-v2.0-2612315';
 // フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
 const FONT_CACHE = 'minemodwatch-fonts-v1';
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=2.0-2612313',
-  './app.js?v=2.0-2612313',
+  './style.css?v=2.0-2612315',
+  './app.js?v=2.0-2612315',
 ];
 // 無くてもアプリ自体は動くもの。1つでも取得に失敗すると addAll 全体が
 // 失敗してオフライン起動も更新もできなくなるため、個別に保存して失敗を許す
@@ -65,13 +65,25 @@ self.addEventListener('message', (event) => {
 async function precacheFonts() {
   try {
     const cache = await caches.open(FONT_CACHE);
-    const response = await fetch(FONT_CSS_URL);
+    // 応答が返らない接続でSWのインストール自体が止まらないよう
+    // タイムアウトを付ける (installのwaitUntilに入っているため)
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let response;
+    try { response = await fetch(FONT_CSS_URL, { signal: controller.signal }); }
+    finally { clearTimeout(timer); }
     if (!response.ok) return;
     const css = await response.clone().text();
     await cache.put(FONT_CSS_URL, response);
     const urls = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]);
     await Promise.all(urls.map(async (u) => {
-      if (!(await cache.match(u))) await cache.add(u).catch(() => {});
+      if (await cache.match(u)) return;
+      const c = new AbortController();
+      const t2 = setTimeout(() => c.abort(), 8000);
+      try {
+        const r = await fetch(u, { signal: c.signal });
+        if (r.ok) await cache.put(u, r);
+      } catch (e) { /* 無視 */ } finally { clearTimeout(t2); }
     }));
   } catch (e) { /* オフライン等では無視 */ }
 }
