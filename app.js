@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2612315)';
+const VERSION_LABEL = 'v2.0 (build:2612317)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -129,7 +129,18 @@ const REC_CANDIDATES = [
   { slug: 'itemphysic', desc: '落ちているアイテムに物理っぽい動きを付ける。', merit: 'アイテムが地面で自然に見えるようになる。' },
   { slug: 'elytra-trims', desc: 'エリトラに装飾（トリム）を付けられる。', merit: '自分のエリトラの見た目を個性的にできる。' },
   { slug: 'controlify', desc: 'コントローラーでMinecraftを操作できるようにする。', merit: 'ゲームパッドでくつろいで遊べる。' },
-  { slug: 'language-reload', desc: '言語を変更したときの再読み込みを速くする。', merit: '言語を切り替えても待ち時間が短くなる。' },
+  { slug: 'language-reload', desc: '言語を変更したときの再読み込みを速くする。', merit: '言語を切り替えても待ち時間が短くなる。' },  { slug: 'no-chat-reports', desc: 'チャットの通報機能を無効化して、発言の署名を止める。', merit: 'マルチプレイでチャットを気にせず話しやすくなる。' },
+  { slug: 'debugify', desc: 'Minecraft本体の細かい不具合をまとめて直す。', merit: '地味なバグに悩まされずに遊べる。' },
+  { slug: 'alternate-current', desc: 'レッドストーン信号の処理を効率化する。', merit: '大きな回路でも処理が重くなりにくい。' },
+  { slug: 'vmp-fabric', desc: 'プレイヤーやエンティティの処理を並列化して軽くする。', merit: 'マルチプレイやモブが多い場所でも安定しやすい。' },
+  { slug: 'smooth-swapping', desc: 'インベントリでアイテムを持ち替える動きをなめらかにする。', merit: '荷物整理の操作が気持ちよくなる。' },
+  { slug: 'ping-wheel', desc: 'マルチプレイで場所を指して仲間に知らせられる。', merit: '「あそこ」と伝えたいときに言葉より早く伝わる。' },
+  { slug: 'simple-voice-chat', desc: 'ゲーム内で近くのプレイヤーとボイスチャットできる。', merit: 'マルチプレイで距離感のある会話が楽しめる。' },
+  { slug: 'terralith', desc: 'バイオームや地形を大幅に増やす生成系MOD。', merit: '探索するたびに新しい景色に出会える。' },
+  { slug: 'tectonic', desc: '山や谷など地形の起伏を大きく作り替える。', merit: '景色の迫力が増して拠点探しが楽しくなる。' },
+  { slug: 'supplementaries', desc: '看板や壺など、建築と暮らしの小物をたくさん追加する。', merit: '拠点の装飾や便利な仕掛けの幅が広がる。' },
+  { slug: 'better-combat', desc: '武器を振るアニメーションや攻撃の当たり判定を改良する。', merit: '戦闘の手応えが見た目にも伝わる。' },
+  { slug: 'universal-graves', desc: '倒れた場所に墓石ができて、アイテムを回収できる。', merit: '全ロスの心配が減って探索に挑みやすくなる。' },
 ];
 
 const LOADER_LINKS = {
@@ -1751,6 +1762,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2612317, text: 'おすすめの候補が12件増えました' },
     { build: 2612315, text: '一括チェック中にプリセットを編集しても集計がずれないようにし、アプリを開きっぱなしで戻ってきたときも自動チェックが働くようにしました。保存容量が足りないときの保存や、MODパック・サーバー用リストの取り込み、派生元変更まわりの細かいところも直しました' },
     { build: 2612314, text: '前提MODの判定を直しました。プリセットを切り替えた直後などに、入っている前提MODを「不足」と表示したり、前提が未対応で使えないMODを対応済みに数えたりすることがなくなりました。前提MODを追加するときは、その前提もまとめて追加されます' },
     { build: 2612313, text: 'MOD追加で「このMODだけ追加する」を選んだときに、派生先のプリセットが自前で持っていた前提MODまで消えてしまうのを直しました' },
