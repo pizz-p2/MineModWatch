@@ -2985,3 +2985,234 @@ html[data-biome="custom"]:not(.light) .float-check { color: var(--custom-accent-
 @media (max-width: 819px) {
   html[lang="en"] .tab-label-rec { font-size: 8.5px; letter-spacing: -0.7px; }
 }
+
+/* ============================================================
+   ネオブルータリズム感の追加 (build:2701025)
+   ------------------------------------------------------------
+   今のOre UI (フラットパネル＋下辺の厚い影面ボタン、テーマは
+   色だけ変わる) をベースに、太い枠線・ぼかしなしの硬い
+   オフセット影・ベタ塗り・強いコントラストを重ねる。
+   色はテーマ変数 (--ore-border / --ore-green 等) から取るので、
+   8バイオーム＋カスタム＋ライトでも色だけが変わるルールは維持。
+   半透明＋ぼかし (float系) の背景には触らない。
+   XPバー・ガラスピル等のマイクラ要素は従来の見た目のまま。
+   ============================================================ */
+:root {
+  --nb-ink: var(--ore-border);          /* 枠線と硬い影の色 (テーマ追随) */
+  --nb-shadow: 5px 5px 0 var(--nb-ink);
+  --nb-shadow-sm: 3px 3px 0 var(--nb-ink);
+  --nb-shadow-lg: 7px 7px 0 var(--nb-ink);
+}
+html.light { --nb-ink: #262728; }
+
+/* パネル・カード: ベタ塗り＋太枠＋硬い影 (グラデーション質感は外す) */
+.panel, .card, .home-shortcut, .summary-panel {
+  background-image: none;
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow);
+}
+.panel, .summary-panel { margin-bottom: 18px; }
+.grid { gap: 16px; }
+@media (hover: hover) {
+  .card:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--nb-shadow-lg);
+  }
+}
+.card-head img, .manage-row img, .preset-row img {
+  border: 3px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-ink);
+}
+
+/* 行もの: 太枠＋小さい硬い影 */
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .choice-item, .search-hit,
+.settings-row, .settings-subgroup, .wizard-step, .wizard-pending,
+.theme-swatch, .app-icon-choice, .dep-chip {
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-sm);
+}
+.settings-row:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--nb-ink); }
+.theme-swatch[aria-pressed="true"], .app-icon-choice[aria-pressed="true"] {
+  outline: 3px solid var(--ore-green);
+  outline-offset: 2px;
+}
+
+/* ボタン: Oreの下辺影面は残し、外側に硬いオフセット影を足す。
+   押すと影の分だけ沈んで、影が縮む */
+.btn, .icon-btn, .theme-btn, .manage-toggle, .preset-switch-btn, .seg-btn, .cal-day {
+  border: 3px solid var(--nb-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -3px 0 var(--ore-btn-edge),
+    var(--nb-shadow-sm);
+  transition: background 0.12s ease, transform 0.06s ease, box-shadow 0.06s ease;
+}
+.btn-green, .main-action, .float-check {
+  border: 3px solid var(--nb-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge),
+    4px 4px 0 var(--nb-ink);
+}
+.btn-danger {
+  border: 3px solid var(--nb-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.25),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 #6e170e,
+    var(--nb-shadow-sm);
+}
+.seg-btn.sel-supported { box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 var(--ore-green-edge), var(--nb-shadow-sm); }
+.seg-btn.sel-beta { box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 #5c470f, var(--nb-shadow-sm); }
+.seg-btn.sel-unsupported { box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -5px 0 #471a14, var(--nb-shadow-sm); }
+.btn:active, .icon-btn:active, .theme-btn:active, .manage-toggle:active,
+.preset-switch-btn:active, .seg-btn:active, .cal-day:active:not(:disabled):not(.empty) {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 var(--ore-btn-edge),
+    1px 1px 0 var(--nb-ink);
+}
+.btn-green:active, .main-action:active {
+  transform: translate(2px, 2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge),
+    1px 1px 0 var(--nb-ink);
+}
+/* フローティングチェックは中央寄せを保ったまま影の分だけ沈む */
+.btn.float-check:active {
+  transform: translateX(-50%) translate(2px, 2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge),
+    1px 1px 0 var(--nb-ink);
+}
+.btn[disabled], .seg-btn[disabled] { box-shadow: var(--nb-shadow-sm); }
+
+/* 入力欄: 太枠＋硬い影、フォーカスはアクセント色の太い輪郭 */
+select, input[type="text"], input[type="search"], textarea, .feedback-frame {
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-sm);
+}
+select:focus, input[type="text"]:focus, input[type="search"]:focus, textarea:focus {
+  border-color: var(--nb-ink);
+  outline: 3px solid var(--ore-green);
+  outline-offset: 2px;
+}
+html[data-biome]:not(.light) select:focus,
+html[data-biome]:not(.light) input[type="text"]:focus,
+html[data-biome]:not(.light) input[type="search"]:focus,
+html[data-biome]:not(.light) textarea:focus {
+  outline-color: var(--ore-green);
+}
+
+/* 見出し: 左に太いアクセントバー＋下の太線 */
+.section-title {
+  border-bottom: 3px solid var(--nb-ink);
+  border-left: 10px solid var(--ore-green);
+  box-shadow: none;
+  padding: 2px 0 8px 10px;
+}
+.settings-category { border-bottom: 3px solid var(--nb-ink); }
+.brand h1 { text-shadow: 3px 3px 0 var(--ore-green-edge); }
+html.light .brand h1 { text-shadow: 3px 3px 0 rgba(0,0,0,0.35); }
+
+/* ヘッダー・タブバー: 太い区切り＋硬い影 (半透明＋ぼかしはそのまま) */
+.topbar {
+  border-bottom: 4px solid var(--nb-ink);
+  box-shadow: 0 4px 0 var(--ore-green-edge);
+}
+.tabs, .sub-panel {
+  border: 3px solid var(--nb-ink);
+  box-shadow: 5px 5px 0 var(--nb-ink);
+}
+.pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
+  border: 3px solid var(--nb-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-btn-edge),
+    2px 2px 0 var(--nb-ink);
+}
+html.green-line .pill-stone, html.green-line .tabs .tab-btn[data-tab="settings"]::before {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -3px 0 var(--ore-green),
+    2px 2px 0 var(--nb-ink);
+}
+html.light.green-line .pill-stone, html.light.green-line .tabs .tab-btn[data-tab="settings"]::before {
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset 0 -3px 0 var(--ore-green), 2px 2px 0 var(--nb-ink);
+}
+@media (min-width: 820px) {
+  /* PCの左タブ列は画面端に付くので影は付けず、太い右線だけ */
+  html:not(.is-ipad) .tabs {
+    border: none;
+    border-right: 4px solid var(--nb-ink);
+    box-shadow: none;
+  }
+}
+
+/* 浮いているもの: 太枠＋大きな硬い影 (背景の半透明＋ぼかしは維持) */
+.overlay-panel, .intro-panel, .pop-menu, .preset-menu, .theme-menu,
+.supported-toast, .update-banner, .offline-indicator {
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-lg);
+}
+.preset-menu-item.active, .theme-menu-item.active {
+  box-shadow: inset 5px 0 0 var(--ore-green);
+}
+
+/* バッジ・タグ: 太枠＋小さい硬い影でベタッと貼った感じに */
+.badge {
+  border: 3px solid var(--nb-ink);
+  box-shadow: 2px 2px 0 var(--nb-ink);
+}
+.tag { border: 2px solid var(--nb-ink); font-weight: bold; }
+
+/* スマホ幅: 影を少し小さくして、はみ出しと窮屈さを避ける */
+@media (max-width: 640px) {
+  :root {
+    --nb-shadow: 4px 4px 0 var(--nb-ink);
+    --nb-shadow-lg: 5px 5px 0 var(--nb-ink);
+  }
+  .panel, .summary-panel { margin-bottom: 16px; }
+  .grid { gap: 14px; }
+  .tabs, .sub-panel { box-shadow: 4px 4px 0 var(--nb-ink); }
+}
+
+/* 軽量モード: 硬い影は描画を簡略化するため外す (太枠は残す) */
+html.low-power .panel, html.low-power .card, html.low-power .home-shortcut,
+html.low-power .summary-panel, html.low-power .overlay-panel, html.low-power .intro-panel,
+html.low-power .pop-menu, html.low-power .preset-menu, html.low-power .theme-menu,
+html.low-power .supported-toast, html.low-power .update-banner, html.low-power .offline-indicator,
+html.low-power .manage-row, html.low-power .preset-row, html.low-power .setting-row,
+html.low-power .dev-info-row, html.low-power .preset-import-row, html.low-power .home-rec-item,
+html.low-power .choice-item, html.low-power .search-hit, html.low-power .settings-row,
+html.low-power .settings-subgroup, html.low-power .wizard-step, html.low-power .wizard-pending,
+html.low-power .theme-swatch, html.low-power .app-icon-choice, html.low-power .dep-chip,
+html.low-power .tabs, html.low-power .sub-panel, html.low-power .badge,
+html.low-power select, html.low-power input[type="text"],
+html.low-power input[type="search"], html.low-power textarea {
+  box-shadow: none;
+}
+html.low-power .btn, html.low-power .icon-btn, html.low-power .theme-btn,
+html.low-power .manage-toggle, html.low-power .preset-switch-btn,
+html.low-power .seg-btn, html.low-power .cal-day,
+html.low-power .btn-green, html.low-power .main-action,
+html.low-power .float-check, html.low-power .btn-danger {
+  box-shadow: inset 0 -3px 0 var(--ore-btn-edge);
+}
+html.low-power .btn-green, html.low-power .main-action, html.low-power .float-check {
+  box-shadow: inset 0 -5px 0 var(--ore-green-edge);
+}
+/* サマリーは上辺のアクセント帯を残す */
+.summary-panel { box-shadow: inset 0 6px 0 var(--ore-green), var(--nb-shadow); }
+html.low-power .summary-panel { box-shadow: inset 0 6px 0 var(--ore-green); }

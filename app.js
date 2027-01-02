@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701024)';
+const VERSION_LABEL = 'v2.0 (build:2701025)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1824,6 +1824,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701025, text: 'デザインにネオブルータリズム感を追加しました。今までのマイクラ風の見た目をベースに、太い枠線とぼかしのない硬い影で、パネルやボタンがベタッと力強く見えるようになりました。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701024, text: '共有リンクでも「未導入」の印が引き継がれるようになりました。移行アシストで確認をやめても結果が残り、試しチェックや比較、ランチャー連携で古い表示のまま操作してしまうことがないようにしました' },
     { build: 2701023, text: 'アプリの更新直後にオフラインで開けなくなることがないよう、保存の仕方を直しました。見出しフォントの読み込みで画面や更新が待たされにくくなり、フィードバックフォームが読み込めなかったときは開き直して再試行できるようになりました' },
     { build: 2701022, text: 'プリセット比較で長い名前が画面からはみ出したり、サブタブの背後の文字が透けて重なったりする表示を直しました。横画面のメニュー、長い名前のバッジ、英語表示の文字切れや日本語の混在、キーボード操作時の移動先なども整えました' },
