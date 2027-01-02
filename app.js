@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701030)';
+const VERSION_LABEL = 'v2.0 (build:2701031)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -238,6 +238,7 @@ function defaultState() {
     glassPill: false, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ (既定オフ)
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
     subHorizontal: true, // おすすめサブタブを横向きに表示 (スマホ・iPad。既定は横)
+    tabletTabLayout: 'bottom', // タブレットのタブバー配置 'bottom' (下・既定) | 'header' (ヘッダー内)。スマホは下、PCはヘッダー固定
     floatSyncDevice: true, // 半透明＋ぼかしを端末の視差効果/透明度設定に連動 (既定オン)
     floatBlur: true, // 連動オフのときの手動設定: 半透明＋ぼかしを使うか (既定は透ける)
     lightMode: 'auto', // 軽量モード 'auto' (端末性能で自動判定・既定) | 'on' | 'off'
@@ -280,6 +281,7 @@ function normalizeState(v) {
   delete s.liquidGlass; // 撤回したベータ機能の設定が残っていても読み捨てる
   s.tabGreenLine = s.tabGreenLine === true;
   s.subHorizontal = s.subHorizontal === undefined ? true : s.subHorizontal === true;
+  if (!['bottom', 'header'].includes(s.tabletTabLayout)) s.tabletTabLayout = 'bottom';
   s.floatSyncDevice = s.floatSyncDevice !== false;
   s.floatBlur = s.floatBlur !== false;
   if (!['auto', 'on', 'off'].includes(s.lightMode)) s.lightMode = 'auto';
@@ -1822,6 +1824,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701031, text: 'PC版の画面を、ヘッダーにタブバーを置く形に変えました。コンテンツは中央寄せで、広い画面ではホームやMOD一覧が2カラムになります。タブレットでは表示設定で、ヘッダー配置と今までの下配置を選べます（スマホは下配置のままです）' },
     { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
     { build: 2701029, text: 'デザインを全要素マイクラのOre UI感に統一しました。パネルやカード、見出し、メニューなどの外枠も、ボタンやスイッチと同じOre UIの質感（面取りの明暗と下方向の影）にそろえています。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701028, text: '設定画面だけ色の差が弱くて行の境目が見えにくかったのを直しました。設定の一覧や要約の文字が、他の画面と同じくらいはっきり見えるようになりました' },
@@ -2253,8 +2256,16 @@ const REC_VIEWS = ['today', 'later', 'past'];
 const SUB_STEP = 56; // 縦サブタブ1段の高さ (52 + gap 4)
 const SUB_ROW_STEP = 65; // 横向きサブタブ列の中心までの距離 (列bottom66・高さ56・ボタン48とピル中心の差)
 const pcQuery = window.matchMedia('(min-width: 820px)');
-/* iPadは画面が広くてもPC表示にせず、iPhoneとほぼ同じ下部タブバー仕様にする */
-const isPcLayout = () => !IS_IPAD && pcQuery.matches;
+/* ヘッダー配置 (タブバーをヘッダー内に置く) になる条件:
+   PCは幅820px以上で常にヘッダー配置。タブレット (iPad等) は表示設定で
+   「ヘッダー」を選んだときだけ、幅700px以上でヘッダー配置になる
+   (それ以外はスマホと同じ下タブバー)。CSS側は html.header-tabs で切り替える */
+const isPcLayout = () => (!IS_IPAD && pcQuery.matches)
+  || (IS_IPAD && state.tabletTabLayout === 'header' && window.innerWidth >= 700);
+function updateHeaderTabs() {
+  document.documentElement.classList.toggle('header-tabs', isPcLayout());
+}
+updateHeaderTabs();
 const tabBtns = [...document.querySelectorAll('.tab-btn')];
 const recTabBtn = tabBtns.find((b) => b.dataset.tab === 'rec');
 /* メインタブのおすすめ表示は選択中のサブタブに合わせる (アイコンもサブタブと同じもの) */
@@ -2303,16 +2314,7 @@ function setTab(tab) {
   }
   const view = $('view-' + tab);
   view.style.animation = 'none'; void view.offsetWidth; view.style.animation = '';
-  if (isPcLayout() && prevTab === 'settings' && tab !== 'settings') {
-    /* 設定から戻るときはピルを滑らせず、行き先へ瞬時に置いてからフェードイン */
-    els.tabPill.classList.add('pill-no-transition');
-    movePill(true);
-    void els.tabPill.offsetWidth;
-    els.tabPill.classList.remove('pill-no-transition');
-    requestAnimationFrame(() => els.tabPill.classList.remove('pill-faded'));
-  } else {
-    movePill();
-  }
+  movePill();
   closePresetMenu();
   if (tab !== 'rec') hideSubColumn(true);
   if (tab === 'home') renderHome();
@@ -2320,46 +2322,49 @@ function setTab(tab) {
   if (tab === 'list') renderList();
   if (tab === 'settings') { if (prevTab !== tab) resetSettingsPage(); else if (settingsPage) closeSettingsPage(); renderSettings(); }
 }
-/* PC左タブ列でのピルY位置は上の3タブ (ホーム/おすすめ/MOD一覧) のみ。
-   設定は一番下に分離し、ピルを滑らせずフェードで選択表示する */
-const PC_TOP_TABS = 3;
-let lastTopIdx = 0; // 設定表示中にピルを置いておく (フェードアウトした) 上タブ位置
+/* PCはヘッダー内の横並びタブバー。ピルは各タブの実位置 (offsetLeft) へ
+   横に滑り、幅もタブごとに合わせる (設定も同じ列に並ぶ) */
 function pcPillPositions() {
-  const pos = tabBtns.slice(0, PC_TOP_TABS).map((b) => (b.offsetTop || 0) - 10);
-  const ok = pos.every((y, i) => i === 0 || y > pos[i - 1]);
-  return ok ? pos : pos.map((_, i) => i * SUB_STEP);
+  return tabBtns.map((b) => b.offsetLeft || 0);
 }
-function pcPillY(idxFloat) {
+function pcPillX(idxFloat) {
   const pos = pcPillPositions();
   const f = clamp(idxFloat, 0, pos.length - 1);
   const lo = Math.floor(f);
   const hi = Math.min(lo + 1, pos.length - 1);
   return pos[lo] + (pos[hi] - pos[lo]) * (f - lo);
 }
-function pcIdxFromY(y) {
+function pcIdxFromX(x) {
   const pos = pcPillPositions();
-  if (y <= pos[0]) return 0;
+  if (x <= pos[0]) return 0;
   for (let i = 1; i < pos.length; i++) {
-    if (y <= pos[i]) return (i - 1) + (y - pos[i - 1]) / Math.max(1, pos[i] - pos[i - 1]);
+    if (x <= pos[i]) return (i - 1) + (x - pos[i - 1]) / Math.max(1, pos[i] - pos[i - 1]);
   }
   return pos.length - 1;
 }
-function movePill(deferFadeIn = false) {
+/* PCのサブタブ列は、おすすめタブの真下にドロップダウンとして出す */
+function positionSubColumnPc() {
+  if (!isPcLayout()) return;
+  const left = `${recTabBtn.offsetLeft || 0}px`;
+  els.subPanel.style.left = left;
+  els.subColumn.style.left = left;
+}
+function movePill() {
   const idx = TABS.indexOf(state.tab);
   if (isPcLayout()) {
-    const onSettings = state.tab === 'settings';
-    if (!onSettings) lastTopIdx = idx;
-    // 設定中はピルを直前の上タブ位置に置いたままフェードアウト (一番下へ滑らせない)
-    els.tabPill.style.transform = `translate3d(0, ${pcPillY(onSettings ? lastTopIdx : idx)}px, 0)`;
-    els.tabPill.classList.toggle('pill-faded', onSettings || deferFadeIn);
+    els.tabPill.classList.remove('pill-faded');
+    const btn = tabBtns[idx];
+    if (btn && btn.offsetWidth) els.tabPill.style.width = `${btn.offsetWidth}px`;
+    els.tabPill.style.transform = `translate3d(${pcPillX(idx)}px, 0, 0)`;
+    positionSubColumnPc();
   } else {
     els.tabPill.classList.remove('pill-faded');
     const w = tabBtns[0].offsetWidth || 80;
     els.tabPill.style.transform = `translate3d(${idx * w}px, 0, 0)`;
   }
 }
-window.addEventListener('resize', movePill);
-if (pcQuery.addEventListener) pcQuery.addEventListener('change', () => { hideSubColumn(false); movePill(); });
+window.addEventListener('resize', () => { updateHeaderTabs(); movePill(); });
+if (pcQuery.addEventListener) pcQuery.addEventListener('change', () => { updateHeaderTabs(); hideSubColumn(false); movePill(); });
 
 /* --- サブタブカラムの表示 / 退出アニメーション --- */
 let subHideTimer = 0;
@@ -2378,6 +2383,7 @@ function syncSubUi() {
   subBtns.forEach((b) => { b.tabIndex = open ? 0 : -1; });
 }
 function showSubColumn(mode) {
+  positionSubColumnPc();
   clearTimeout(subHideTimer);
   clearTimeout(subCloseTimer);
   if (mode) subMode = mode;
@@ -2439,7 +2445,7 @@ let suppressSubClickUntil = 0;
 async function handleTabTap(tab) {
   if (tab !== state.tab) {
     setTab(tab);
-    if (!IS_PC && state.glassPill !== false) {
+    if (!isPcLayout() && state.glassPill !== false) {
       // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風。PCのタブバーはガラスなし)
       els.tabPill.classList.remove('pill-pop');
       void els.tabPill.offsetWidth;
@@ -2554,17 +2560,19 @@ function renderDrag() {
   const { dx, dy } = dragPending;
   dragPending = null;
   if (drag.pc) {
-    // PC: 縦タブ列に沿ってピルが指 (マウス) に追従する。
-    // 設定が一番下に分離しているので、位置はボタンの実位置で補間する
+    // PC: ヘッダーの横並びタブに沿ってピルがマウスに追従する。
+    // タブごとに幅が違うので、位置はボタンの実位置で補間する
     const pos = pcPillPositions();
-    const y = clamp(pcPillY(drag.baseIdx) + dy, pos[0], pos[pos.length - 1]);
-    const mainY = pcIdxFromY(y);
-    drag.mainY = mainY;
-    const key = 'pc,' + y.toFixed(1);
+    const x = clamp(pcPillX(drag.baseIdx) + dx, pos[0], pos[pos.length - 1]);
+    const mainX = pcIdxFromX(x);
+    drag.mainX = mainX;
+    const key = 'pc,' + x.toFixed(1);
     if (key === lastDragKey) return;
     lastDragKey = key;
-    els.tabPill.style.transform = `translate3d(0, ${y}px, 0)`;
-    tabBtns.forEach((b, i) => b.classList.toggle('active', i === Math.round(mainY)));
+    const nearBtn = tabBtns[clamp(Math.round(mainX), 0, tabBtns.length - 1)];
+    if (nearBtn && nearBtn.offsetWidth) els.tabPill.style.width = `${nearBtn.offsetWidth}px`;
+    els.tabPill.style.transform = `translate3d(${x}px, 0, 0)`;
+    tabBtns.forEach((b, i) => b.classList.toggle('active', i === Math.round(mainX)));
     return;
   }
   const xFloat = clamp(drag.baseIdx + dx / drag.itemW, 0, TABS.length - 1);
@@ -2618,21 +2626,19 @@ els.tabNav.addEventListener('pointerdown', (e) => {
     id: e.pointerId, startX: e.clientX, startY: e.clientY, btn,
     baseIdx, mode: 'main', active: false, pc: isPcLayout(),
     itemW: btn.offsetWidth || 80, // 計測はジェスチャー開始時の1回だけ
-    px: baseIdx, py: 0, mainY: baseIdx,
+    px: baseIdx, py: 0, mainX: baseIdx,
   };
   lastDragKey = '';
   /* ここでは setPointerCapture しない。pointerdown 直後にキャプチャすると
      ブラウザが後続の click をキャプチャ先 (tabNav) へ付け替えてしまい、
      タブボタンの click が発火せず PC でタブ切り替えできなくなる。
      キャプチャはドラッグが確定した時点 (pointermove) で行う。 */
-  // 触れたタブへピルを寄せる (スクラブ開始)。
-  // PCの設定はクリック専用でフェード表示なので、ピルも選択表示も動かさない
-  if (!(drag.pc && btn.dataset.tab === 'settings')) {
-    els.tabPill.style.transform = drag.pc
-      ? `translate3d(0, ${pcPillY(baseIdx)}px, 0)`
-      : `translate3d(${baseIdx * drag.itemW}px, 0, 0)`;
-    tabBtns.forEach((b, i) => b.classList.toggle('active', i === baseIdx));
-  }
+  // 触れたタブへピルを寄せる (スクラブ開始)
+  if (drag.pc && btn.offsetWidth) els.tabPill.style.width = `${btn.offsetWidth}px`;
+  els.tabPill.style.transform = drag.pc
+    ? `translate3d(${pcPillX(baseIdx)}px, 0, 0)`
+    : `translate3d(${baseIdx * drag.itemW}px, 0, 0)`;
+  tabBtns.forEach((b, i) => b.classList.toggle('active', i === baseIdx));
 });
 els.tabNav.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -2641,12 +2647,11 @@ els.tabNav.addEventListener('pointermove', (e) => {
   if (!drag.active) {
     if (state.glassPill === false) return; // ガラス風オフ時はスライド切り替えも無効 (タップのみ)
     if (Math.hypot(dx, dy) < 7) return;
-    if (drag.pc && drag.btn.dataset.tab === 'settings') return; // PCの設定はドラッグ不可
     drag.active = true;
     // ドラッグ確定後にキャプチャして、バーの外へ出ても追従できるようにする
     try { els.tabNav.setPointerCapture(e.pointerId); } catch { /* ignore */ }
     els.tabPill.classList.add('is-dragging'); // 追従中は遷移を切る
-    els.tabPill.classList.remove('pill-faded'); // 設定表示中から上タブをドラッグしたらピルを出す
+    els.tabPill.classList.remove('pill-faded');
   }
   e.preventDefault();
   scheduleDragRender(dx, dy);
@@ -2660,20 +2665,13 @@ function endDrag(e, cancelled) {
     if (dragRaf) cancelAnimationFrame(dragRaf);
     renderDrag();
   }
-  const { mode, px, py, pc, mainY, btn, startX: dragStartX, startY: dragStartY, hotSub: dragHotSub } = drag;
+  const { mode, px, py, pc, mainX, btn, startX: dragStartX, startY: dragStartY, hotSub: dragHotSub } = drag;
   drag = null;
   dragPending = null;
   els.tabPill.classList.remove('is-dragging');
   subBtns.forEach((b) => b.classList.remove('hot'));
   if (!wasActive) {
     if (cancelled) {
-      movePill();
-      tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
-      return;
-    }
-    // PCの設定からドラッグして離した場合は切り替えない (クリック専用)
-    if (pc && btn.dataset.tab === 'settings'
-      && Math.hypot(e.clientX - dragStartX, e.clientY - dragStartY) >= 7) {
       movePill();
       tabBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
       return;
@@ -2691,7 +2689,7 @@ function endDrag(e, cancelled) {
   hideSubColumn(true); // 選んだ後のカラム退出アニメーション
   if (cancelled) { setTab(state.tab); return; }
   if (pc) {
-    setTab(TABS[clamp(Math.round(mainY), 0, PC_TOP_TABS - 1)]); // 離した位置の上タブへ (設定はドラッグ対象外)
+    setTab(TABS[clamp(Math.round(mainX), 0, TABS.length - 1)]); // 離した位置のタブへ
   } else if (mode === 'sub' && py >= 0.5) {
     selectRecView(REC_VIEWS[dragHotSub]);
     movePill(); // ピルはメインタブ位置へ戻る
@@ -3002,7 +3000,7 @@ function renderHome() {
   const recEntry = ensureRecSelection(dayNumOf(t.y, t.m, t.d));
   if (!recEntry.result) recEntry.promise.then(() => refreshHomeRecList(recEntry));
   const recSection = `
-    <section class="panel">
+    <section class="panel home-rec-panel">
       <h2 class="section-title">${icon('sparkles', 'ic ic-title')}今日のおすすめ<span class="home-rec-date">${esc(fmtDate(t.y, t.m, t.d))}</span></h2>
       <div class="home-rec-list" data-home-rec-list="1" data-rec-key="${esc(recEntry.key)}">
         ${recEntry.result ? homeRecListHtml(recEntry.result) : recLoadingHtml()}
@@ -4076,7 +4074,7 @@ function allCheckPanelHtml() {
     + `<div class="rmeta">対応済み ${p.supported}件・備考あり ${p.beta}件・未対応 ${p.unsupported}件（全${p.total}件）</div></div>`).join('') : '';
   const lines = ac && Array.isArray(ac.lines) && ac.lines.length
     ? `<div class="all-check-lines">${ac.lines.map((l) => `<p class="note">${esc(l)}</p>`).join('')}</div>` : '';
-  return `<section class="panel">
+  return `<section class="panel all-check-panel">
       <h2 class="section-title">${icon('refresh', 'ic ic-title')}全プリセット一括チェック</h2>
       <p class="note">すべてのプリセットをまとめてチェックして、対応が増えたMODや新しいバージョンが出たMODをお知らせします。開いたときに前回から6時間以上経っていれば自動でも確認します。</p>
       ${ac && ac.checkedAt ? `<p class="note">前回の一括チェック: ${esc(new Date(ac.checkedAt).toLocaleString('ja-JP'))}（${esc(relativeTimeLabel(ac.checkedAt))}）${ac.errors ? `・取得エラー ${ac.errors}件` : ''}</p>` : '<p class="note">まだ一括チェックしていません。</p>'}
@@ -7647,6 +7645,23 @@ document.querySelectorAll('[data-sub-horizontal-switch]').forEach((sw) => {
   });
 });
 applySubHorizontal();
+/* タブレットのタブバー配置 (下 / ヘッダー)。スマホは下、PCはヘッダー固定で、
+   この設定が効くのはタブレット (iPad等) のときだけ */
+function applyTabletTabLayout() {
+  document.querySelectorAll('[data-tablet-tab-layout-select]').forEach((sel) => { sel.value = state.tabletTabLayout; });
+  updateHeaderTabs();
+}
+document.querySelectorAll('[data-tablet-tab-layout-select]').forEach((sel) => {
+  sel.addEventListener('change', () => {
+    state.tabletTabLayout = sel.value === 'header' ? 'header' : 'bottom';
+    save();
+    applyTabletTabLayout();
+    applyGlassPill();
+    hideSubColumn(true);
+    movePill();
+  });
+});
+applyTabletTabLayout();
 /* 軽量モード: 古い端末でも重くならないよう、ぼかし・アニメーション・
    同時通信数を抑える。設定は自動 (端末性能で判定・既定) / オン / オフ。
    自動判定はメモリ量・CPUコア数・データセーバー/低速回線を見る
@@ -8478,6 +8493,10 @@ const I18N_EN = {
   '選択中タブの緑の線': 'Green line under selected tab',
   'オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします。': 'When on, a green line is shown under the selected tab so it is clear which tab is open.',
   'おすすめサブタブを横向きに表示': 'Show recommendation sub-tabs horizontally',
+  'タブレットのタブバー配置': 'Tablet tab bar position',
+  '下に表示（今まで通り）': 'At the bottom (as before)',
+  'ヘッダーに表示': 'In the header',
+  'タブレット（iPadなど）で、タブバーを画面の下に置くか、上のヘッダーの中に置くかを選べます。スマホでは下に、PCではヘッダーに固定です。': 'On tablets (such as iPad), choose whether the tab bar sits at the bottom of the screen or inside the header at the top. On phones it stays at the bottom, and on PC it stays in the header.',
   'オンにすると、スマホ・iPadでおすすめのサブタブ（今日のおすすめ／あとで見る／過去のおすすめ）がタブバーの上に横一列で表示されます。オフのときは縦に並びます。': 'When on, on phones and iPad the recommendation sub-tabs (Today’s recommendations / Watch later / Past recommendations) appear in a horizontal row above the tab bar. When off, they are stacked vertically.',
   '透け具合（半透明＋ぼかし）': 'Translucency (transparency + blur)',
   '半透明＋ぼかしを端末の設定に連動': 'Link transparency + blur to device settings',

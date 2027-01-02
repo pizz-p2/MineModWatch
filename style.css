@@ -3779,3 +3779,187 @@ html.low-power #view-settings .settings-row {
 }
 html.low-power .summary-panel { box-shadow: inset 0 4px 0 var(--ore-green-edge); }
 html.low-power .topbar { box-shadow: none; }
+
+/* ============================================================
+   PC版UI: ヘッダーにタブバーを置く形 (build:2701031)
+   ------------------------------------------------------------
+   参考: 上部ヘッダーバー (左にサイト名、右にナビ横並び)、
+   コンテンツ中央寄せ＋最大幅、広い画面では2カラム。
+   適用条件は html.header-tabs (JSが付ける):
+   - PC: 幅820px以上で常にヘッダー配置
+   - タブレット (iPad等): 表示設定「タブレットのタブバー配置」で
+     ヘッダーを選んだとき、幅700px以上でヘッダー配置
+   スマホと、下配置のタブレットは今までの下タブバーのまま。
+   Ore UIの質感・テーマ変数・半透明＋ぼかし (float系) は維持。
+   ============================================================ */
+@media (min-width: 700px) {
+  html.header-tabs {
+    --pc-content-w: 1180px;
+    --pc-gutter: max(24px, calc((100vw - var(--pc-content-w)) / 2));
+  }
+  html.header-tabs body {
+    padding-bottom: 0;
+    display: flex; flex-direction: column;
+    height: 100dvh; overflow: hidden;
+  }
+  /* ヘッダーバー: 左にブランド、右にタブバー (タブバー自体は固定配置で重ねる) */
+  html.header-tabs .topbar {
+    flex: none; height: 68px; position: relative; z-index: 43;
+    flex-wrap: nowrap; align-items: center;
+    padding: 0 var(--pc-gutter);
+  }
+  html.header-tabs .brand h1 { font-size: 22px; white-space: nowrap; }
+  html.header-tabs .brand-icon { font-size: 28px; }
+  html.header-tabs .layout {
+    display: block; flex: 1; min-height: 0;
+    width: 100%; max-width: none; margin: 0;
+  }
+  /* タブバーはヘッダー右側に横並びで置く */
+  html.header-tabs .tabbar-shell {
+    position: fixed; top: 0; right: var(--pc-gutter); left: auto; bottom: auto;
+    height: 68px; padding-bottom: 0; z-index: 44;
+    display: flex; align-items: center; pointer-events: auto;
+  }
+  html.header-tabs .tabbar-shell[data-tab] .tabs {
+    width: auto; height: 54px; min-height: 0; margin: 0;
+    flex-direction: row; justify-content: center; gap: 4px; padding: 4px;
+    border: 2px solid var(--ore-border);
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.07), 0 4px 0 rgba(0,0,0,0.40);
+    transform: none; transition: none; touch-action: auto;
+  }
+  html.header-tabs .tab-pill { left: 4px; top: 4px; width: 80px; height: 42px; opacity: 1; }
+  html.header-tabs .tab-btn {
+    flex: none; height: 42px; flex-direction: row; justify-content: center;
+    gap: 8px; padding: 0 14px; font-size: 14px; margin-top: 0;
+  }
+  html.header-tabs .tabs .tab-btn[data-tab="settings"] { margin-top: 0; }
+  html.header-tabs .tabs .tab-btn[data-tab="settings"]::before { display: none; }
+  html.header-tabs .tab-btn .ic { font-size: 18px; }
+  html.header-tabs .tab-label-rec { font-size: 14px; letter-spacing: 0; }
+  html.header-tabs .tab-caret {
+    display: block; position: static; margin-left: 2px;
+    font-size: 10px; transform: none;
+  }
+  html.header-tabs .tab-btn.sub-open .tab-caret { transform: rotate(180deg); color: var(--text); }
+  /* サブタブはおすすめタブの真下にドロップダウンで出す (leftはJSが実位置に合わせる) */
+  html.header-tabs .sub-panel, html.header-tabs .sub-column {
+    left: 0; right: auto; top: calc(100% + 10px); bottom: auto;
+    width: 208px; height: 172px;
+    transform: translate3d(0, -8px, 0) scale(0.97);
+    transform-origin: 50% 0;
+  }
+  html.header-tabs .sub-column { flex-direction: column; padding: 4px; gap: 4px; }
+  html.header-tabs .sub-column::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -12px; bottom: auto;
+    width: auto; height: 12px;
+  }
+  html.header-tabs .sub-panel.show, html.header-tabs .sub-column.show {
+    transform: translate3d(0, 0, 0) scale(1); pointer-events: auto;
+  }
+  html.header-tabs .sub-panel.leaving, html.header-tabs .sub-column.leaving {
+    transform: translate3d(0, -10px, 0) scale(0.97);
+  }
+  html.header-tabs .sub-btn {
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    padding: 0 14px; font-size: 14px; height: 52px;
+  }
+  html.header-tabs .sub-btn .ic { font-size: 20px; }
+  html.header-tabs .sub-pill { display: block; }
+  /* 横向きサブタブ設定 (スマホ・iPad下配置向け) がヘッダー配置を壊さないように戻す */
+  html.header-tabs.sub-horizontal .sub-panel,
+  html.header-tabs.sub-horizontal .sub-column {
+    left: auto; width: 208px !important; height: 172px !important;
+    bottom: auto !important; top: calc(100% + 10px) !important;
+  }
+  html.header-tabs.sub-horizontal .sub-column {
+    flex-direction: column !important; padding: 4px !important; gap: 4px !important;
+    align-items: stretch;
+  }
+  html.header-tabs.sub-horizontal .sub-btn {
+    flex: none !important; width: 100% !important; height: 52px !important;
+    font-size: 14px !important; padding: 0 14px !important;
+  }
+  html.header-tabs.sub-horizontal .sub-panel.sub-right,
+  html.header-tabs.sub-horizontal .sub-column.sub-right { left: auto !important; }
+  /* コンテンツ: 中央寄せ＋最大幅、余白は広めに */
+  html.header-tabs main {
+    flex: none; height: 100%; min-height: 0; overflow-y: auto;
+    width: min(var(--pc-content-w), calc(100% - 48px));
+    max-width: var(--pc-content-w); margin: 0 auto;
+    padding: 28px 0 48px;
+  }
+  html.header-tabs .panel { padding: 20px; margin-bottom: 18px; }
+  html.header-tabs .grid { gap: 16px; }
+  html.header-tabs .rec-hint { display: none; }
+  /* 右下アクションボタンはヘッダー配置では出さない (チェックはフローティングボタン) */
+  html.header-tabs .main-action { display: none; }
+  html.header-tabs .float-check:not([hidden]) { display: inline-flex !important; }
+  html.header-tabs .float-check { left: 50%; bottom: 24px; }
+  html.header-tabs .update-banner, html.header-tabs .supported-toast {
+    left: 50%; bottom: 24px;
+  }
+  html.header-tabs .offline-indicator {
+    position: fixed; left: 50%; right: auto; bottom: 24px; z-index: 79;
+    transform: translateX(-50%);
+    padding: 10px 18px; font-size: 14px; line-height: 1.4; white-space: nowrap;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.40);
+  }
+  html.header-tabs body:has(#floatCheckBtn:not([hidden])) .offline-indicator { bottom: 84px; }
+  /* 軽量モードではタブバーの影も外す (既存の軽量モード指定に合わせる) */
+  html.header-tabs.low-power .tabbar-shell[data-tab] .tabs { box-shadow: none; }
+}
+/* 狭めのヘッダー配置 (タブレット縦・PCの狭いウィンドウ) は詰めて収める */
+@media (min-width: 700px) and (max-width: 1079px) {
+  html.header-tabs { --pc-gutter: 16px; }
+  html.header-tabs .brand { gap: 6px; }
+  html.header-tabs .brand h1 { font-size: 19px; }
+  html.header-tabs .brand-icon { font-size: 24px; }
+  html.header-tabs .tabbar-shell[data-tab] .tabs { height: 50px; padding: 3px; gap: 2px; }
+  html.header-tabs .tab-pill { left: 3px; top: 3px; height: 40px; }
+  html.header-tabs .tab-btn { height: 40px; padding: 0 9px; gap: 6px; font-size: 13px; }
+  html.header-tabs .tab-label-rec { font-size: 13px; }
+  html.header-tabs main { width: calc(100% - 32px); padding: 22px 0 40px; }
+}
+/* 広い画面では2カラム: ホームは左に個別検索・右におすすめ、
+   MOD一覧は上部でプリセットと要約を並べ、設定一覧は行を2列に */
+@media (min-width: 1080px) {
+  html.header-tabs #homeContent {
+    display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: 18px; align-items: start;
+  }
+  html.header-tabs #homeContent > * { margin-bottom: 0; min-width: 0; }
+  html.header-tabs #homeContent .home-hero,
+  html.header-tabs #homeContent .all-check-panel,
+  html.header-tabs #homeContent .deriv-warn,
+  html.header-tabs #homeContent .home-shortcuts { grid-column: 1 / -1; }
+  html.header-tabs #homeContent .mod-search-panel { grid-column: 1; }
+  html.header-tabs #homeContent .home-rec-panel { grid-column: 2; }
+  html.header-tabs #view-list {
+    display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    gap: 18px; align-items: start;
+  }
+  html.header-tabs #view-list > * { min-width: 0; }
+  html.header-tabs #view-list > *:not(.preset-switch):not(.summary-panel) { grid-column: 1 / -1; }
+  html.header-tabs #view-list .preset-switch,
+  html.header-tabs #view-list .summary-panel { margin-bottom: 0; }
+  html.header-tabs #settingsHome .settings-list {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+}
+
+/* タブレット下配置: タブバーと右下アクションボタンを合わせて中央揃え
+   (タブバー幅＋間隔12px＋ボタン62px をひとまとまりとして中央に置く。
+   スマホは左寄せのまま、ヘッダー配置ではこの指定は効かない) */
+html.is-ipad:not(.header-tabs) {
+  --ipad-tabs-w: min(342px, calc(100vw - 102px));
+  --ipad-group-inset: max(16px, calc((100vw - var(--ipad-tabs-w) - 74px) / 2));
+}
+html.is-ipad:not(.header-tabs) .tabbar-shell[data-tab] .tabs {
+  width: var(--ipad-tabs-w); margin-left: var(--ipad-group-inset);
+}
+html.is-ipad:not(.header-tabs) .main-action { right: var(--ipad-group-inset); }
+/* 横向きサブタブを右下ボタン側から開いたときは、タブバーの右端に揃える */
+html.is-ipad:not(.header-tabs).sub-horizontal .sub-panel.sub-right,
+html.is-ipad:not(.header-tabs).sub-horizontal .sub-column.sub-right {
+  left: auto !important; right: 0 !important;
+}
