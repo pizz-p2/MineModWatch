@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701036)';
+const VERSION_LABEL = 'v2.0 (build:2701037)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -255,7 +255,6 @@ function defaultState() {
     allCheck: null, // 全プリセット一括チェックの前回結果 {checkedAt, presets, lines, errors}
     allCheckSnapshot: {}, // 一括チェックの前回分類 (対象|slug -> {cls, version})
     lang: 'auto', // 表示言語 'auto' (端末に合わせる) | 'ja' | 'en'
-    seEnabled: false, // ボタン音 (既定オフ)
     biomeTheme: 'default', // バイオーム風テーマ
     customColors: { accent: '#3c8527', bg: '#1a1a1a', panel: '#262626' }, // カスタムテーマの色
     checkHistory: [], // 統計用チェック履歴 [{at, presetName, target, counts, mods:{slug:cls}}] 新しい順・上限100
@@ -393,7 +392,7 @@ function normalizeState(v) {
     (s.allCheckSnapshot && typeof s.allCheckSnapshot === 'object' && !Array.isArray(s.allCheckSnapshot)) ? s.allCheckSnapshot : {});
   s.allCheckLastAttemptAt = typeof s.allCheckLastAttemptAt === 'number' && s.allCheckLastAttemptAt > 0 ? s.allCheckLastAttemptAt : null;
   if (!['auto', 'ja', 'en'].includes(s.lang)) s.lang = 'auto';
-  s.seEnabled = s.seEnabled === true;
+  delete s.seEnabled; // 削除したボタン音の設定が残っていても読み捨てる
   if (!['default', 'plains', 'desert', 'ocean', 'nether', 'end', 'snow', 'cherry', 'mushroom', 'dayplains', 'beach', 'snowday', 'custom'].includes(s.biomeTheme)) s.biomeTheme = 'default';
   const cc = (s.customColors && typeof s.customColors === 'object') ? s.customColors : {};
   const hex = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : d;
@@ -1846,7 +1845,7 @@ const CHANGELOG = [
     { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
     { build: 2701029, text: 'デザインを全要素マイクラのOre UI感に統一しました。パネルやカード、見出し、メニューなどの外枠も、ボタンやスイッチと同じOre UIの質感（面取りの明暗と下方向の影）にそろえています。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701028, text: '設定画面だけ色の差が弱くて行の境目が見えにくかったのを直しました。設定の一覧や要約の文字が、他の画面と同じくらいはっきり見えるようになりました' },
-    { build: 2701027, text: '起動直後にホーム画面が空っぽになったり、表示設定からテーマ選択が消えてしまったりする不具合を直しました。テーマは表示設定の「言語・テーマ・音」から選べます' },
+    { build: 2701027, text: '起動直後にホーム画面が空っぽになったり、表示設定からテーマ選択が消えてしまったりする不具合を直しました。テーマは表示設定の「言語・テーマ」から選べます' },
     { build: 2701026, text: 'ライトモードをなくし、代わりにテーマへ明るい色合いの「昼の平原」「浜辺」「雪の昼」を追加しました。ライトモードを使っていた人はダーク表示になり、明るくしたいときはテーマから選べます' },
     { build: 2701024, text: '共有リンクでも「未導入」の印が引き継がれるようになりました。移行アシストで確認をやめても結果が残り、試しチェックや比較、ランチャー連携で古い表示のまま操作してしまうことがないようにしました' },
     { build: 2701023, text: 'アプリの更新直後にオフラインで開けなくなることがないよう、保存の仕方を直しました。見出しフォントの読み込みで画面や更新が待たされにくくなり、フィードバックフォームが読み込めなかったときは開き直して再試行できるようになりました' },
@@ -1886,7 +1885,7 @@ const CHANGELOG = [
     { build: 26122813, text: 'テーマの背景の市松模様をなくし、色だけが変わるようにしました' },
     { build: 26122812, text: '古い端末でも使いやすいよう軽くしました。表示設定の「軽量モード」で自動・オン・オフを選べます' },
     { build: 26122811, text: 'ドット絵アイコン表示（ベータ）を終了し、アイコンは絵文字表示のみになりました' },
-    { build: 26122810, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマ、ボタン音（設定でオンオフ）が付きました' },
+    { build: 26122810, text: '見た目がさらにマイクラらしくなり、バイオーム風テーマや自分の色で変えられるカスタムテーマが付きました' },
     { build: 26122810, text: 'プリセットをModrinthのMODパック形式（.mrpack）で書き出し・取り込みできるようになりました' },
     { build: 26122810, text: 'Prism Launcherなどのインスタンスフォルダを読み込んで、入っているMODとプリセットの違いを確認・同期できるようになりました' },
     { build: 26122810, text: 'サーバーで必要なMODリストを取り込んで、入るのに必要なMODの対応をチェックできるようになりました' },
@@ -8658,12 +8657,10 @@ init().catch((err) => {
 // and the per-MOD recommendation descriptions (REC_CANDIDATES desc/merit).
 const I18N_EN = {
   // ===== v2.0 screens =====
-  '言語・テーマ・音': 'Language, theme, and sound',
+  '言語・テーマ': 'Language and theme',
   '表示言語': 'Display language',
   'バイオーム風テーマ': 'Biome-style theme',
   'テーマは色の雰囲気を変えます。「カスタム」を選ぶと、下の色で自分好みにできます。': 'Themes change the color mood. Choose “Custom” to use your own colors below.',
-  'ボタン音': 'Button sounds',
-  'オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。': 'When on, buttons make a short click sound (off by default).',
   'カスタム色を既定に戻す': 'Reset custom colors',
   'アクセント': 'Accent',
   '背景': 'Background',
@@ -9669,7 +9666,7 @@ const I18N_EN = {
 };
 
 /* ================= v2.0 大型更新 ================= */
-/* --- テーマ (バイオーム風・カスタム) / 効果音 / 言語 --- */
+/* --- テーマ (バイオーム風・カスタム) / 言語 --- */
 /* 色見本は [背景, パネル, アクセント]。style.css の各テーマ変数と合わせる */
 const BIOME_THEMES = [
   ['default', 'デフォルト', ['#1a1a1a', '#262626', '#5aa843']],
@@ -9721,27 +9718,6 @@ function applyBiomeTheme() {
     });
   }
 }
-let mmwAudioCtx = null;
-function playClickSe() {
-  if (!state.seEnabled) return;
-  try {
-    mmwAudioCtx = mmwAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (mmwAudioCtx.state !== 'running') mmwAudioCtx.resume().catch(() => {});
-    const t = mmwAudioCtx.currentTime;
-    const osc = mmwAudioCtx.createOscillator();
-    const gain = mmwAudioCtx.createGain();
-    osc.type = 'square';
-    osc.frequency.setValueAtTime(660, t);
-    osc.frequency.exponentialRampToValueAtTime(440, t + 0.05);
-    gain.gain.setValueAtTime(0.06, t);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-    osc.connect(gain).connect(mmwAudioCtx.destination);
-    osc.start(t); osc.stop(t + 0.08);
-  } catch { /* 音が出せない環境では黙って無視 */ }
-}
-document.addEventListener('click', (e) => {
-  if (e.target && e.target.closest && e.target.closest('button, .btn, .tab-btn, .settings-row')) playClickSe();
-}, true);
 /* 言語: 辞書 (I18N_EN) による文言置換。原文は保持して日本語に戻せる */
 const i18nOriginalText = new WeakMap();
 const i18nOriginalAttr = new WeakMap();
@@ -9814,7 +9790,7 @@ function setupDisplayExtras() {
   const wrap = document.createElement('div');
   wrap.id = 'displayExtras';
   wrap.innerHTML = `
-    <h3 class="section-subtitle">言語・テーマ・音</h3>
+    <h3 class="section-subtitle">言語・テーマ</h3>
     <div class="setting-row">
       <span class="setting-label">表示言語 / Language</span>
       <select id="langSelect" aria-label="表示言語">
@@ -9838,11 +9814,6 @@ function setupDisplayExtras() {
       <label>背景<input type="color" id="customBg" value="${esc(state.customColors.bg)}"></label>
       <label>パネル<input type="color" id="customPanel" value="${esc(state.customColors.panel)}"></label>
     </div>
-    <label class="setting-row">
-      <span class="setting-label">ボタン音</span>
-      <input type="checkbox" class="toggle-switch" id="seSwitch" role="switch" aria-label="ボタン音">
-    </label>
-    <p class="note">オンにすると、ボタンを押したときに短いクリック音が鳴ります（既定はオフ）。</p>
     <div class="preset-io-btns"><button type="button" class="btn btn-small" id="customColorReset">カスタム色を既定に戻す</button></div>`;
   panel.appendChild(wrap);
   const langSelect = wrap.querySelector('#langSelect');
@@ -9873,12 +9844,6 @@ function setupDisplayExtras() {
     wrap.querySelector('#customPanel').value = state.customColors.panel;
     save(); applyBiomeTheme();
     showModUpdateToast(['カスタム色を既定に戻しました']);
-  });
-  const seSwitch = wrap.querySelector('#seSwitch');
-  seSwitch.checked = !!state.seEnabled;
-  seSwitch.addEventListener('change', () => {
-    state.seEnabled = seSwitch.checked; save();
-    if (state.seEnabled) playClickSe();
   });
   applyBiomeTheme();
 }
