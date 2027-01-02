@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701025)';
+const VERSION_LABEL = 'v2.0 (build:2701026)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -178,11 +178,9 @@ const els = {
   presetIoMessage: $('presetIoMessage'), presetManageNote: $('presetManageNote'), presetReorderNote: $('presetReorderNote'),
   importFiles: $('importFiles'), importFolder: $('importFolder'), importReview: $('importReview'),
   importSection: $('importSection'), importNote: $('importNote'),
-  themeDropdown: $('themeDropdown'), themeBtn: $('themeBtn'), themeBtnText: $('themeBtnText'),
   themeLabelIcon: $('themeLabelIcon'),
   notifyEnabled: $('notifyEnabled'), notifySupported: $('notifySupported'), notifyUpdated: $('notifyUpdated'),
   notifyModList: $('notifyModList'), notifyAllOn: $('notifyAllOn'), notifyAllOff: $('notifyAllOff'),
-  themeBtnIcon: $('themeBtnIcon'), themeMenu: $('themeMenu'),
   recGrid: $('recGrid'), recDateTitle: $('recDateTitle'),
   laterGrid: $('laterGrid'), laterEmpty: $('laterEmpty'),
   notInterestedWrap: $('notInterestedWrap'), notInterestedGrid: $('notInterestedGrid'),
@@ -236,7 +234,6 @@ function defaultState() {
     later: [],
     results: { target: '', checkedAt: null, bySlug: {}, presetId: null }, // 前回チェック結果 (localStorageに保存して次回も表示)
     tab: 'home', segment: 'unsupported', recView: 'today',
-    theme: 'system', // 'light' | 'dark' | 'system' (デバイスに合わせる・既定)
     dismissedLatestPrompt: '', // 最新版へのバージョン上げ提案を断った対象バージョン (同じ版では再表示しない)
     glassPill: false, // Liquid Glass風ピル (ドラッグ時の浮き上がり) のオンオフ (既定オフ)
     tabGreenLine: false, // 選択中タブの下の緑の線 (アクセシビリティ。既定はタブバーに合った暗い色)
@@ -355,8 +352,7 @@ function normalizeState(v) {
   if (!['supported', 'beta', 'unsupported'].includes(s.segment)) s.segment = 'unsupported';
   if (!['today', 'later', 'past'].includes(s.recView)) s.recView = 'today';
   delete s.tabCenter; // 旧バージョンの不要な設定を掃除
-  // 旧形式の 'light' / 'dark' はそのまま対応する選択肢へ移行される
-  if (!['light', 'dark', 'system'].includes(s.theme)) s.theme = 'system';
+  delete s.theme; // ライトモードは廃止。旧設定 (light/dark/system) が残っていても読み捨ててダーク表示にする
   const notify = (s.notify && typeof s.notify === 'object' && !Array.isArray(s.notify)) ? s.notify : {};
   const muted = Object.create(null); // 'constructor'等のslugで継承プロパティを誤認しない
   if (notify.muted && typeof notify.muted === 'object' && !Array.isArray(notify.muted)) {
@@ -396,7 +392,7 @@ function normalizeState(v) {
   s.allCheckLastAttemptAt = typeof s.allCheckLastAttemptAt === 'number' && s.allCheckLastAttemptAt > 0 ? s.allCheckLastAttemptAt : null;
   if (!['auto', 'ja', 'en'].includes(s.lang)) s.lang = 'auto';
   s.seEnabled = s.seEnabled === true;
-  if (!['default', 'plains', 'desert', 'ocean', 'nether', 'end', 'snow', 'cherry', 'mushroom', 'custom'].includes(s.biomeTheme)) s.biomeTheme = 'default';
+  if (!['default', 'plains', 'desert', 'ocean', 'nether', 'end', 'snow', 'cherry', 'mushroom', 'dayplains', 'beach', 'snowday', 'custom'].includes(s.biomeTheme)) s.biomeTheme = 'default';
   const cc = (s.customColors && typeof s.customColors === 'object') ? s.customColors : {};
   const hex = (v, d) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) ? v : d;
   s.customColors = { accent: hex(cc.accent, '#3c8527'), bg: hex(cc.bg, '#1a1a1a'), panel: hex(cc.panel, '#262626') };
@@ -1745,8 +1741,7 @@ document.addEventListener('keydown', (e) => {
    オーバーレイは対象外。 */
 function anyPopMenuOpen() {
   return !!(popMenuEl && !popMenuEl.classList.contains('menu-closing'))
-    || (els.presetMenu && !els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing'))
-    || (els.themeMenu && !els.themeMenu.hidden && !els.themeMenu.classList.contains('menu-closing'));
+    || (els.presetMenu && !els.presetMenu.hidden && !els.presetMenu.classList.contains('menu-closing'));
 }
 /* プリセット切り替え / テーマ選択メニュー共通のフェードアウト付き開閉。
    閉じかけ (menu-closing) の間にもう一度押されたら、タイマーを止めて開き直す。 */
@@ -1824,6 +1819,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701026, text: 'デザインの役割を分けました。パネルやカード、見出しなどの外枠は太い枠線と硬い影のネオブルータリズム感に、ボタンやスイッチ、入力欄、タブバーなどの操作するところはマイクラのOre UI感（下辺の厚い影面と沈み込み）に戻して、メリハリを付けました。あわせてライトモードをなくし、代わりにテーマへ明るい色合いの「昼の平原」「浜辺」「雪の昼」を追加しました。ライトモードを使っていた人はダーク表示になり、明るくしたいときはテーマから選べます' },
     { build: 2701025, text: 'デザインにネオブルータリズム感を追加しました。今までのマイクラ風の見た目をベースに、太い枠線とぼかしのない硬い影で、パネルやボタンがベタッと力強く見えるようになりました。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701024, text: '共有リンクでも「未導入」の印が引き継がれるようになりました。移行アシストで確認をやめても結果が残り、試しチェックや比較、ランチャー連携で古い表示のまま操作してしまうことがないようにしました' },
     { build: 2701023, text: 'アプリの更新直後にオフラインで開けなくなることがないよう、保存の仕方を直しました。見出しフォントの読み込みで画面や更新が待たされにくくなり、フィードバックフォームが読み込めなかったときは開き直して再試行できるようになりました' },
@@ -5920,10 +5916,8 @@ function updateSettingsSummaries() {
   set('settingsSummaryPreset', (preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'))
     + '・' + (state.version || 'バージョン未選択') + ' / ' + loaderLabel(state.loader));
   set('settingsSummaryMod', preset ? effectiveMods(preset).length + ' MOD' : 'プリセット未選択');
-  const biomeLabel = { plains: '平原', desert: '砂漠', ocean: '海', nether: 'ネザー', end: 'ジ・エンド', snow: '雪原', cherry: '桜', mushroom: 'キノコ島', custom: 'カスタム' }[state.biomeTheme];
-  set('settingsSummaryDisplay', biomeLabel
-    ? biomeLabel + ' テーマ'
-    : { light: 'ライト', dark: 'ダーク', system: 'デバイスに合わせる' }[state.theme] || 'デバイスに合わせる');
+  const biomeLabel = { plains: '平原', desert: '砂漠', ocean: '海', nether: 'ネザー', end: 'ジ・エンド', snow: '雪原', cherry: '桜', mushroom: 'キノコ島', dayplains: '昼の平原', beach: '浜辺', snowday: '雪の昼', custom: 'カスタム' }[state.biomeTheme];
+  set('settingsSummaryDisplay', biomeLabel ? biomeLabel + ' テーマ' : 'デフォルト テーマ');
   set('settingsSummaryNotify', !state.notify || !state.notify.enabled ? 'オフ'
     : (!state.notify.supported && !state.notify.updated) ? '種類がオフ' : 'オン');
   set('settingsSummaryAppInstall', isStandaloneApp() ? 'アプリとして起動中' : 'ホーム画面・デスクトップに追加');
@@ -7588,80 +7582,12 @@ async function handleImportFiles(fileList) {
 els.importFiles.addEventListener('change', () => { handleImportFiles(els.importFiles.files); els.importFiles.value = ''; });
 els.importFolder.addEventListener('change', () => { handleImportFiles(els.importFolder.files); els.importFolder.value = ''; });
 
-/* ================= 表示設定: ダークモード =================
-   設定タブのドロップダウンで ライト / ダーク / デバイスに合わせる を選択。
-   既定はデバイスに合わせる。選択はlocalStorageに保存され、旧形式の 'light' / 'dark' もそのまま引き継ぐ。
-   「デバイスに合わせる」は prefers-color-scheme に追従し、OS設定の変更にも即時反応する。 */
-const THEME_CHOICES = {
-  light: { label: 'ライト', icon: 'sun' },
-  dark: { label: 'ダーク', icon: 'moon' },
-  system: { label: 'デバイスに合わせる', icon: 'device' },
-};
-const darkSchemeQuery = window.matchMedia
-  ? window.matchMedia('(prefers-color-scheme: dark)')
-  : null;
-function themeIsLight() {
-  if (state.theme === 'system') return !(darkSchemeQuery && darkSchemeQuery.matches);
-  return state.theme !== 'dark';
-}
+/* ================= 表示設定: ダーク基調 =================
+   ライトモードは廃止し、常にダーク基調で表示する。
+   明るい色合いにしたい場合はバイオーム風テーマの明るいテーマを選ぶ。
+   旧設定 (theme: light/dark/system) は normalizeState で読み捨てる。 */
 function applyTheme() {
-  document.documentElement.classList.toggle('light', themeIsLight());
-  if (typeof applyBiomeTheme === 'function' && state.biomeTheme && state.biomeTheme !== 'default') document.documentElement.classList.remove('light');
-  const choice = THEME_CHOICES[state.theme] || THEME_CHOICES.system;
-  if (els.themeBtnText) els.themeBtnText.textContent = choice.label;
-  if (els.themeBtnIcon) els.themeBtnIcon.innerHTML = icon(choice.icon);
-  if (els.themeLabelIcon) els.themeLabelIcon.innerHTML = iconGlyph(choice.icon);
-  if (els.themeMenu) {
-    for (const item of els.themeMenu.querySelectorAll('[data-theme-choice]')) {
-      const active = item.dataset.themeChoice === state.theme;
-      item.classList.toggle('active', active);
-      item.setAttribute('aria-selected', String(active));
-    }
-  }
-}
-function closeThemeMenu() {
-  if (!els.themeMenu) return;
-  if (els.themeBtn) els.themeBtn.setAttribute('aria-expanded', 'false');
-  if (els.themeDropdown) els.themeDropdown.classList.remove('open');
-  const hadFocus = els.themeMenu.contains(document.activeElement);
-  fadeCloseMenuEl(els.themeMenu);
-  if (hadFocus && els.themeBtn) els.themeBtn.focus({ preventScroll: true });
-}
-if (els.themeBtn && els.themeMenu) {
-  els.themeBtn.addEventListener('click', () => {
-    if (els.themeMenu.hidden || els.themeMenu.classList.contains('menu-closing')) {
-      reopenMenuEl(els.themeMenu);
-      const focusTarget = els.themeMenu.querySelector('[aria-selected="true"]') || els.themeMenu.querySelector('.theme-menu-item');
-      if (focusTarget) focusTarget.focus({ preventScroll: true });
-      els.themeBtn.setAttribute('aria-expanded', 'true');
-      els.themeDropdown.classList.add('open');
-    } else {
-      closeThemeMenu();
-    }
-  });
-  els.themeMenu.addEventListener('click', (e) => {
-    const item = e.target.closest('[data-theme-choice]');
-    if (!item) return;
-    state.theme = item.dataset.themeChoice;
-    save();
-    applyTheme();
-    closeThemeMenu();
-  });
-  document.addEventListener('click', (e) => {
-    if (!els.themeMenu.hidden && !els.themeDropdown.contains(e.target)) closeThemeMenu();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !els.themeMenu.hidden) {
-      const hadFocus = els.themeMenu.contains(document.activeElement);
-      closeThemeMenu();
-      if (hadFocus) els.themeBtn.focus({ preventScroll: true });
-    }
-  });
-}
-if (darkSchemeQuery) {
-  const onSchemeChange = () => { if (state.theme === 'system') applyTheme(); };
-  if (darkSchemeQuery.addEventListener) darkSchemeQuery.addEventListener('change', onSchemeChange);
-  else if (darkSchemeQuery.addListener) darkSchemeQuery.addListener(onSchemeChange);
+  document.documentElement.classList.remove('light');
 }
 applyTheme();
 /* Liquid Glass風ピルのオンオフ (タブ切り替えの演出。スマホ・iPad向け) */
@@ -8267,6 +8193,9 @@ const I18N_EN = {
   '雪原': 'Snowy plains',
   '桜': 'Cherry',
   'キノコ島': 'Mushroom fields',
+  '昼の平原': 'Daytime Plains',
+  '浜辺': 'Beach',
+  '雪の昼': 'Snowy Day',
   'カスタム': 'Custom',
   '統計': 'Stats',
   '対応状況の推移': 'Support status over time',
@@ -8292,7 +8221,7 @@ const I18N_EN = {
   '移行状況を確認': 'Check migration status',
   'プリセットの比較': 'Compare presets',
   '軽量モード': 'Lightweight mode',
-  'テーマは色の雰囲気を変えます。バイオーム風テーマはダーク基調です。「デフォルト」に戻すと、ライト／ダーク設定が効きます。「カスタム」を選ぶと、下の色で自分好みにできます。': 'Themes change the color mood. Biome-style themes are dark-based. Returning to “Default” re-enables the light/dark setting. Choose “Custom” to use your own colors below.',
+  'テーマは色の雰囲気を変えます。明るい色合いがいいときは「昼の平原」「浜辺」「雪の昼」がおすすめです。「カスタム」を選ぶと、下の色で自分好みにできます。': 'Themes change the color mood. For a brighter look, try “Daytime Plains”, “Beach”, or “Snowy Day”. Choose “Custom” to use your own colors below.',
   '自動では、端末の性能や通信状況を見て軽量表示にするかどうかを決めます。軽量表示ではぼかしやアニメーションを抑え、通信の同時実行数も減らします。': 'In Auto, lightweight display is decided from device performance and connection. Lightweight display reduces blur and animation, and limits simultaneous requests.',
   '自動では、端末の性能や通信状況を見て軽量表示にするかどうかを決めます。今は軽量表示になっています。': 'In Auto, lightweight display is decided from device performance and connection. Lightweight display is currently on.',
   '自動では、端末の性能や通信状況を見て軽量表示にするかどうかを決めます。今は通常表示になっています。': 'In Auto, lightweight display is decided from device performance and connection. Normal display is currently on.',
@@ -8536,8 +8465,6 @@ const I18N_EN = {
   'テーマ': 'Theme',
   'デフォルト': 'Default',
   'デバイスに合わせる': 'Match device',
-  'ライト': 'Light',
-  'ダーク': 'Dark',
   'タブまわり': 'Tabs',
   'タブ切り替えのガラス風エフェクト': 'Glass effect when switching tabs',
   'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。': 'When on, a Minecraft glass-pane-style pill floats up when you switch tabs, and you can also slide across the tab bar to switch. When off, switching is by tap only.',
@@ -9248,15 +9175,15 @@ const BIOME_THEMES = [
   ['snow', '雪原', ['#1b2733', '#28394a', '#82b6c9']],
   ['cherry', '桜', ['#2c1e28', '#3f2a38', '#e08cae']],
   ['mushroom', 'キノコ島', ['#2b2229', '#3e313a', '#dd8577']],
+  ['dayplains', '昼の平原', ['#bfe3f2', '#f4f1dc', '#3f7d28']],
+  ['beach', '浜辺', ['#cdeef2', '#fdf3d8', '#17707f']],
+  ['snowday', '雪の昼', ['#dbe9f5', '#ffffff', '#5b8fc9']],
   ['custom', 'カスタム', null], /* 現在のカスタム色を表示 */
 ];
 function applyBiomeTheme() {
   const root = document.documentElement;
-  if (!state.biomeTheme || state.biomeTheme === 'default') {
-    root.removeAttribute('data-biome');
-    if (typeof applyTheme === 'function') applyTheme();
-  }
-  else { root.setAttribute('data-biome', state.biomeTheme); root.classList.remove('light'); }
+  if (!state.biomeTheme || state.biomeTheme === 'default') root.removeAttribute('data-biome');
+  else root.setAttribute('data-biome', state.biomeTheme);
   const cc = state.customColors || {};
   // 明るいパネル色でも文字が読めるよう、文字色を明度で自動で切り替える
   const lum = (hex) => {
@@ -9399,7 +9326,7 @@ function setupDisplayExtras() {
         return `<button type="button" class="theme-swatch" data-biome-choice="${id}" aria-pressed="false"><span class="theme-chips" aria-hidden="true">${chips}</span>${label}</button>`;
       }).join('')}
     </div>
-    <p class="note">テーマは色の雰囲気を変えます。バイオーム風テーマはダーク基調です。「デフォルト」に戻すと、ライト／ダーク設定が効きます。「カスタム」を選ぶと、下の色で自分好みにできます。</p>
+    <p class="note">テーマは色の雰囲気を変えます。明るい色合いがいいときは「昼の平原」「浜辺」「雪の昼」がおすすめです。「カスタム」を選ぶと、下の色で自分好みにできます。</p>
     <div class="color-pickers">
       <label>アクセント<input type="color" id="customAccent" value="${esc(state.customColors.accent)}"></label>
       <label>背景<input type="color" id="customBg" value="${esc(state.customColors.bg)}"></label>

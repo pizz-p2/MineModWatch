@@ -3216,3 +3216,336 @@ html.low-power .btn-green, html.low-power .main-action, html.low-power .float-ch
 /* サマリーは上辺のアクセント帯を残す */
 .summary-panel { box-shadow: inset 0 6px 0 var(--ore-green), var(--nb-shadow); }
 html.low-power .summary-panel { box-shadow: inset 0 6px 0 var(--ore-green); }
+
+/* ============================================================
+   役割の明確化 (build:2701026)
+   ------------------------------------------------------------
+   基準: 情報を囲むもの = ネオブルータリズム重視
+         操作するもの   = マイクラのOre UI感重視
+   - ネオブルータリズム: パネル・カード・見出し・ヘッダー・
+     メニュー・ダイアログ・バッジ・行もの等の外枠
+     (3px太枠＋ぼかしなし硬いオフセット影＋ベタ塗り)
+   - Ore UI: ボタン・スイッチ・入力欄・タブバー・セグメント・
+     選択ボタン等 (2px枠＋下辺の厚い影面、押すと真下に沈む。
+     外側のオフセット影は付けない)
+   XPバー・ガラスピル等のマイクラ要素は従来のまま。
+   色はテーマ変数から取るので、テーマは色だけ変わる。
+   ============================================================ */
+
+/* --- ネオブルータリズム重視: 構造・レイアウト面を強める --- */
+.panel, .card, .home-shortcut {
+  border: 3px solid var(--nb-ink);
+  box-shadow: 6px 6px 0 var(--nb-ink);
+}
+@media (hover: hover) {
+  .card:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--nb-ink); }
+}
+.summary-panel {
+  border: 3px solid var(--nb-ink);
+  box-shadow: inset 0 6px 0 var(--ore-green), 6px 6px 0 var(--nb-ink);
+}
+.overlay-panel, .intro-panel, .pop-menu, .preset-menu,
+.supported-toast, .update-banner, .offline-indicator {
+  border: 3px solid var(--nb-ink);
+  box-shadow: 8px 8px 0 var(--nb-ink);
+}
+.section-title {
+  border-left: 12px solid var(--ore-green);
+  border-bottom: 3px solid var(--nb-ink);
+}
+.topbar { border-bottom: 4px solid var(--nb-ink); box-shadow: 0 4px 0 var(--ore-green-edge); }
+.badge { border: 3px solid var(--nb-ink); box-shadow: 2px 2px 0 var(--nb-ink); }
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .settings-row, .settings-subgroup,
+.wizard-step, .wizard-pending, .dep-chip, .feedback-frame {
+  border: 3px solid var(--nb-ink);
+  box-shadow: var(--nb-shadow-sm);
+}
+@media (max-width: 640px) {
+  .panel, .card, .home-shortcut { box-shadow: 4px 4px 0 var(--nb-ink); }
+  .summary-panel { box-shadow: inset 0 6px 0 var(--ore-green), 4px 4px 0 var(--nb-ink); }
+  .overlay-panel, .intro-panel, .pop-menu, .preset-menu,
+  .supported-toast, .update-banner, .offline-indicator { box-shadow: 5px 5px 0 var(--nb-ink); }
+}
+
+/* --- Ore UI重視: 操作部品は外側の硬い影を外し、下辺の厚い影面に戻す --- */
+.btn, .icon-btn, .theme-btn, .manage-toggle, .preset-switch-btn,
+.seg-btn, .cal-day, .search-hit, .choice-item, .theme-swatch, .app-icon-choice {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset 2px 0 0 rgba(255,255,255,0.08),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -4px 0 var(--ore-btn-edge);
+}
+.btn:hover, .icon-btn:hover, .theme-btn:hover, .preset-switch-btn:hover,
+.search-hit:hover, .choice-item:hover { background: var(--ore-btn-hover); }
+.btn:active, .icon-btn:active, .theme-btn:active, .manage-toggle:active,
+.preset-switch-btn:active, .seg-btn:active,
+.cal-day:active:not(:disabled):not(.empty),
+.search-hit:active, .choice-item:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -1px 0 var(--ore-btn-edge);
+}
+.btn-green, .main-action, .float-check {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset 2px 0 0 rgba(255,255,255,0.12),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+}
+.btn-green:active, .main-action:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge);
+}
+.btn.float-check:active {
+  transform: translateX(-50%) translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.18),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -2px 0 var(--ore-green-edge);
+}
+.btn-danger {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.25),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 #6e170e;
+}
+.seg-btn.sel-supported { box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 var(--ore-green-edge); }
+.seg-btn.sel-beta { box-shadow: inset 0 2px 0 rgba(255,255,255,0.25), inset 0 -5px 0 #5c470f; }
+.seg-btn.sel-unsupported { box-shadow: inset 0 2px 0 rgba(255,255,255,0.20), inset 0 -5px 0 #471a14; }
+.btn[disabled], .seg-btn[disabled] {
+  box-shadow: inset 0 -3px 0 var(--ore-btn-edge);
+}
+.theme-swatch[aria-pressed="true"], .app-icon-choice[aria-pressed="true"] {
+  outline: 3px solid var(--ore-green);
+  outline-offset: 2px;
+}
+
+/* 入力欄: 暗いスロット＋緑フォーカス (Ore UI) */
+select, input[type="text"], input[type="search"], textarea {
+  border: 2px solid #5a5b5c;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+}
+select:focus, input[type="text"]:focus, input[type="search"]:focus, textarea:focus {
+  border-color: var(--ore-green);
+  outline: 2px solid var(--ore-green);
+  outline-offset: 0;
+}
+
+/* スイッチ・チェック: Ore UIの厚い下辺のまま明示 */
+.toggle-switch {
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 -4px 0 var(--ore-btn-edge);
+}
+.toggle-switch:checked { box-shadow: inset 0 -4px 0 var(--ore-green-edge); }
+.notify-toggle { border: 2px solid #5a5b5c; box-shadow: inset 0 2px 0 rgba(0,0,0,0.45); }
+.notify-toggle:checked { border-color: var(--ore-border); box-shadow: inset 0 -3px 0 var(--ore-green-edge); }
+
+/* タブバー: ダークバー＋Oreボタンのピル (外側の硬い影は付けない) */
+.tabs, .sub-panel {
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.07), 0 4px 0 rgba(0,0,0,0.40);
+}
+@media (max-width: 640px) {
+  .tabs, .sub-panel { box-shadow: inset 0 2px 0 rgba(255,255,255,0.07), 0 4px 0 rgba(0,0,0,0.40); }
+}
+.pill-stone, .tabs .tab-btn[data-tab="settings"]::before {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -5px 0 var(--ore-btn-edge);
+}
+html.green-line .pill-stone, html.green-line .tabs .tab-btn[data-tab="settings"]::before {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.20),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -3px 0 var(--ore-green);
+}
+@media (min-width: 820px) {
+  html:not(.is-ipad) .tabs {
+    border: none;
+    border-right: 3px solid var(--ore-border);
+    box-shadow: inset 2px 0 0 rgba(255,255,255,0.07);
+  }
+}
+
+/* 軽量モード: ネオブルータリズムの硬い影は外す (太枠は残す)。
+   Ore UIの下辺影面は操作感のため残す */
+html.low-power .panel, html.low-power .card, html.low-power .home-shortcut,
+html.low-power .overlay-panel, html.low-power .intro-panel, html.low-power .pop-menu,
+html.low-power .preset-menu, html.low-power .supported-toast, html.low-power .update-banner,
+html.low-power .offline-indicator, html.low-power .manage-row, html.low-power .preset-row,
+html.low-power .setting-row, html.low-power .dev-info-row, html.low-power .preset-import-row,
+html.low-power .home-rec-item, html.low-power .settings-row, html.low-power .settings-subgroup,
+html.low-power .wizard-step, html.low-power .wizard-pending, html.low-power .dep-chip,
+html.low-power .badge {
+  box-shadow: none;
+}
+html.low-power .summary-panel { box-shadow: inset 0 6px 0 var(--ore-green); }
+html.low-power .btn, html.low-power .icon-btn, html.low-power .theme-btn,
+html.low-power .manage-toggle, html.low-power .preset-switch-btn,
+html.low-power .seg-btn, html.low-power .cal-day,
+html.low-power .search-hit, html.low-power .choice-item,
+html.low-power .theme-swatch, html.low-power .app-icon-choice {
+  box-shadow: inset 0 -4px 0 var(--ore-btn-edge);
+}
+html.low-power .btn-green, html.low-power .main-action, html.low-power .float-check {
+  box-shadow: inset 0 -5px 0 var(--ore-green-edge);
+}
+html.low-power .tabs, html.low-power .sub-panel { box-shadow: none; }
+
+/* ============================================================
+   明るいテーマ (build:2701026)
+   ライトモード廃止の代わりに、テーマへ明るい色合いを追加。
+   昼の平原 / 浜辺 / 雪の昼。文字は濃色でコントラスト確保。
+   操作部品はOre UIの厚い下辺影面のまま、色だけ明るくする。
+   ============================================================ */
+html[data-biome="dayplains"] {
+  color-scheme: light;
+  --bg: #bfe3f2; --bg-deep: #9fd3e8; --panel: #f4f1dc; --panel-dark: #e7e2c4;
+  --slot: #d9e8c9; --border-light: #ffffff; --border-mid: #7a9a5e; --border-dark: #33502a;
+  --text: #1e3318; --muted: #3f5a34;
+  --green: #3f7d28; --green-hi: #6fbf4a; --green-dark: #2f641e;
+  --red: #b02a1e; --red-hi: #d84a3a; --amber: #8a5f00; --xp: #3f7d28;
+  --header-bg: #7ec8e8;
+  --ore-bg: #bfe3f2; --ore-panel: #f4f1dc; --ore-panel-2: #e9e4c6;
+  --ore-btn: #cfe3b8; --ore-btn-hover: #dcecc9; --ore-btn-edge: #7a9a5e;
+  --ore-border: #2c4a26; --ore-input: #ffffff;
+  --ore-green: #3f7d28; --ore-green-hover: #579e38; --ore-green-edge: #2f641e;
+  --float-bg: rgba(231, 226, 196, 0.92); --float-panel: rgba(244, 241, 220, 0.95);
+  --float-dialog: rgba(244, 241, 220, 0.97); --float-green: rgba(74, 143, 47, 0.98);
+  --float-green-hover: rgba(87, 158, 56, 0.98); --float-topbar: rgba(126, 200, 232, 0.94);
+  --nb-ink: #2c4a26;
+}
+html[data-biome="dayplains"] body {
+  background-color: #bfe3f2;
+  background-image: linear-gradient(180deg, #a8d8f0 0%, #cdeecf 55%, #a9d97e 100%);
+  background-attachment: fixed;
+}
+html[data-biome="beach"] {
+  color-scheme: light;
+  --bg: #cdeef2; --bg-deep: #a8dde6; --panel: #fdf3d8; --panel-dark: #f3e3b8;
+  --slot: #f7e8c3; --border-light: #ffffff; --border-mid: #8a7a4a; --border-dark: #4a3f22;
+  --text: #21383a; --muted: #3d5a5c;
+  --green: #17707f; --green-hi: #3fb3c4; --green-dark: #14616e;
+  --red: #b02a1e; --red-hi: #d84a3a; --amber: #8a5f00; --xp: #17707f;
+  --header-bg: #8fd8e2;
+  --ore-bg: #cdeef2; --ore-panel: #fdf3d8; --ore-panel-2: #f6e8c0;
+  --ore-btn: #bfe8ec; --ore-btn-hover: #d2f0f2; --ore-btn-edge: #6aa8b0;
+  --ore-border: #27494d; --ore-input: #ffffff;
+  --ore-green: #17707f; --ore-green-hover: #289aab; --ore-green-edge: #14616e;
+  --float-bg: rgba(243, 227, 184, 0.92); --float-panel: rgba(253, 243, 216, 0.95);
+  --float-dialog: rgba(253, 243, 216, 0.97); --float-green: rgba(31, 138, 156, 0.98);
+  --float-green-hover: rgba(40, 154, 171, 0.98); --float-topbar: rgba(143, 216, 226, 0.94);
+  --nb-ink: #27494d;
+}
+html[data-biome="beach"] body {
+  background-color: #cdeef2;
+  background-image: linear-gradient(180deg, #aee6ee 0%, #e8f6e0 55%, #f7e3ac 100%);
+  background-attachment: fixed;
+}
+html[data-biome="snowday"] {
+  color-scheme: light;
+  --bg: #dbe9f5; --bg-deep: #bcd4ea; --panel: #ffffff; --panel-dark: #e8f1f9;
+  --slot: #dbe9f5; --border-light: #ffffff; --border-mid: #7d9ab5; --border-dark: #33506e;
+  --text: #1c2f42; --muted: #3d5872;
+  --green: #3f7ab5; --green-hi: #5b8fc9; --green-dark: #2c5a8a;
+  --red: #b02a1e; --red-hi: #d84a3a; --amber: #8a5f00; --xp: #3f7ab5;
+  --header-bg: #b8d4ec;
+  --ore-bg: #dbe9f5; --ore-panel: #ffffff; --ore-panel-2: #e8f1f9;
+  --ore-btn: #d4e6f5; --ore-btn-hover: #e2eef9; --ore-btn-edge: #8aa8c4;
+  --ore-border: #2c4a66; --ore-input: #ffffff;
+  --ore-green: #3f7ab5; --ore-green-hover: #4c88c2; --ore-green-edge: #2c5a8a;
+  --float-bg: rgba(232, 241, 249, 0.92); --float-panel: rgba(255, 255, 255, 0.95);
+  --float-dialog: rgba(255, 255, 255, 0.97); --float-green: rgba(63, 122, 181, 0.98);
+  --float-green-hover: rgba(76, 136, 194, 0.98); --float-topbar: rgba(184, 212, 236, 0.94);
+  --nb-ink: #2c4a66;
+}
+html[data-biome="snowday"] body {
+  background-color: #dbe9f5;
+  background-image: linear-gradient(180deg, #c4dcf2 0%, #eaf3fb 55%, #ffffff 100%);
+  background-attachment: fixed;
+}
+/* 明るいテーマ共通: 濃色文字・Ore部品の文字色調整 */
+html[data-biome="dayplains"] body, html[data-biome="beach"] body, html[data-biome="snowday"] body { color: var(--text); }
+html[data-biome="dayplains"] .brand h1, html[data-biome="beach"] .brand h1, html[data-biome="snowday"] .brand h1 {
+  color: var(--text); text-shadow: 3px 3px 0 rgba(255,255,255,0.65);
+}
+html[data-biome="dayplains"] .summary-count, html[data-biome="beach"] .summary-count, html[data-biome="snowday"] .summary-count {
+  color: var(--text); text-shadow: 3px 3px 0 rgba(255,255,255,0.65);
+}
+html[data-biome="dayplains"] .preset-switch-name, html[data-biome="beach"] .preset-switch-name, html[data-biome="snowday"] .preset-switch-name { color: var(--text); }
+html[data-biome="dayplains"] .btn, html[data-biome="beach"] .btn, html[data-biome="snowday"] .btn,
+html[data-biome="dayplains"] .icon-btn, html[data-biome="beach"] .icon-btn, html[data-biome="snowday"] .icon-btn,
+html[data-biome="dayplains"] .theme-btn, html[data-biome="beach"] .theme-btn, html[data-biome="snowday"] .theme-btn,
+html[data-biome="dayplains"] .manage-toggle, html[data-biome="beach"] .manage-toggle, html[data-biome="snowday"] .manage-toggle,
+html[data-biome="dayplains"] .preset-switch-btn, html[data-biome="beach"] .preset-switch-btn, html[data-biome="snowday"] .preset-switch-btn,
+html[data-biome="dayplains"] .seg-btn, html[data-biome="beach"] .seg-btn, html[data-biome="snowday"] .seg-btn,
+html[data-biome="dayplains"] .cal-day, html[data-biome="beach"] .cal-day, html[data-biome="snowday"] .cal-day,
+html[data-biome="dayplains"] .search-hit, html[data-biome="beach"] .search-hit, html[data-biome="snowday"] .search-hit,
+html[data-biome="dayplains"] .choice-item, html[data-biome="beach"] .choice-item, html[data-biome="snowday"] .choice-item,
+html[data-biome="dayplains"] .theme-swatch, html[data-biome="beach"] .theme-swatch, html[data-biome="snowday"] .theme-swatch,
+html[data-biome="dayplains"] .app-icon-choice, html[data-biome="beach"] .app-icon-choice, html[data-biome="snowday"] .app-icon-choice {
+  color: var(--text); text-shadow: none;
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.85),
+    inset -2px 0 0 rgba(0,0,0,0.10),
+    inset 0 -4px 0 var(--ore-btn-edge);
+}
+html[data-biome="dayplains"] .btn-green, html[data-biome="beach"] .btn-green, html[data-biome="snowday"] .btn-green,
+html[data-biome="dayplains"] .main-action, html[data-biome="beach"] .main-action, html[data-biome="snowday"] .main-action,
+html[data-biome="dayplains"] .float-check, html[data-biome="beach"] .float-check, html[data-biome="snowday"] .float-check,
+html[data-biome="dayplains"] .btn-danger, html[data-biome="beach"] .btn-danger, html[data-biome="snowday"] .btn-danger {
+  color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+html[data-biome="dayplains"] .btn-green, html[data-biome="beach"] .btn-green, html[data-biome="snowday"] .btn-green,
+html[data-biome="dayplains"] .main-action, html[data-biome="beach"] .main-action, html[data-biome="snowday"] .main-action,
+html[data-biome="dayplains"] .float-check, html[data-biome="beach"] .float-check, html[data-biome="snowday"] .float-check {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.28),
+    inset -2px 0 0 rgba(0,0,0,0.20),
+    inset 0 -5px 0 var(--ore-green-edge);
+}
+html[data-biome="dayplains"] select, html[data-biome="beach"] select, html[data-biome="snowday"] select,
+html[data-biome="dayplains"] input[type="text"], html[data-biome="beach"] input[type="text"], html[data-biome="snowday"] input[type="text"],
+html[data-biome="dayplains"] input[type="search"], html[data-biome="beach"] input[type="search"], html[data-biome="snowday"] input[type="search"],
+html[data-biome="dayplains"] textarea, html[data-biome="beach"] textarea, html[data-biome="snowday"] textarea {
+  background: var(--ore-input); color: var(--text);
+  border-color: var(--border-mid);
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.15);
+}
+html[data-biome="dayplains"] .tabs, html[data-biome="beach"] .tabs, html[data-biome="snowday"] .tabs,
+html[data-biome="dayplains"] .sub-panel, html[data-biome="beach"] .sub-panel, html[data-biome="snowday"] .sub-panel {
+  background: var(--float-bg);
+}
+html[data-biome="dayplains"] .tab-btn, html[data-biome="beach"] .tab-btn, html[data-biome="snowday"] .tab-btn { color: var(--muted); }
+html[data-biome="dayplains"] .tab-btn.active, html[data-biome="beach"] .tab-btn.active, html[data-biome="snowday"] .tab-btn.active,
+html[data-biome="dayplains"] .sub-btn.sel, html[data-biome="beach"] .sub-btn.sel, html[data-biome="snowday"] .sub-btn.sel,
+html[data-biome="dayplains"] .sub-btn.hot, html[data-biome="beach"] .sub-btn.hot, html[data-biome="snowday"] .sub-btn.hot {
+  color: var(--text); text-shadow: none;
+}
+html[data-biome="dayplains"] .pill-stone, html[data-biome="beach"] .pill-stone, html[data-biome="snowday"] .pill-stone {
+  background: var(--ore-panel);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), inset -2px 0 0 rgba(0,0,0,0.10), inset 0 -5px 0 var(--ore-btn-edge);
+}
+html[data-biome="dayplains"] .seg-btn.sel-supported, html[data-biome="beach"] .seg-btn.sel-supported, html[data-biome="snowday"] .seg-btn.sel-supported,
+html[data-biome="dayplains"] .seg-btn.sel-beta, html[data-biome="beach"] .seg-btn.sel-beta, html[data-biome="snowday"] .seg-btn.sel-beta,
+html[data-biome="dayplains"] .seg-btn.sel-unsupported, html[data-biome="beach"] .seg-btn.sel-unsupported, html[data-biome="snowday"] .seg-btn.sel-unsupported {
+  color: #fff; text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+}
+html[data-biome="dayplains"] .tag.fresh, html[data-biome="beach"] .tag.fresh, html[data-biome="snowday"] .tag.fresh {
+  color: #5c470f; background: #f3e2ac;
+}
+html[data-biome="dayplains"] .section-title, html[data-biome="beach"] .section-title, html[data-biome="snowday"] .section-title {
+  text-shadow: 2px 2px 0 rgba(255,255,255,0.65);
+}
