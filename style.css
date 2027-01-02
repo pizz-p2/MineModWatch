@@ -3913,3 +3913,99 @@ html.is-ipad:not(.header-tabs) .tabbar-shell[data-tab] .tabs {
 }
 html.low-power .rec-switch-btn { box-shadow: inset 0 -4px 0 var(--ore-btn-edge, var(--border-dark)); }
 html.low-power .rec-switch-btn.sel { box-shadow: inset 0 -5px 0 var(--ore-green-edge, var(--green-dark)); }
+
+/* ============================================================
+   PC向け操作 + PC版の余白・情報密度 (build:2701035)
+   スマホ版を拡大した感じにならないよう、PC (ヘッダー配置・
+   iPad以外・幅820px以上) だけ余白・密度・ホバーを設計し直す。
+   スマホとタブレット (下配置・ヘッダー配置とも) は今のまま。
+   ============================================================ */
+/* ドラッグ＆ドロップの受け入れ表示 */
+.drop-overlay {
+  position: fixed; inset: 0; z-index: 90; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.drop-overlay-box {
+  text-align: center; padding: 36px 48px;
+  background: var(--panel); color: var(--text);
+  border: 3px dashed var(--ore-green, var(--green));
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 8px 0 rgba(0,0,0,0.40);
+}
+.drop-overlay-title { font-size: 20px; font-weight: bold; margin: 10px 0 6px; }
+.drop-overlay-note { font-size: 13px; color: var(--muted); }
+@media (min-width: 820px) {
+  html.header-tabs:not(.is-ipad) {
+    --pc-content-w: 1220px;
+  }
+  html.header-tabs:not(.is-ipad) main {
+    width: min(var(--pc-content-w), calc(100% - 64px));
+    padding: 36px 0 72px;
+  }
+  /* パネル・見出し・説明文の余白 */
+  html.header-tabs:not(.is-ipad) .panel { padding: 24px; margin-bottom: 22px; }
+  html.header-tabs:not(.is-ipad) .summary-panel { padding: 22px 24px; }
+  html.header-tabs:not(.is-ipad) .section-title {
+    font-size: 21px; margin: 0 0 16px; padding-bottom: 10px;
+  }
+  html.header-tabs:not(.is-ipad) .section-subtitle {
+    font-size: 16px; margin: 28px 0 10px; padding-bottom: 8px;
+  }
+  html.header-tabs:not(.is-ipad) .panel > .section-subtitle:first-of-type { margin-top: 18px; }
+  html.header-tabs:not(.is-ipad) .note { font-size: 13px; line-height: 1.75; }
+  html.header-tabs:not(.is-ipad) .settings-category { margin: 30px 0 12px; }
+  html.header-tabs:not(.is-ipad) .settings-category:first-of-type { margin-top: 6px; }
+  html.header-tabs:not(.is-ipad) .settings-back { margin-bottom: 16px; }
+  /* カード: 3列まで並ぶ密度にし、内側の余白で読みやすく */
+  html.header-tabs:not(.is-ipad) .grid {
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 18px;
+  }
+  html.header-tabs:not(.is-ipad) .card { padding: 16px; }
+  html.header-tabs:not(.is-ipad) .card-head { gap: 12px; }
+  html.header-tabs:not(.is-ipad) .card-btns { gap: 8px; margin-top: 12px; }
+  html.header-tabs:not(.is-ipad) .home-shortcuts { gap: 14px; margin-bottom: 22px; }
+  html.header-tabs:not(.is-ipad) .home-shortcut { padding: 18px 14px; }
+  /* 行もの・設定行 */
+  html.header-tabs:not(.is-ipad) .manage-list,
+  html.header-tabs:not(.is-ipad) .preset-list,
+  html.header-tabs:not(.is-ipad) .settings-list { gap: 8px; }
+  html.header-tabs:not(.is-ipad) .manage-row,
+  html.header-tabs:not(.is-ipad) .preset-row { padding: 10px 12px; }
+  html.header-tabs:not(.is-ipad) .settings-row { padding: 16px 18px; }
+  html.header-tabs:not(.is-ipad) .settings-add-mod-btn {
+    width: auto; min-width: 280px; margin-bottom: 6px;
+  }
+  /* 操作部品: クリック前提の大きさに。横いっぱいに間延びさせない */
+  html.header-tabs:not(.is-ipad) .btn { padding: 10px 16px; }
+  html.header-tabs:not(.is-ipad) .btn-small { padding: 6px 12px; }
+  html.header-tabs:not(.is-ipad) select,
+  html.header-tabs:not(.is-ipad) input[type="text"],
+  html.header-tabs:not(.is-ipad) input[type="search"] { padding: 10px 12px; }
+  html.header-tabs:not(.is-ipad) .segment { max-width: 760px; gap: 10px; margin: 10px 0 18px; }
+  html.header-tabs:not(.is-ipad) .rec-view-switch { max-width: 640px; gap: 8px; margin-bottom: 18px; }
+  html.header-tabs:not(.is-ipad) .list-tools { gap: 12px; margin-bottom: 12px; }
+  html.header-tabs:not(.is-ipad) .list-actions { gap: 8px; margin-bottom: 14px; }
+  html.header-tabs:not(.is-ipad) .overlay-panel { max-width: 680px; padding: 26px; }
+  html.header-tabs:not(.is-ipad) .shortcut-list {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: none;
+  }
+  html.header-tabs:not(.is-ipad) .app-footer { margin-top: 40px; }
+}
+@media (min-width: 1080px) {
+  html.header-tabs:not(.is-ipad) #homeContent,
+  html.header-tabs:not(.is-ipad) #view-list { gap: 22px; }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-list { gap: 12px; }
+}
+/* ホバー前提の見せ方 (マウスがある環境だけ) */
+@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
+  html.header-tabs:not(.is-ipad) .card { transition: transform 0.14s ease, box-shadow 0.14s ease; }
+  html.header-tabs:not(.is-ipad) .card:hover { transform: translateY(-2px); }
+  html.header-tabs:not(.is-ipad) .manage-row:hover,
+  html.header-tabs:not(.is-ipad) .preset-row:hover,
+  html.header-tabs:not(.is-ipad) .settings-row:hover { filter: brightness(1.10); }
+  /* カード右上の操作は普段控えめに、ホバー／キーボードフォーカスで出す */
+  html.header-tabs:not(.is-ipad) .card-actions { opacity: 0.45; transition: opacity 0.14s ease; }
+  html.header-tabs:not(.is-ipad) .card:hover .card-actions,
+  html.header-tabs:not(.is-ipad) .card:focus-within .card-actions { opacity: 1; }
+}

@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701034)';
+const VERSION_LABEL = 'v2.0 (build:2701035)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1595,6 +1595,16 @@ document.addEventListener('keydown', (e) => {
   const ov = els.overlayRoot.firstElementChild;
   if (!ov) return;
   if (e.key === 'Escape') { dismissOverlay(); return; }
+  if (e.key === 'Enter' && !e.isComposing) {
+    // 入力欄・ボタン等にフォーカスがあるときはその要素の既定動作に任せる。
+    // それ以外では緑の確定ボタンを押す (削除など危険な確定はEnterでは押さない)
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT'
+      || t.tagName === 'BUTTON' || t.tagName === 'A' || t.isContentEditable)) return;
+    const ok = ov.querySelector('#ovOk.btn-green');
+    if (ok && !ok.disabled) { e.preventDefault(); ok.click(); }
+    return;
+  }
   if (e.key !== 'Tab') return;
   // Tabでオーバーレイの外（後ろの画面）へフォーカスが移らないようにする
   const focusables = [...ov.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary')]
@@ -1650,8 +1660,10 @@ function confirmOverlay({ title, body, okLabel, cancelLabel, danger, hideCancel 
     if (cancelBtn) cancelBtn.addEventListener('click', () => { closeOverlay(); resolve(false); });
     ov.querySelector('#ovOk').addEventListener('click', () => { closeOverlay(); resolve(true); });
     // 後ろの画面のボタンにフォーカスが残ったままだと、Enterやスペースで
-    // そのボタンを誤って押してしまう。安全な側（やめる／閉じる）へ移す
-    (cancelBtn || ov.querySelector('#ovOk')).focus({ preventScroll: true });
+    // そのボタンを誤って押してしまうため、ダイアログ内へ移す。
+    // 通常の確認はEnterで確定できるよう確定ボタンへ、削除など危険な
+    // 確認は安全な側（やめる）へ移す
+    (danger && cancelBtn ? cancelBtn : ov.querySelector('#ovOk')).focus({ preventScroll: true });
   });
 }
 function choiceOverlay({ title, items, note }) {
@@ -1779,24 +1791,27 @@ document.addEventListener('scroll', (e) => {
 }, { capture: true, passive: true });
 window.addEventListener('resize', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
 window.addEventListener('orientationchange', () => { if (anyPopMenuOpen()) closeAllPopMenus(); });
-function openMenu(anchorEl, items) {
+function openMenu(anchorEl, items, point) {
   discardMenu();
   popMenuAnchor = anchorEl;
   const r = anchorEl.getBoundingClientRect();
   const menu = document.createElement('div');
   menu.className = 'pop-menu';
   menu.setAttribute('role', 'menu');
-  menu.setAttribute('aria-label', anchorEl.getAttribute('aria-label') || 'メニュー');
-  anchorEl.setAttribute('aria-expanded', 'true');
+  menu.setAttribute('aria-label', (point && point.label) || anchorEl.getAttribute('aria-label') || 'メニュー');
+  if (anchorEl.setAttribute) anchorEl.setAttribute('aria-expanded', 'true');
   menu.innerHTML = items.map((it, i) => `<button type="button" role="menuitem" data-i="${i}" class="${it.danger ? 'danger' : ''}">${icon(it.icon || 'dots')}${esc(it.label)}</button>`).join('');
   els.menuRoot.appendChild(menu);
   popMenuEl = menu;
   const mw = Math.max(200, menu.offsetWidth);
-  menu.style.left = Math.max(4, Math.min(r.right - mw, window.innerWidth - mw - 4)) + 'px';
+  // 右クリックメニューはカーソル位置に、それ以外はアンカーの右下に開く
+  menu.style.left = Math.max(4, Math.min(point ? point.x : r.right - mw, window.innerWidth - mw - 4)) + 'px';
   // 画面下端ではみ出す場合はアンカーの上に開く
   const mh = menu.offsetHeight;
-  const wantedTop = r.bottom + 4 + mh > window.innerHeight && r.top - mh - 4 >= 4
-    ? r.top - mh - 4 : r.bottom + 4;
+  const wantedTop = point
+    ? (point.y + mh > window.innerHeight && point.y - mh >= 4 ? point.y - mh : point.y)
+    : (r.bottom + 4 + mh > window.innerHeight && r.top - mh - 4 >= 4
+      ? r.top - mh - 4 : r.bottom + 4);
   menu.style.top = Math.max(4, Math.min(wantedTop, window.innerHeight - mh - 4)) + 'px';
   menu.querySelectorAll('button').forEach((b) => {
     b.addEventListener('click', () => { closeMenu(); items[Number(b.dataset.i)].onClick(); });
@@ -1822,6 +1837,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701035, text: 'PCでの操作を充実させました。キーボードショートカットが増え（表示設定や「?」キーで一覧が見られます）、MODカードやプリセットを右クリックするとメニューが出るようになり、jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込めるようになりました。PC版の余白やカードの並び、文字の大きさもPC向けに整え直しました' },
     { build: 2701034, text: '表示設定の「タブ切り替えのガラス風エフェクト」の名前を「タブ切り替えエフェクト」に変えました（オン・オフの設定はそのまま引き継がれます）' },
     { build: 2701033, text: 'タブ切り替えエフェクトが、PCやタブレットのヘッダー配置でも使えるようになりました。表示設定でオンにすると、ヘッダーのタブバーをドラッグして滑らせて切り替える操作もできます（最初の設定ではオフのままです）' },
     { build: 2701032, text: '右下のアクションボタンをなくしました。チェックはホームの「チェックする」とMOD一覧上部の「更新」、おすすめの切り替えは画面上部のボタン、MOD追加は設定トップのボタンからできます。タブレットの下配置ではタブバー単体で中央に表示されます' },
@@ -3212,7 +3228,7 @@ function modCard(e, eff, idx) {
     + (Number.isFinite(updatedTs)
       ? `<div class="detail">最終更新: ${esc(relativeTimeLabel(updatedTs))}（${esc(new Date(updatedTs).toLocaleDateString('ja-JP'))}）</div>` : '')
     + (r && r.stale ? '<div class="detail">今回のチェックでは取得エラーのため、前回チェックの結果を表示しています。</div>' : '');
-  return `<article class="card" style="animation-delay:${Math.min(idx * 30, 240)}ms">
+  return `<article class="card" data-mod-card="${esc(slug)}" style="animation-delay:${Math.min(idx * 30, 240)}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
       <div class="card-actions">
@@ -4689,7 +4705,7 @@ function recCard(cand, data, idx) {
   const notInterested = (state.notInterested || []).includes(cand.slug);
   const active = activePreset();
   const inActive = !!(active && effectiveMods(active).some((e) => e.slug === cand.slug));
-  return `<article class="card" style="animation-delay:${idx * 40}ms">
+  return `<article class="card" data-rec-card="${esc(cand.slug)}" style="animation-delay:${idx * 40}ms">
     <div class="card-head">${iconUrl}
       <div><div class="name">${esc(name)}</div><div class="slug">${esc(cand.slug)}</div></div>
     </div>
@@ -5284,7 +5300,7 @@ function presetRowHtml(p, idx, { showSelect = false } = {}) {
   const chain = presetChain(p);
   const meta = (chain.length > 1 ? `${chain[1].name} の派生 ・ ` : '')
     + `全 ${effP.length} MOD ・ ${presetSupportSummary(p)} ・ ${presetTargetLabel(p)}`;
-  return `<div class="preset-row">
+  return `<div class="preset-row" data-preset-row="${esc(p.id)}">
     ${icon(p.parentId ? 'derived' : 'chest', 'ic ic-row')}
     <div class="grow">
       <div class="rname"><span class="rname-text" title="${esc(p.name)}">${esc(p.name)}</span>${p.id === state.activeId ? '<span class="tag preset-active-tag">使用中</span>' : ''}</div>
@@ -5988,7 +6004,7 @@ function renderSettings() {
     const img = modIconHtml(p && p.icon_url, name, 'row-icon');
     const inherited = e.owner.id !== preset.id;
     const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[e.slug]);
-    return `<div class="manage-row">${img}
+    return `<div class="manage-row" data-manage-slug="${esc(e.slug)}">${img}
       <div class="grow"><div class="rname">${esc(name)}</div><div class="rmeta">${esc(e.slug)}</div></div>
       ${inherited ? `<span class="tag" title="派生元プリセット「${esc(e.owner.name)}」のMODです。削除は派生元プリセットで行ってください">${icon('branch','ic ic-sm')}${esc(e.owner.name)} から継承</span>` : ''}
       ${fresh ? '<span class="tag fresh">' + icon('tag','ic ic-sm') + '未導入</span>' : ''}
@@ -7831,45 +7847,345 @@ if (introBtn) introBtn.addEventListener('click', openIntro);
 try { maybeShowIntroOrUpdate(); } catch (err) { console.error(err); }
 
 
-/* ================= キーボードショートカット (PC向け) =================
-   1〜4: タブ切り替え / /: 検索にフォーカス / C: チェック / ?: 一覧表示。
-   入力欄にフォーカス中やオーバーレイ表示中、修飾キー併用時は無効。 */
+/* ================= PC向け操作: キーボードショートカット / 右クリック / ドラッグ＆ドロップ =================
+   1〜4: タブ / /・Ctrl+K: 検索 / c: チェック / Shift+C: 全プリセット / r: 更新 /
+   a: MOD追加 / n: プリセット追加 / p・[ ]: プリセット切り替え /
+   , .: おすすめ切り替え / f: MOD一覧の絞り込み / d: 一括ダウンロード / ?: 一覧。
+   入力欄にフォーカス中は単独キーを無効化し、オーバーレイ表示中も任せる。 */
+const SHORTCUT_ROWS = [
+  ['1 〜 4', 'タブ切り替え（ホーム／おすすめ／MOD一覧／設定）'],
+  ['/ または Ctrl+K', 'MOD検索にフォーカス'],
+  ['c', 'チェックを実行'],
+  ['Shift+C', '全プリセットをまとめてチェック'],
+  ['r', 'いまの画面を更新（ホーム・MOD一覧ではチェック）'],
+  ['a', 'MOD追加を開く'],
+  ['n', 'プリセットを追加'],
+  ['p / [ ]', 'プリセットを切り替え（[ で前、] で次）'],
+  [', .', 'おすすめの表示を切り替え（今日／あとで見る／過去）'],
+  ['f', 'MOD一覧の絞り込みにフォーカス'],
+  ['d', 'MOD一覧で一括ダウンロード'],
+  ['Esc', 'ダイアログ・メニューを閉じる／設定の詳細から戻る'],
+  ['Enter', 'ダイアログの確定ボタン（削除などの危険な確定は除く）'],
+  ['?', 'この一覧を表示'],
+];
 function openShortcutsOverlay() {
-  const rows = [
-    ['1', 'ホーム'], ['2', 'おすすめ'], ['3', 'MOD一覧'], ['4', '設定'],
-    ['/', 'MOD検索にフォーカス'], ['c', 'チェックを実行'], ['?', 'この一覧を表示'],
-  ];
   const ov = openOverlay(`
     <h3>${icon('search')}キーボードショートカット</h3>
-    <div class="shortcut-list">${rows.map(([key, label]) =>
+    <div class="shortcut-list">${SHORTCUT_ROWS.map(([key, label]) =>
       `<div class="shortcut-row"><kbd>${esc(key)}</kbd><span>${esc(label)}</span></div>`).join('')}
     </div>
-    <p class="note">入力欄に文字を打っている間は無効になります。「c」はどの画面でも使えます。</p>
+    <p class="note">入力欄に文字を打っている間は、単独キーのショートカットは無効になります（Ctrl+KとEscは使えます）。MODカードやプリセットを右クリックするとメニューが出ます。jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込むこともできます。</p>
     <div class="overlay-btns"><button type="button" class="btn btn-green" id="ovOk">${icon('check')}閉じる</button></div>`);
   ov.querySelector('#ovOk').addEventListener('click', closeOverlay);
   ov.querySelector('#ovOk').focus({ preventScroll: true });
 }
+const shortcutsBtn = $('shortcutsBtn');
+if (shortcutsBtn) shortcutsBtn.addEventListener('click', openShortcutsOverlay);
+function focusModSearch() {
+  setTab('home');
+  const input = $('modSearchInput');
+  if (input) { input.focus(); input.select(); }
+}
+function cyclePreset(dir) {
+  if (!state.presets.length) {
+    showModUpdateToast(['プリセットがまだありません。「n」キーや設定から追加できます']);
+    return;
+  }
+  const idx = state.presets.findIndex((p) => p.id === state.activeId);
+  const next = state.presets[(idx + dir + state.presets.length) % state.presets.length];
+  if (next.id === state.activeId) return;
+  setActivePreset(next.id);
+  save();
+  refreshPresetViews();
+  showModUpdateToast([`プリセット「${esc(next.name)}」に切り替えました`]);
+}
+function cycleRecView(dir) {
+  const idx = REC_VIEWS.indexOf(state.recView);
+  selectRecView(REC_VIEWS[(idx + dir + REC_VIEWS.length) % REC_VIEWS.length]);
+}
 document.addEventListener('keydown', (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  if (e.isComposing) return;
   const t = e.target;
-  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
-  if (els.overlayRoot.firstElementChild) return; // オーバーレイ中はEsc等の既存操作に任せる
-  if (!['1', '2', '3', '4', '/', 'c', 'C', '?'].includes(e.key)) return;
-  closeAllPopMenus();
-  if (e.key >= '1' && e.key <= '4') {
-    setTab(TABS[Number(e.key) - 1]);
-  } else if (e.key === '/') {
+  const typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+  // Ctrl+K / Cmd+K は入力中でも検索へ移れるようにする
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+    if (els.overlayRoot.firstElementChild) return;
     e.preventDefault();
-    setTab('home');
-    const input = $('modSearchInput');
-    if (input) { input.focus(); input.select(); }
-  } else if (e.key === 'c' || e.key === 'C') {
-    /* プリセット未選択などの理由表示はcheckAll側にあるので、ここで
-       止めずに任せる (止めるとキーを押しても無言で何も起きなかった) */
+    closeAllPopMenus();
+    focusModSearch();
+    return;
+  }
+  if (e.key === 'Escape') {
+    // オーバーレイ・メニューは既存ハンドラが閉じる。ここでは設定詳細の戻りと入力欄のフォーカス外しだけ
+    if (els.overlayRoot.firstElementChild || anyPopMenuOpen()) return;
+    if (state.tab === 'settings' && settingsPage) { closeSettingsPage(); return; }
+    if (typing && t.blur) t.blur();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (typing) return;
+  if (els.overlayRoot.firstElementChild) return;
+  const key = e.key;
+  const handled = ['1', '2', '3', '4', '/', 'c', 'C', 'r', 'R', 'a', 'A', 'n', 'N',
+    'p', 'P', '[', ']', ',', '.', 'f', 'F', 'd', 'D', '?'].includes(key);
+  if (!handled) return;
+  closeAllPopMenus();
+  if (key >= '1' && key <= '4') {
+    setTab(TABS[Number(key) - 1]);
+  } else if (key === '/') {
+    e.preventDefault();
+    focusModSearch();
+  } else if (key === 'c') {
     checkAll();
-  } else if (e.key === '?') {
+  } else if (key === 'C') {
+    checkAllPresets(false);
+  } else if (key === 'r' || key === 'R') {
+    if (state.tab === 'rec') renderRec();
+    else if (state.tab === 'settings') renderSettings();
+    else checkAll();
+  } else if (key === 'a' || key === 'A') {
+    setTab('settings');
+    if (els.settingsAddModBtn) els.settingsAddModBtn.click();
+  } else if (key === 'n' || key === 'N') {
+    setTab('settings');
+    openSettingsPage('settingsPreset', { noFocus: true, keepScroll: true });
+    createPresetFlow();
+  } else if (key === 'p' || key === ']') {
+    cyclePreset(1);
+  } else if (key === 'P' || key === '[') {
+    cyclePreset(-1);
+  } else if (key === ',') {
+    cycleRecView(-1);
+  } else if (key === '.') {
+    cycleRecView(1);
+  } else if (key === 'f' || key === 'F') {
+    e.preventDefault();
+    setTab('list');
+    if (els.listSearch) { els.listSearch.focus(); els.listSearch.select(); }
+  } else if (key === 'd' || key === 'D') {
+    if (state.tab !== 'list') { setTab('list'); return; }
+    if (els.bundleBtn && !els.bundleBtn.disabled && !els.bundleBtn.hidden) els.bundleBtn.click();
+    else showModUpdateToast(['一括ダウンロードできるMODがありません。先にチェックしてください']);
+  } else if (key === '?') {
     openShortcutsOverlay();
   }
+});
+
+/* --- 右クリックメニュー (PC) ---
+   MODカード・おすすめカード・管理行・プリセット行の上だけで出し、
+   それ以外 (リンク、入力欄、文字選択中など) はブラウザ標準メニューのままにする。 */
+function contextMenuItemsFor(target) {
+  const modCard = target.closest('[data-mod-card]');
+  if (modCard) {
+    const slug = modCard.dataset.modCard;
+    const name = projects[slug] ? projects[slug].title : slug;
+    const items = [
+      { label: 'Modrinthページを開く', icon: 'link', onClick: () => window.open(`https://modrinth.com/mod/${slug}`, '_blank', 'noopener') },
+      { label: 'スラッグをコピー', icon: 'copy', onClick: async () => {
+        if (await copyTextToClipboard(slug)) showModUpdateToast([`スラッグ「${esc(slug)}」をコピーしました`]);
+      } },
+      { label: 'チェックを実行', icon: 'refresh', onClick: () => checkAll() },
+    ];
+    const toggle = modCard.querySelector('[data-install], [data-not-install]');
+    if (toggle) items.push({ label: toggle.hasAttribute('data-install') ? '導入した' : '未導入にする', icon: 'tag', onClick: () => toggle.click() });
+    const remove = modCard.querySelector('[data-remove]');
+    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: () => remove.click() });
+    return { anchor: modCard, label: `「${name}」のメニュー`, items };
+  }
+  const recCard = target.closest('[data-rec-card]');
+  if (recCard) {
+    const slug = recCard.dataset.recCard;
+    const name = projects[slug] ? projects[slug].title : slug;
+    const items = [
+      { label: 'Modrinthページを開く', icon: 'link', onClick: () => window.open(`https://modrinth.com/mod/${slug}`, '_blank', 'noopener') },
+      { label: 'スラッグをコピー', icon: 'copy', onClick: async () => {
+        if (await copyTextToClipboard(slug)) showModUpdateToast([`スラッグ「${esc(slug)}」をコピーしました`]);
+      } },
+    ];
+    const add = recCard.querySelector('[data-addrec]');
+    if (add) items.push({ label: 'プリセットに追加', icon: 'chest', onClick: () => add.click() });
+    const later = recCard.querySelector('[data-later]');
+    if (later) items.push({ label: state.later.includes(slug) ? 'あとで見るを外す' : 'あとで見る', icon: 'eye', onClick: () => later.click() });
+    const ni = recCard.querySelector('[data-not-interested]');
+    if (ni) items.push({ label: (state.notInterested || []).includes(slug) ? '興味なしを戻す' : '興味なし', icon: 'cross', onClick: () => ni.click() });
+    return { anchor: recCard, label: `「${name}」のメニュー`, items };
+  }
+  const manageRow = target.closest('[data-manage-slug]');
+  if (manageRow) {
+    const slug = manageRow.dataset.manageSlug;
+    const name = projects[slug] ? projects[slug].title : slug;
+    const items = [
+      { label: 'Modrinthページを開く', icon: 'link', onClick: () => window.open(`https://modrinth.com/mod/${slug}`, '_blank', 'noopener') },
+      { label: 'スラッグをコピー', icon: 'copy', onClick: async () => {
+        if (await copyTextToClipboard(slug)) showModUpdateToast([`スラッグ「${esc(slug)}」をコピーしました`]);
+      } },
+    ];
+    const toggle = manageRow.querySelector('[data-minstall], [data-mnotinstall]');
+    if (toggle) items.push({ label: toggle.hasAttribute('data-minstall') ? '導入した' : '未導入にする', icon: 'tag', onClick: () => toggle.click() });
+    const remove = manageRow.querySelector('[data-mremove]');
+    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: () => remove.click() });
+    return { anchor: manageRow, label: `「${name}」のメニュー`, items };
+  }
+  const presetRow = target.closest('[data-preset-row]');
+  if (presetRow) {
+    const p = presetById(presetRow.dataset.presetRow);
+    if (!p) return null;
+    const items = [];
+    if (p.id !== state.activeId) {
+      items.push({ label: 'このプリセットに切り替え', icon: 'refresh', onClick: () => { setActivePreset(p.id); save(); refreshPresetViews(); } });
+    }
+    items.push(
+      { label: '名前を変更', icon: 'edit', onClick: () => renamePresetFlow(p) },
+      { label: 'メモを編集', icon: 'book', onClick: () => editPresetMemoFlow(p) },
+      { label: '複製', icon: 'copy', onClick: () => duplicatePresetFlow(p) },
+      { label: 'エクスポート', icon: 'download', onClick: () => exportPresetFlow(p) },
+      { label: 'プリセットを共有', icon: 'link', onClick: () => sharePresetFlow(p) },
+      { label: '削除', icon: 'trash', danger: true, onClick: () => deletePresetFlow(p) },
+    );
+    return { anchor: presetRow, label: `プリセット「${p.name}」のメニュー`, items };
+  }
+  return null;
+}
+document.addEventListener('contextmenu', (e) => {
+  // マウス等の細かいポインタがある環境だけ (スマホの長押しは今まで通り)
+  if (!window.matchMedia || !window.matchMedia('(pointer: fine)').matches) return;
+  if (els.overlayRoot.firstElementChild) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  // リンク・入力欄・文字選択中はブラウザ標準メニュー (新しいタブで開く・コピー等) を優先
+  if (t.closest('a[href], input, textarea, select, [contenteditable]')) return;
+  const sel = window.getSelection && window.getSelection();
+  if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+  const found = contextMenuItemsFor(t);
+  if (!found) { closeMenu(); return; }
+  e.preventDefault();
+  closePresetMenu();
+  if (!found.anchor.hasAttribute('tabindex')) found.anchor.setAttribute('tabindex', '-1');
+  openMenu(found.anchor, found.items, { x: e.clientX, y: e.clientY, label: found.label });
+});
+
+/* --- ドラッグ＆ドロップ取り込み (PC) ---
+   jar / modsフォルダ / .mrpack / プリセットJSON / ランチャーのインスタンスフォルダを
+   画面のどこに落としても取り込める。ファイル以外 (文字・リンク) は今まで通り。 */
+let dropOverlayEl = null;
+let dropDragDepth = 0;
+function showDropOverlay() {
+  if (dropOverlayEl) return;
+  dropOverlayEl = document.createElement('div');
+  dropOverlayEl.className = 'drop-overlay';
+  dropOverlayEl.setAttribute('aria-hidden', 'true');
+  dropOverlayEl.innerHTML = `<div class="drop-overlay-box">${icon('upload', 'ic ic-title')}<div class="drop-overlay-title">ファイルをドロップして取り込む</div><div class="drop-overlay-note">jarファイル／modsフォルダ／.mrpack／プリセットJSON に対応しています</div></div>`;
+  document.body.appendChild(dropOverlayEl);
+}
+function hideDropOverlay() {
+  dropDragDepth = 0;
+  if (dropOverlayEl) { dropOverlayEl.remove(); dropOverlayEl = null; }
+}
+function dragHasFiles(e) {
+  const types = e.dataTransfer && e.dataTransfer.types;
+  return !!types && [...types].includes('Files');
+}
+/* フォルダごと落とされた場合は中身を辿って、相対パス付きのファイル一覧にする */
+async function filesFromDataTransfer(dt) {
+  const items = dt && dt.items ? [...dt.items].filter((i) => i.kind === 'file') : [];
+  const entries = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+  if (!entries.some((en) => en.isDirectory)) return dt && dt.files ? [...dt.files] : [];
+  const out = [];
+  const walk = (entry, prefix) => new Promise((resolve) => {
+    if (out.length >= 2000) { resolve(); return; }
+    if (entry.isFile) {
+      entry.file((f) => {
+        try { Object.defineProperty(f, 'webkitRelativePath', { value: prefix + entry.name }); } catch { /* 読めなくても名前で処理する */ }
+        out.push(f);
+        resolve();
+      }, () => resolve());
+      return;
+    }
+    if (!entry.isDirectory) { resolve(); return; }
+    const reader = entry.createReader();
+    const readBatch = () => {
+      reader.readEntries(async (batch) => {
+        if (!batch.length) { resolve(); return; }
+        for (const child of batch) await walk(child, `${prefix}${entry.name}/`);
+        readBatch();
+      }, () => resolve());
+    };
+    readBatch();
+  });
+  for (const en of entries) await walk(en, '');
+  return out;
+}
+async function handleDroppedFiles(files) {
+  if (!files.length) return;
+  if (els.overlayRoot.firstElementChild) {
+    showModUpdateToast(['ダイアログを閉じてから、もう一度ドロップしてください']);
+    return;
+  }
+  const pathOf = (f) => (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+  const lower = (f) => f.name.toLowerCase();
+  // ランチャーのインスタンスフォルダ (instance.cfg / mmc-pack.json 入り) は連携へ
+  const isLauncher = files.some((f) => /(^|\/)(instance\.cfg|mmc-pack\.json)$/i.test(pathOf(f)));
+  if (isLauncher) {
+    setTab('settings');
+    openSettingsPage('settingsMod', { noFocus: true, keepScroll: true });
+    handleLauncherFolder(files);
+    return;
+  }
+  const jars = files.filter((f) => lower(f).endsWith('.jar') || lower(f).endsWith('.jar.disabled'));
+  const mrpacks = files.filter((f) => lower(f).endsWith('.mrpack'));
+  const jsons = files.filter((f) => lower(f).endsWith('.json'));
+  const others = files.filter((f) => !jars.includes(f) && !mrpacks.includes(f) && !jsons.includes(f));
+  const ignoredNote = (list) => {
+    if (list.length) showModUpdateToast([`対応していないファイル ${list.length} 件は取り込みませんでした（${list.slice(0, 3).map((f) => esc(f.name)).join('、')}${list.length > 3 ? ' ほか' : ''}）`]);
+  };
+  if (jars.length) {
+    setTab('settings');
+    openSettingsPage('settingsMod', { noFocus: true, keepScroll: true });
+    const review = $('importReview');
+    if (review) review.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+    handleImportFiles(jars);
+    ignoredNote([...mrpacks, ...jsons, ...others]);
+    return;
+  }
+  if (mrpacks.length) {
+    setTab('settings');
+    openSettingsPage('settingsPreset', { noFocus: true, keepScroll: true });
+    importMrpackFile(mrpacks[0]);
+    ignoredNote([...mrpacks.slice(1), ...jsons, ...others]);
+    return;
+  }
+  if (jsons.length) {
+    setTab('settings');
+    openSettingsPage('settingsPreset', { noFocus: true, keepScroll: true });
+    handlePresetImportFile(jsons[0]);
+    ignoredNote([...jsons.slice(1), ...others]);
+    return;
+  }
+  showModUpdateToast(['このファイルは取り込めません。jarファイル、.mrpack、プリセットJSON、modsフォルダをドロップしてください']);
+}
+window.addEventListener('dragenter', (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  dropDragDepth++;
+  showDropOverlay();
+});
+window.addEventListener('dragover', (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  showDropOverlay();
+});
+window.addEventListener('dragleave', (e) => {
+  if (!dragHasFiles(e)) return;
+  dropDragDepth = Math.max(0, dropDragDepth - 1);
+  if (dropDragDepth === 0) hideDropOverlay();
+});
+window.addEventListener('drop', async (e) => {
+  if (!dragHasFiles(e)) return;
+  e.preventDefault();
+  hideDropOverlay();
+  const files = await filesFromDataTransfer(e.dataTransfer);
+  handleDroppedFiles(files);
 });
 
 /* ================= PWA更新 (ホーム画面に追加し直さなくても更新できるように) =================
@@ -9157,10 +9473,28 @@ const I18N_EN = {
   '透けていません': 'not translucent',
   '。連動をオフにすると、ここで透けるかどうかを選べます。': '. Turn linking off to choose translucency here.',
   'キーボードショートカット': 'Keyboard shortcuts',
-  '入力欄に文字を打っている間は無効になります。「c」はどの画面でも使えます。': 'Shortcuts are disabled while typing in a text field. “c” works on every screen.',
+  '入力欄に文字を打っている間は、単独キーのショートカットは無効になります（Ctrl+KとEscは使えます）。MODカードやプリセットを右クリックするとメニューが出ます。jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込むこともできます。': 'Single-key shortcuts are disabled while typing in a text field (Ctrl+K and Esc still work). Right-click a mod card or preset for a menu. You can also drag and drop jar files, .mrpack files, preset JSON, or a mods folder onto the screen to import them.',
   'MOD検索にフォーカス': 'Focus mod search',
   'チェックを実行': 'Run check',
   'この一覧を表示': 'Show this list',
+  'タブ切り替え（ホーム／おすすめ／MOD一覧／設定）': 'Switch tabs (Home / Recommendations / Mod list / Settings)',
+  '全プリセットをまとめてチェック': 'Check all presets',
+  'いまの画面を更新（ホーム・MOD一覧ではチェック）': 'Refresh the current screen (runs a check on Home / Mod list)',
+  'MOD追加を開く': 'Open Add mod',
+  'プリセットを追加': 'Add a preset',
+  'プリセットを切り替え（[ で前、] で次）': 'Switch preset ([ for previous, ] for next)',
+  'おすすめの表示を切り替え（今日／あとで見る／過去）': 'Switch recommendations view (Today / Later / Past)',
+  'MOD一覧の絞り込みにフォーカス': 'Focus the mod list filter',
+  'MOD一覧で一括ダウンロード': 'Bulk download on the mod list',
+  'ダイアログ・メニューを閉じる／設定の詳細から戻る': 'Close a dialog or menu / go back from a settings detail',
+  'ダイアログの確定ボタン（削除などの危険な確定は除く）': 'Confirm a dialog (except dangerous actions like delete)',
+  'Modrinthページを開く': 'Open Modrinth page',
+  'スラッグをコピー': 'Copy slug',
+  'ファイルをドロップして取り込む': 'Drop files to import',
+  'jarファイル／modsフォルダ／.mrpack／プリセットJSON に対応しています': 'Supports jar files, mods folders, .mrpack, and preset JSON',
+  'PC向け操作': 'PC controls',
+  'キーボードショートカットの一覧を見る': 'View keyboard shortcuts',
+  'PCでは、MODカードやプリセットの右クリックメニュー、jarファイルや.mrpack、プリセットJSON、modsフォルダのドラッグ＆ドロップ取り込みも使えます。': 'On PC, you can also right-click mod cards and presets for a menu, and drag and drop jar files, .mrpack files, preset JSON, or a mods folder to import them.',
   // ===== Stale-result notes / counters (fragments) =====
   'このプリセットではまだチェックしていません。表示している件数は、別のプリセットでチェックした同じMODの結果（': 'This preset has not been checked yet. The counts shown are results for the same mods checked in another preset (',
   '）です。「チェックする」でこのプリセットの結果に更新してください。': '). Tap “Run check” to update to this preset’s results.',
