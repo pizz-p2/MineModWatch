@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701031)';
+const VERSION_LABEL = 'v2.0 (build:2701032)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -159,7 +159,7 @@ const els = {
   subPanel: $('subPanel'), subColumn: $('subColumn'), subPill: $('subPill'),
   derivWarn: $('derivWarn'),
   version: $('gameVersion'), versionFilter: $('versionFilter'), loader: $('loader'), loaderLink: $('loaderLink'),
-  floatCheck: $('floatCheckBtn'), mainAction: $('mainActionBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
+  listCheckBtn: $('listCheckBtn'), settingsAddModBtn: $('settingsAddModBtn'), sumCount: $('sumCount'), sumTarget: $('sumTarget'),
   xpBar: $('xpBar'), xpFill: $('xpFill'), xpTicks: $('xpTicks'), sumPctOk: $('sumPctOk'), sumPctNg: $('sumPctNg'),
   checkNote: $('checkNote'), grid: $('modGrid'), listEmpty: $('listEmpty'),
   segOkCount: $('segOkCount'), segBetaCount: $('segBetaCount'), segNgCount: $('segNgCount'), segBetaLabel: $('segBetaLabel'),
@@ -1257,8 +1257,15 @@ async function runLimited(items, limit, fn) {
 }
 
 let checkingAll = false;
+function syncListCheckButton() {
+  if (!els.listCheckBtn) return;
+  els.listCheckBtn.disabled = checkingAll;
+  els.listCheckBtn.setAttribute('aria-busy', String(checkingAll));
+  const label = els.listCheckBtn.querySelector('.list-check-label');
+  if (label) label.textContent = checkingAll ? 'チェック中…' : '更新';
+}
 async function checkAll() {
-  // 右下ボタン等からの二重実行で結果が競合しないようにする。
+  // 各画面のボタン等からの二重実行で結果が競合しないようにする。
   // 別のプリセットに切り替えたあとに押した場合も、無言で終わったように
   // 見えないよう理由を表示する
   if (checkingAll || checkingAllPresets || recheckingErrors) { showModUpdateToast(['チェック中です。終わってからもう一度押してください']); return; }
@@ -1345,10 +1352,7 @@ async function checkAll() {
   // 設定・おすすめ画面ではチェック中表示が見えないため、開始をトーストで知らせる
   if (state.tab !== 'home' && state.tab !== 'list') showModUpdateToast(['チェック中です…終わったら結果をお知らせします']);
   try {
-  syncMainAction(state.tab);
-  els.floatCheck.disabled = true; els.floatCheck.setAttribute('aria-busy', 'true'); if (els.mainAction) els.mainAction.setAttribute('aria-busy', 'true');
-  els.floatCheck.classList.add('checking');
-  els.floatCheck.querySelector('.float-check-label').textContent = 'チェック中…';
+  syncListCheckButton();
   renderList();
   await runLimited([...slugSet], 6, checkInto);
   // 前提MOD (Fabric APIなど) も一緒にチェックして、更新・対応を通知できるようにする。
@@ -1367,10 +1371,7 @@ async function checkAll() {
     try { await fetchProject(slug); } catch { /* ignore */ }
   }));
   checkingAll = false;
-  syncMainAction(state.tab);
-  els.floatCheck.disabled = false; els.floatCheck.removeAttribute('aria-busy'); if (els.mainAction) els.mainAction.removeAttribute('aria-busy');
-  els.floatCheck.classList.remove('checking');
-  els.floatCheck.querySelector('.float-check-label').textContent = 'チェック';
+  syncListCheckButton();
   state.results = {
     presetId: startPresetId,
     target: target.version + '|' + target.loader,
@@ -1477,10 +1478,7 @@ async function checkAll() {
   } finally {
     // 描画などで失敗しても「チェック中…」のまま固まらないようにする
     checkingAll = false;
-    syncMainAction(state.tab);
-    els.floatCheck.disabled = false; els.floatCheck.removeAttribute('aria-busy'); if (els.mainAction) els.mainAction.removeAttribute('aria-busy');
-    els.floatCheck.classList.remove('checking');
-    els.floatCheck.querySelector('.float-check-label').textContent = 'チェック';
+    syncListCheckButton();
     if (typeof maybeRunPendingAutoRecheck === 'function') maybeRunPendingAutoRecheck();
   }
 }
@@ -1824,6 +1822,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701032, text: '右下のアクションボタンをなくしました。チェックはホームの「チェックする」とMOD一覧上部の「更新」、おすすめの切り替えは画面上部のボタン、MOD追加は設定トップのボタンからできます。タブレットの下配置ではタブバー単体で中央に表示されます' },
     { build: 2701031, text: 'PC版の画面を、ヘッダーにタブバーを置く形に変えました。コンテンツは中央寄せで、広い画面ではホームやMOD一覧が2カラムになります。タブレットでは表示設定で、ヘッダー配置と今までの下配置を選べます（スマホは下配置のままです）' },
     { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
     { build: 2701029, text: 'デザインを全要素マイクラのOre UI感に統一しました。パネルやカード、見出し、メニューなどの外枠も、ボタンやスイッチと同じOre UIの質感（面取りの明暗と下方向の影）にそろえています。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
@@ -2288,6 +2287,11 @@ function syncRecTabLabel() {
     b.classList.toggle('sel', on);
     b.setAttribute('aria-pressed', String(on));
   });
+  document.querySelectorAll('[data-rec-switch]').forEach((b) => {
+    const on = b.dataset.recSwitch === state.recView;
+    b.classList.toggle('sel', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
 }
 syncRecTabLabel();
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -2297,8 +2301,6 @@ function setTab(tab) {
   state.tab = tab;
   save();
   els.tabbarShell.dataset.tab = tab;
-  els.floatCheck.hidden = tab !== 'list'; // フローティングチェックはMOD一覧でのみ表示
-  syncMainAction(tab);
   tabBtns.forEach((b) => {
     const on = b.dataset.tab === tab;
     b.classList.toggle('active', on);
@@ -2423,16 +2425,13 @@ function selectRecView(view) {
 }
 
 /* おすすめ再タップ: 循環切り替えはせず、縦サブタブ列を開閉する (Space v4.7) */
-function toggleSubColumn(fromMainAction) {
+function toggleSubColumn() {
   if (subShown() && subMode === 'pinned') {
     hideSubColumn(true);
     if (isPcLayout()) subHoverSuppressed = true; // 閉じた直後にホバーで再表示しない
     return;
   }
   if (isPcLayout()) moveSubPill(Math.max(0, REC_VIEWS.indexOf(state.recView)));
-  // 右下の表示切替から開いたときは、横向きサブタブを右寄せにする
-  els.subPanel.classList.toggle('sub-right', !!fromMainAction);
-  els.subColumn.classList.toggle('sub-right', !!fromMainAction);
   showSubColumn('pinned');
 }
 
@@ -2539,11 +2538,10 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && subShown()) hideSubColumn(true);
 });
 /* 固定表示 (pinned) は外側タップ／クリックでも閉じられるようにする
-   (スマホ・iPadでも同様。タブバーと右下の表示切替ボタンは
-   開閉トグル側で処理するので除く) */
+   (スマホ・iPadでも同様。タブバーは開閉トグル側で処理するので除く) */
 document.addEventListener('pointerdown', (e) => {
   if (subMode !== 'pinned') return;
-  if (els.tabNav.contains(e.target) || els.mainAction.contains(e.target)) return;
+  if (els.tabNav.contains(e.target)) return;
   hideSubColumn(true);
 });
 syncSubUi();
@@ -2584,8 +2582,6 @@ function renderDrag() {
   const horizontal = state.subHorizontal === true;
   if (drag.mode === 'main' && nearRec && yFloat > 0.8) {
     drag.mode = 'sub';
-    els.subPanel.classList.remove('sub-right');
-    els.subColumn.classList.remove('sub-right');
     showSubColumn('drag');
   } else if (drag.mode === 'sub' && (yFloat < 0.35 || (!horizontal && Math.abs(xFloat - REC_IDX) > 0.55))) {
     // 横向きでは横移動がサブタブ選択そのものなので、下へ戻したときだけメインに戻る
@@ -3348,7 +3344,7 @@ function renderList() {
     els.listEmpty.innerHTML = presetPromptHtml({ includeSearch: true });
     els.bundleNote.textContent = '';
     if (els.bundlePanel) els.bundlePanel.hidden = true;
-    els.floatCheck.disabled = true;
+    syncListCheckButton();
     els.bundleBtn.disabled = true;
     if (els.xpBar) els.xpBar.hidden = true;
     els.checkNote.hidden = false;
@@ -3409,7 +3405,7 @@ function renderList() {
     b.disabled = false;
   });
   if (els.bundlePanel) els.bundlePanel.hidden = total === 0;
-  els.floatCheck.disabled = checkingAll;
+  syncListCheckButton();
   els.bundleBtn.hidden = false;
   els.bundleBtn.disabled = bundling || checkingAll || total === 0;
   if (els.copyResultsBtn) els.copyResultsBtn.disabled = total === 0;
@@ -3616,36 +3612,24 @@ els.grid.addEventListener('click', async (e) => {
     }
   }
 });
-els.floatCheck.addEventListener('click', checkAll);
-/* スマホ・iPad右下のメインアクション (MMCと同じ配置。ホームは残す) */
-const MAIN_ACTIONS = {
-  home: { icon: 'refresh', label: 'チェック' },
-  rec: { icon: 'eyes', label: '表示切替' },
-  list: { icon: 'refresh', label: '更新' },
-  settings: { icon: 'plus', label: 'MOD追加' },
-};
-function syncMainAction(tab) {
-  const a = MAIN_ACTIONS[tab] || MAIN_ACTIONS.home;
-  const isCheck = tab === 'home' || tab === 'list';
-  els.mainAction.innerHTML = icon(a.icon) + `<span class="main-action-label">${isCheck && checkingAll ? 'チェック中…' : a.label}</span>`;
-  els.mainAction.disabled = isCheck && checkingAll;
-  els.mainAction.classList.toggle('btn-green', isCheck);
-}
-els.mainAction.addEventListener('click', () => {
-  if (state.tab === 'rec') toggleSubColumn(true);
-  else if (state.tab === 'settings') {
-    if (!activePreset()) {
-      showModUpdateToast([hasPresets() ? '先にプリセットを選択してください' : '先にプリセットを追加してください']);
-      openSettingsPage('settingsPreset', { noFocus: true, keepScroll: true });
-      return;
-    }
-    openSettingsPage('settingsMod', { noFocus: true, keepScroll: true });
-    els.addInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
-    els.addInput.focus({ preventScroll: true });
-  }
-  else checkAll();
+/* 画面内の主な操作ボタン (右下アクションボタンの代替) */
+if (els.listCheckBtn) els.listCheckBtn.addEventListener('click', checkAll);
+document.querySelectorAll('[data-rec-switch]').forEach((b) => {
+  b.addEventListener('click', () => {
+    hideSubColumn(true);
+    selectRecView(b.dataset.recSwitch);
+  });
 });
-
+if (els.settingsAddModBtn) els.settingsAddModBtn.addEventListener('click', () => {
+  if (!activePreset()) {
+    showModUpdateToast([hasPresets() ? '先にプリセットを選択してください' : '先にプリセットを追加してください']);
+    openSettingsPage('settingsPreset', { noFocus: true, keepScroll: true });
+    return;
+  }
+  openSettingsPage('settingsMod', { noFocus: true, keepScroll: true });
+  els.addInput.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+  els.addInput.focus({ preventScroll: true });
+});
 /* ================= MOD一覧の補助機能 ================= */
 if (els.listSearch) els.listSearch.addEventListener('input', () => {
   listQuery = els.listSearch.value;
@@ -8295,11 +8279,12 @@ const I18N_EN = {
   'チェックする': 'Run check',
   'チェック中…': 'Checking…',
   '表示切替': 'Switch view',
+  'おすすめの表示切替': 'Switch recommendations view',
   '更新': 'Refresh',
   'MOD追加': 'Add mod',
 
   // ===== Recommendations (static) =====
-  'おすすめタブを上へスライド（または再タップ）すると、あとで見る／過去のおすすめに切り替わります。': 'Slide the Recommendations tab up (or tap it again) to switch to Watch later / Past recommendations.',
+  '上のボタン、またはおすすめタブを上へスライド（再タップ）すると、あとで見る／過去のおすすめに切り替わります。': 'Use the buttons above, or slide the Recommendations tab up (or tap it again), to switch to Watch later / Past recommendations.',
   '通常のマイクラ（バニラ）の遊び方を大きく変えないツール系MODから、どれかのプリセットに対応しているものを毎日最大3件紹介します（プリセットが無いときは今の対象で判定します）。気にならないMODはカードの「興味なし」で今後出さないようにできます。カードの対応表示は今選択中の対象基準なので、別のプリセットの対象で対応しているMODは「未対応」と表示されることがあります。': "Each day we introduce up to 3 utility mods that don't change vanilla Minecraft gameplay much and that support at least one of your presets (if you have no presets, your current target is used). Use “Not interested” on a card to stop a mod from appearing again. Support shown on cards is based on the currently selected target, so a mod that supports another preset's target may still show as “Unsupported”.",
   '「あとで見る」に入っているMODはありません。おすすめのカードから追加できます。': 'There are no mods in Watch later. You can add them from recommendation cards.',
   '興味なしにしたMOD': 'Mods marked not interested',
