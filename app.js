@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701029)';
+const VERSION_LABEL = 'v2.0 (build:2701030)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1822,6 +1822,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
     { build: 2701029, text: 'デザインを全要素マイクラのOre UI感に統一しました。パネルやカード、見出し、メニューなどの外枠も、ボタンやスイッチと同じOre UIの質感（面取りの明暗と下方向の影）にそろえています。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701028, text: '設定画面だけ色の差が弱くて行の境目が見えにくかったのを直しました。設定の一覧や要約の文字が、他の画面と同じくらいはっきり見えるようになりました' },
     { build: 2701027, text: '起動直後にホーム画面が空っぽになったり、表示設定からテーマ選択が消えてしまったりする不具合を直しました。テーマは表示設定の「言語・テーマ・音」から選べます' },
@@ -2848,13 +2849,14 @@ function modSearchBadge(item, stale) {
 }
 let gameVersions = []; // Modrinthのリリース一覧 (個別検索のセレクタ用)
 let gameVersionsLoadedAt = 0; // 一覧を最後に取得できた時刻 (古くなったら取り直す判定用)
-/* バージョン選択肢を年代 (1.21系・1.20系など) でグループ分けする */
+/* バージョン選択肢を大バージョン (26系・27系など) でグループ分けする。
+   旧表記 (1.21など) は 1.21 自体が大バージョンなので、そのまま分ける */
 function versionOptionsHtml(versions, selected) {
   if (!versions.length) return '<option value="" disabled selected>読み込み中…</option>';
   const groups = new Map();
   for (const v of versions) {
     const parts = String(v).split('.');
-    const key = parts.length >= 2 ? parts.slice(0, 2).join('.') : String(v);
+    const key = parts[0] === '1' && parts.length >= 2 ? parts.slice(0, 2).join('.') : parts[0];
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(v);
   }
