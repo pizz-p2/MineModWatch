@@ -3549,3 +3549,37 @@ html[data-biome="dayplains"] .tag.fresh, html[data-biome="beach"] .tag.fresh, ht
 html[data-biome="dayplains"] .section-title, html[data-biome="beach"] .section-title, html[data-biome="snowday"] .section-title {
   text-shadow: 2px 2px 0 rgba(255,255,255,0.65);
 }
+
+/* ============================================================
+   設定画面のコントラスト修正 (build:2701028)
+   設定一覧の行 (.settings-row) だけ、他画面の行もの
+   (.manage-row 等 = --ore-panel-2) と違って基本系の --panel を
+   使っていたため、背景 (--ore-bg) との差がほぼ無く、太枠・影
+   (--nb-ink = --ore-border) も背景に沈んで見えなかった。
+   設定画面の中だけ、行の面を他画面と同じ --ore-panel-2 にし、
+   枠・影は文字色を少し混ぜて背景から浮く色にする
+   (明るいテーマでは文字色が濃いので、混ぜても濃いまま)。
+   補助文字 (要約・説明) も文字色寄りにして読みやすくする。
+   他の画面の色は変えない。
+   ============================================================ */
+#view-settings {
+  --settings-ink: color-mix(in srgb, var(--text) 28%, var(--ore-border));
+}
+#view-settings .settings-list { gap: 10px; }
+#view-settings .settings-row {
+  background: var(--ore-panel-2);
+  border: 3px solid var(--settings-ink);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 3px 3px 0 var(--settings-ink);
+}
+#view-settings .settings-row:active {
+  transform: translate(2px, 2px);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 1px 1px 0 var(--settings-ink);
+}
+#view-settings .settings-subgroup { border-color: var(--settings-ink); }
+#view-settings .settings-category { border-bottom-color: var(--settings-ink); }
+#view-settings .settings-row-summary,
+#view-settings .settings-row-chevron,
+#view-settings .settings-category-desc {
+  color: color-mix(in srgb, var(--muted) 55%, var(--text));
+}
+html.low-power #view-settings .settings-row { box-shadow: none; }
