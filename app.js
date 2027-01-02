@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701035)';
+const VERSION_LABEL = 'v2.0 (build:2701036)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1837,6 +1837,7 @@ function openMenu(anchorEl, items, point) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701036, text: 'ヘッダー配置のタブバーのスライドを滑らかにしました。ドラッグ中もタブの幅に合わせてピルが連続して伸び縮みし、離したときも勢いを受け継いで自然に収まります' },
     { build: 2701035, text: 'PCでの操作を充実させました。キーボードショートカットが増え（表示設定や「?」キーで一覧が見られます）、MODカードやプリセットを右クリックするとメニューが出るようになり、jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込めるようになりました。PC版の余白やカードの並び、文字の大きさもPC向けに整え直しました' },
     { build: 2701034, text: '表示設定の「タブ切り替えのガラス風エフェクト」の名前を「タブ切り替えエフェクト」に変えました（オン・オフの設定はそのまま引き継がれます）' },
     { build: 2701033, text: 'タブ切り替えエフェクトが、PCやタブレットのヘッダー配置でも使えるようになりました。表示設定でオンにすると、ヘッダーのタブバーをドラッグして滑らせて切り替える操作もできます（最初の設定ではオフのままです）' },
@@ -2343,27 +2344,146 @@ function setTab(tab) {
   if (tab === 'settings') { if (prevTab !== tab) resetSettingsPage(); else if (settingsPage) closeSettingsPage(); renderSettings(); }
 }
 /* PCはヘッダー内の横並びタブバー。ピルは各タブの実位置 (offsetLeft) へ
-   横に滑り、幅もタブごとに合わせる (設定も同じ列に並ぶ) */
-function pcPillPositions() {
+   横に滑り、幅もタブごとに合わせる (設定も同じ列に並ぶ)。
+   位置と幅はどちらも小数タブ位置で連続補間し、JSのバネで追従させる。
+   以前はドラッグ中に幅だけ最寄りタブの実幅へ段々に切り替わっていたため、
+   幅の違うタブ (おすすめ等) をまたぐと伸び縮みがぎこちなかった */
+function pcGeometry() {
   /* ピル自体の left (ヘッダー配置では3〜4px) の分を引いて、
-     transformで各タブの左端ぴったりに重なるようにする */
+     transformで各タブの左端ぴったりに重なるようにする。
+     offsetLeft/offsetWidth の読み取りはレイアウトを確定させるので、
+     ドラッグ中は開始時に取ったものを再利用する */
   const base = els.tabPill.offsetLeft || 0;
-  return tabBtns.map((b) => (b.offsetLeft || 0) - base);
+  return {
+    pos: tabBtns.map((b) => (b.offsetLeft || 0) - base),
+    widths: tabBtns.map((b) => b.offsetWidth || 80),
+  };
 }
-function pcPillX(idxFloat) {
-  const pos = pcPillPositions();
-  const f = clamp(idxFloat, 0, pos.length - 1);
+function pcPillGeometryAt(idxFloat, geom) {
+  const g = geom || pcGeometry();
+  const f = clamp(idxFloat, 0, g.pos.length - 1);
   const lo = Math.floor(f);
-  const hi = Math.min(lo + 1, pos.length - 1);
-  return pos[lo] + (pos[hi] - pos[lo]) * (f - lo);
+  const hi = Math.min(lo + 1, g.pos.length - 1);
+  const t = f - lo;
+  return {
+    x: g.pos[lo] + (g.pos[hi] - g.pos[lo]) * t,
+    w: g.widths[lo] + (g.widths[hi] - g.widths[lo]) * t,
+  };
 }
-function pcIdxFromX(x) {
-  const pos = pcPillPositions();
+function pcPillX(idxFloat, geom) {
+  return pcPillGeometryAt(idxFloat, geom).x;
+}
+function pcIdxFromX(x, geom) {
+  const pos = (geom || pcGeometry()).pos;
   if (x <= pos[0]) return 0;
   for (let i = 1; i < pos.length; i++) {
     if (x <= pos[i]) return (i - 1) + (x - pos[i - 1]) / Math.max(1, pos[i] - pos[i - 1]);
   }
   return pos.length - 1;
+}
+/* ヘッダーピルのバネ。ドラッグ中は臨界減衰に近い硬いバネで指・マウスへ
+   遅れず付いていき、離したあとは少しだけ行き過ぎて収まる柔らかいバネに
+   切り替える。速度を引き継ぐので、ドラッグ→確定の境目で止まって見えない。
+   CSS transition と二重に掛けると追従が鈍るため、ヘッダー配置では
+   CSS側の transform/width 遷移を切ってある (style.css) */
+const headerReducedMotionQuery = window.matchMedia
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null;
+const headerPill = {
+  x: null, w: null, vx: 0, vw: 0, tx: 0, tw: 0,
+  tvx: 0, tvw: 0, lastTarget: 0, raf: 0, last: 0, mode: 'settle',
+};
+let headerPillReleaseVelocity = null; // ドラッグを離した瞬間の勢い (movePillが消費する)
+function headerPillMotionOff() {
+  return document.documentElement.classList.contains('low-power')
+    || !!(headerReducedMotionQuery && headerReducedMotionQuery.matches);
+}
+function applyHeaderPill() {
+  els.tabPill.style.width = `${headerPill.w.toFixed(2)}px`;
+  els.tabPill.style.transform = `translate3d(${headerPill.x.toFixed(2)}px, 0, 0)`;
+}
+function snapHeaderPill(x, w) {
+  if (headerPill.raf) cancelAnimationFrame(headerPill.raf);
+  headerPill.raf = 0;
+  headerPill.x = headerPill.tx = x;
+  headerPill.w = headerPill.tw = w;
+  headerPill.vx = 0;
+  headerPill.vw = 0;
+  headerPill.tvx = 0;
+  headerPill.tvw = 0;
+  applyHeaderPill();
+}
+function headerPillFrame(now) {
+  headerPill.raf = 0;
+  if (headerPill.x === null || !isPcLayout()) return;
+  if (headerPillMotionOff()) { snapHeaderPill(headerPill.tx, headerPill.tw); return; }
+  const dt = clamp((now - headerPill.last) / 1000, 0.001, 0.05);
+  headerPill.last = now;
+  /* ドラッグ中: 硬く臨界減衰。ただし目標自体が動いている分は
+     目標速度を先読みして減衰項から差し引く (でないと一定速度で
+     滑らせたときに数十px遅れて付いてくるゴムっぽさが出る)。
+     確定後: 少し柔らかく減衰比0.8で、わずかに行き過ぎて収まる */
+  const dragging = headerPill.mode === 'drag';
+  const stiffness = dragging ? 1800 : 280;
+  const damping = dragging ? 85 : 27;
+  if (dragging && now - headerPill.lastTarget > 40) {
+    const decay = Math.exp(-dt / 0.03); // 指が止まったら先読みも止める
+    headerPill.tvx *= decay;
+    headerPill.tvw *= decay;
+  }
+  const tvx = dragging ? headerPill.tvx : 0;
+  const tvw = dragging ? headerPill.tvw : 0;
+  const steps = Math.max(1, Math.ceil(dt * 240));
+  const h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    headerPill.vx += (stiffness * (headerPill.tx - headerPill.x) - damping * (headerPill.vx - tvx)) * h;
+    headerPill.vw += (stiffness * (headerPill.tw - headerPill.w) - damping * (headerPill.vw - tvw)) * h;
+    headerPill.x += headerPill.vx * h;
+    headerPill.w += headerPill.vw * h;
+  }
+  const settled = Math.abs(headerPill.tx - headerPill.x) < 0.08
+    && Math.abs(headerPill.tw - headerPill.w) < 0.08
+    && Math.abs(headerPill.vx) < 8 && Math.abs(headerPill.vw) < 8;
+  if (settled) { snapHeaderPill(headerPill.tx, headerPill.tw); return; }
+  applyHeaderPill();
+  headerPill.raf = requestAnimationFrame(headerPillFrame);
+}
+function springHeaderPill(x, w, mode, velocityX) {
+  if (headerPill.x === null || headerPillMotionOff()) { snapHeaderPill(x, w); return; }
+  const now = performance.now();
+  if (mode === 'drag' && headerPill.mode === 'drag') {
+    /* 目標の移動速度をなめらかに推定して先読みに使う */
+    const dt = (now - headerPill.lastTarget) / 1000;
+    if (dt > 0.004) {
+      const blend = 1 - Math.exp(-dt / 0.025);
+      headerPill.tvx += (clamp((x - headerPill.tx) / dt, -3000, 3000) - headerPill.tvx) * blend;
+      headerPill.tvw += (clamp((w - headerPill.tw) / dt, -3000, 3000) - headerPill.tvw) * blend;
+    }
+  } else {
+    headerPill.tvx = 0;
+    headerPill.tvw = 0;
+  }
+  headerPill.lastTarget = now;
+  headerPill.tx = x;
+  headerPill.tw = w;
+  headerPill.mode = mode;
+  if (typeof velocityX === 'number' && Number.isFinite(velocityX)) {
+    headerPill.vx = clamp(velocityX, -2400, 2400);
+  }
+  if (!headerPill.raf) {
+    headerPill.last = performance.now();
+    headerPill.raf = requestAnimationFrame(headerPillFrame);
+  }
+}
+function stopHeaderPill() {
+  if (headerPill.raf) cancelAnimationFrame(headerPill.raf);
+  headerPill.raf = 0;
+  headerPill.x = null;
+  headerPill.w = null;
+  headerPill.vx = 0;
+  headerPill.vw = 0;
+  headerPill.tvx = 0;
+  headerPill.tvw = 0;
 }
 /* PCのサブタブ列は、おすすめタブの真下にドロップダウンとして出す */
 function positionSubColumnPc() {
@@ -2372,23 +2492,29 @@ function positionSubColumnPc() {
   els.subPanel.style.left = left;
   els.subColumn.style.left = left;
 }
-function movePill() {
+function movePill(opts) {
   const idx = TABS.indexOf(state.tab);
   if (isPcLayout()) {
     els.tabPill.classList.remove('pill-faded');
-    const btn = tabBtns[idx];
-    if (btn && btn.offsetWidth) els.tabPill.style.width = `${btn.offsetWidth}px`;
-    els.tabPill.style.transform = `translate3d(${pcPillX(idx)}px, 0, 0)`;
+    const target = pcPillGeometryAt(idx);
+    const velocity = opts && typeof opts.velocity === 'number'
+      ? opts.velocity
+      : headerPillReleaseVelocity;
+    headerPillReleaseVelocity = null;
+    if (opts && opts.snap) snapHeaderPill(target.x, target.w);
+    else springHeaderPill(target.x, target.w, 'settle', velocity);
     positionSubColumnPc();
   } else {
+    stopHeaderPill(); // 下配置へ戻ったらヘッダー用の位置・速度は捨てる
     els.tabPill.classList.remove('pill-faded');
     els.tabPill.style.width = ''; // ヘッダー配置で付けた実幅を下配置のCSS幅に戻す
     const w = tabBtns[0].offsetWidth || 80;
     els.tabPill.style.transform = `translate3d(${idx * w}px, 0, 0)`;
   }
 }
-window.addEventListener('resize', () => { updateHeaderTabs(); movePill(); });
-if (pcQuery.addEventListener) pcQuery.addEventListener('change', () => { updateHeaderTabs(); hideSubColumn(false); movePill(); });
+/* リサイズ・配置切り替えではタブの実位置自体が変わるので、滑らせず即合わせる */
+window.addEventListener('resize', () => { updateHeaderTabs(); movePill({ snap: true }); });
+if (pcQuery.addEventListener) pcQuery.addEventListener('change', () => { updateHeaderTabs(); hideSubColumn(false); movePill({ snap: true }); });
 
 /* --- サブタブカラムの表示 / 退出アニメーション --- */
 let subHideTimer = 0;
@@ -2581,18 +2707,22 @@ function renderDrag() {
   dragPending = null;
   if (drag.pc) {
     // PC: ヘッダーの横並びタブに沿ってピルがマウスに追従する。
-    // タブごとに幅が違うので、位置はボタンの実位置で補間する
-    const pos = pcPillPositions();
-    const x = clamp(pcPillX(drag.baseIdx) + dx, pos[0], pos[pos.length - 1]);
-    const mainX = pcIdxFromX(x);
+    // 位置も幅も小数タブ位置で連続補間し、硬いバネで目標へ付いていく
+    // (幅だけ最寄りタブへ段々に切り替えると伸び縮みがぎこちない)。
+    // ジオメトリはドラッグ開始時のものを使い、毎フレーム測り直さない
+    const geom = drag.geom || (drag.geom = pcGeometry());
+    const x = clamp(pcPillX(drag.baseIdx, geom) + dx, geom.pos[0], geom.pos[geom.pos.length - 1]);
+    const mainX = pcIdxFromX(x, geom);
     drag.mainX = mainX;
-    const key = 'pc,' + x.toFixed(1);
+    const key = 'pc,' + x.toFixed(2);
     if (key === lastDragKey) return;
     lastDragKey = key;
-    const nearBtn = tabBtns[clamp(Math.round(mainX), 0, tabBtns.length - 1)];
-    if (nearBtn && nearBtn.offsetWidth) els.tabPill.style.width = `${nearBtn.offsetWidth}px`;
-    els.tabPill.style.transform = `translate3d(${x}px, 0, 0)`;
-    tabBtns.forEach((b, i) => b.classList.toggle('active', i === Math.round(mainX)));
+    springHeaderPill(x, pcPillGeometryAt(mainX, geom).w, 'drag');
+    const hotIdx = clamp(Math.round(mainX), 0, tabBtns.length - 1);
+    if (drag.hotIdx !== hotIdx) {
+      drag.hotIdx = hotIdx;
+      tabBtns.forEach((b, i) => b.classList.toggle('active', i === hotIdx));
+    }
     return;
   }
   const xFloat = clamp(drag.baseIdx + dx / drag.itemW, 0, TABS.length - 1);
@@ -2644,24 +2774,40 @@ els.tabNav.addEventListener('pointerdown', (e) => {
     id: e.pointerId, startX: e.clientX, startY: e.clientY, btn,
     baseIdx, mode: 'main', active: false, pc: isPcLayout(),
     itemW: btn.offsetWidth || 80, // 計測はジェスチャー開始時の1回だけ
-    px: baseIdx, py: 0, mainX: baseIdx,
+    px: baseIdx, py: 0, mainX: baseIdx, hotIdx: baseIdx,
+    geom: null, samples: [{ t: e.timeStamp, x: e.clientX }],
   };
+  if (drag.pc) drag.geom = pcGeometry();
   lastDragKey = '';
   /* ここでは setPointerCapture しない。pointerdown 直後にキャプチャすると
      ブラウザが後続の click をキャプチャ先 (tabNav) へ付け替えてしまい、
      タブボタンの click が発火せず PC でタブ切り替えできなくなる。
      キャプチャはドラッグが確定した時点 (pointermove) で行う。 */
-  // 触れたタブへピルを寄せる (スクラブ開始)
-  if (drag.pc && btn.offsetWidth) els.tabPill.style.width = `${btn.offsetWidth}px`;
-  els.tabPill.style.transform = drag.pc
-    ? `translate3d(${pcPillX(baseIdx)}px, 0, 0)`
-    : `translate3d(${baseIdx * drag.itemW}px, 0, 0)`;
+  // 触れたタブへピルを寄せる (スクラブ開始)。ヘッダー配置ではバネで滑らせ、
+  // そのままドラッグに入っても速度を引き継いで途切れないようにする
+  if (drag.pc) {
+    const target = pcPillGeometryAt(baseIdx, drag.geom);
+    springHeaderPill(target.x, target.w, 'settle');
+  } else {
+    els.tabPill.style.transform = `translate3d(${baseIdx * drag.itemW}px, 0, 0)`;
+  }
   tabBtns.forEach((b, i) => b.classList.toggle('active', i === baseIdx));
 });
 els.tabNav.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
-  const dx = e.clientX - drag.startX;
-  const dy = e.clientY - drag.startY;
+  /* 高リフレッシュレート環境では1回のpointermoveに複数位置が束ねられる。
+     ヘッダー配置では最新の位置を拾って追従遅れを減らす */
+  let ev = e;
+  if (drag.pc && e.getCoalescedEvents) {
+    const coalesced = e.getCoalescedEvents();
+    if (coalesced.length) ev = coalesced[coalesced.length - 1];
+  }
+  const dx = ev.clientX - drag.startX;
+  const dy = ev.clientY - drag.startY;
+  if (drag.pc) {
+    drag.samples.push({ t: ev.timeStamp, x: ev.clientX });
+    while (drag.samples.length > 2 && ev.timeStamp - drag.samples[0].t > 120) drag.samples.shift();
+  }
   if (!drag.active) {
     if (state.glassPill === false) return; // ガラス風オフ時はスライド切り替えも無効 (タップのみ)
     if (Math.hypot(dx, dy) < 7) return;
@@ -2684,6 +2830,17 @@ function endDrag(e, cancelled) {
     renderDrag();
   }
   const { mode, px, py, pc, mainX, btn, startX: dragStartX, startY: dragStartY, hotSub: dragHotSub } = drag;
+  /* ヘッダー配置: 離す直前の勢いを確定後のバネへ渡す。止めてから離した
+     とき (最後の移動から時間が空いたとき) は勢いなしとして扱う */
+  let releaseVelocity = null;
+  if (pc && wasActive && !cancelled && drag.samples && drag.samples.length > 1) {
+    const lastSample = drag.samples[drag.samples.length - 1];
+    if (e.timeStamp - lastSample.t < 80) {
+      const firstSample = drag.samples.find((s) => lastSample.t - s.t <= 90) || drag.samples[0];
+      const span = (lastSample.t - firstSample.t) / 1000;
+      if (span > 0.01) releaseVelocity = clamp((lastSample.x - firstSample.x) / span, -2400, 2400);
+    }
+  }
   drag = null;
   dragPending = null;
   els.tabPill.classList.remove('is-dragging');
@@ -2707,6 +2864,7 @@ function endDrag(e, cancelled) {
   hideSubColumn(true); // 選んだ後のカラム退出アニメーション
   if (cancelled) { setTab(state.tab); return; }
   if (pc) {
+    headerPillReleaseVelocity = releaseVelocity;
     setTab(TABS[clamp(Math.round(mainX), 0, TABS.length - 1)]); // 離した位置のタブへ
   } else if (mode === 'sub' && py >= 0.5) {
     selectRecView(REC_VIEWS[dragHotSub]);
@@ -7662,7 +7820,7 @@ document.querySelectorAll('[data-tablet-tab-layout-select]').forEach((sel) => {
     applyTabletTabLayout();
     applyGlassPill();
     hideSubColumn(true);
-    movePill();
+    movePill({ snap: true }); // 配置そのものが変わるので滑らせず即合わせる
   });
 });
 applyTabletTabLayout();
