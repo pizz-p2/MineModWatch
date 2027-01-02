@@ -2951,3 +2951,37 @@ html.low-power[data-biome] body { background-image: none; background-attachment:
 }
 .app-icon-choice[aria-pressed="true"] { outline: 2px solid var(--xp); outline-offset: 1px; }
 .app-icon-choice:focus-visible { outline: 3px solid var(--xp); outline-offset: 2px; }
+
+/* 夜間粗探し 2027-01-02: 長い名前・低い画面・英語表示の表示崩れ対策 */
+.compare-selects { flex-wrap: nowrap; }
+.compare-selects label { flex: 1 1 0; min-width: 0; }
+.compare-selects select { flex: 1 1 auto; min-width: 0; width: 100%; text-overflow: ellipsis; }
+.pop-menu { max-height: calc(100dvh - 8px); overflow-y: auto; overscroll-behavior: contain; }
+.badge, .tag { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.card-btns .btn { max-width: 100%; overflow-wrap: anywhere; }
+/* サブタブは背後の文字が透けて重ならないよう、タブバーより濃い面にする */
+.tabs { background: var(--float-bg); }
+.sub-panel { background: var(--float-panel); }
+html.light .sub-panel { background: var(--float-panel); }
+/* ライトのセグメント選択色は白文字でも読める濃さに */
+html.light .seg-btn.sel-supported { background: #477a26; }
+html.light .seg-btn.sel-beta { background: #9a650f; }
+/* カスタムテーマ: 背景上の文字とアクセント上の文字も明度に合わせる */
+html[data-biome="custom"]:not(.light) body { color: var(--custom-bg-text, #f2f2f2); }
+html[data-biome="custom"]:not(.light) .panel,
+html[data-biome="custom"]:not(.light) .card,
+html[data-biome="custom"]:not(.light) .overlay-panel { color: var(--text); }
+html[data-biome="custom"]:not(.light) .summary-count,
+html[data-biome="custom"]:not(.light) .preset-switch-name,
+html[data-biome="custom"]:not(.light) .home-preset-name { color: var(--text); text-shadow: none; }
+html[data-biome="custom"]:not(.light) .btn-green,
+html[data-biome="custom"]:not(.light) .badge.ok,
+html[data-biome="custom"]:not(.light) .main-action,
+html[data-biome="custom"]:not(.light) .float-check { color: var(--custom-accent-text, #fff); }
+@media (min-width: 820px) {
+  html[lang="en"]:not(.is-ipad) .tabs { width: 200px; }
+  html[lang="en"]:not(.is-ipad) .tab-label-rec { font-size: 11.5px; letter-spacing: -0.4px; }
+}
+@media (max-width: 819px) {
+  html[lang="en"] .tab-label-rec { font-size: 8.5px; letter-spacing: -0.7px; }
+}

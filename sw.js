@@ -2,15 +2,15 @@
    アプリシェルだけをキャッシュしてオフライン起動できるようにする。
    Modrinth API等の外部通信は一切キャッシュせずネットワーク優先。
    バージョンを上げたら CACHE_NAME も上げること (古いキャッシュは activate で削除)。 */
-const CACHE_NAME = 'minemodwatch-v2.0-2612317';
+const CACHE_NAME = 'minemodwatch-v2.0-2701024';
 // フォント専用キャッシュ。アプリ更新で消えないよう CACHE_NAME とは別に保持する
 const FONT_CACHE = 'minemodwatch-fonts-v1';
 const FONT_CSS_URL = 'https://fonts.googleapis.com/css2?family=DotGothic16&display=swap';
 const APP_SHELL = [
   './',
   './index.html',
-  './style.css?v=2.0-2612317',
-  './app.js?v=2.0-2612317',
+  './style.css?v=2.0-2701024',
+  './app.js?v=2.0-2701024',
 ];
 // 無くてもアプリ自体は動くもの。1つでも取得に失敗すると addAll 全体が
 // 失敗してオフライン起動も更新もできなくなるため、個別に保存して失敗を許す
@@ -22,15 +22,17 @@ const APP_SHELL_OPTIONAL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    Promise.all([
-      caches.open(CACHE_NAME).then(async (cache) => {
-        await cache.addAll(APP_SHELL);
-        await Promise.all(APP_SHELL_OPTIONAL.map((u) => cache.add(u).catch(() => {})));
-      }),
-      precacheFonts(),
-    ]).then(() => self.skipWaiting())
-  );
+  // HTTPキャッシュに旧index.htmlが残っていると、新キャッシュに旧HTMLが入り、
+  // オフラインで旧アセットを読みに行って起動できなくなるため迂回する。
+  // フォント先読みは更新の有効化を遅らせないよう、完了を待たずに進める
+  const shell = caches.open(CACHE_NAME).then(async (cache) => {
+    await Promise.all(APP_SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' }))));
+    await Promise.all(APP_SHELL_OPTIONAL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => {})));
+  });
+  event.waitUntil(Promise.all([
+    shell.then(() => self.skipWaiting()),
+    precacheFonts(),
+  ]));
 });
 
 self.addEventListener('activate', (event) => {
@@ -73,18 +75,9 @@ async function precacheFonts() {
     try { response = await fetch(FONT_CSS_URL, { signal: controller.signal }); }
     finally { clearTimeout(timer); }
     if (!response.ok) return;
-    const css = await response.clone().text();
+    // CSSだけ先読みする。woff2はunicode-rangeのサブセットが多く全部落とすと重いため、
+    // 実際に使われた分をランタイムキャッシュ (fetch側) で保存する
     await cache.put(FONT_CSS_URL, response);
-    const urls = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]);
-    await Promise.all(urls.map(async (u) => {
-      if (await cache.match(u)) return;
-      const c = new AbortController();
-      const t2 = setTimeout(() => c.abort(), 8000);
-      try {
-        const r = await fetch(u, { signal: c.signal });
-        if (r.ok) await cache.put(u, r);
-      } catch (e) { /* 無視 */ } finally { clearTimeout(t2); }
-    }));
   } catch (e) { /* オフライン等では無視 */ }
 }
 
