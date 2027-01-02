@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701033)';
+const VERSION_LABEL = 'v2.0 (build:2701034)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1822,7 +1822,8 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
-    { build: 2701033, text: 'タブ切り替えのガラス風エフェクトが、PCやタブレットのヘッダー配置でも使えるようになりました。表示設定でオンにすると、ヘッダーのタブバーをドラッグして滑らせて切り替える操作もできます（最初の設定ではオフのままです）' },
+    { build: 2701034, text: '表示設定の「タブ切り替えのガラス風エフェクト」の名前を「タブ切り替えエフェクト」に変えました（オン・オフの設定はそのまま引き継がれます）' },
+    { build: 2701033, text: 'タブ切り替えエフェクトが、PCやタブレットのヘッダー配置でも使えるようになりました。表示設定でオンにすると、ヘッダーのタブバーをドラッグして滑らせて切り替える操作もできます（最初の設定ではオフのままです）' },
     { build: 2701032, text: '右下のアクションボタンをなくしました。チェックはホームの「チェックする」とMOD一覧上部の「更新」、おすすめの切り替えは画面上部のボタン、MOD追加は設定トップのボタンからできます。タブレットの下配置ではタブバー単体で中央に表示されます' },
     { build: 2701031, text: 'PC版の画面を、ヘッダーにタブバーを置く形に変えました。コンテンツは中央寄せで、広い画面ではホームやMOD一覧が2カラムになります。タブレットでは表示設定で、ヘッダー配置と今までの下配置を選べます（スマホは下配置のままです）' },
     { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
@@ -7595,7 +7596,7 @@ function applyGlassPill() {
     sw.disabled = false;
   });
   const glassNote = $('glassNote');
-  if (glassNote) glassNote.textContent = 'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
+  if (glassNote) glassNote.textContent = 'オンにすると、タブを切り替えるときにピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   sw.addEventListener('change', () => {
@@ -8476,8 +8477,8 @@ const I18N_EN = {
   'デフォルト': 'Default',
   'デバイスに合わせる': 'Match device',
   'タブまわり': 'Tabs',
-  'タブ切り替えのガラス風エフェクト': 'Glass effect when switching tabs',
-  'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。': 'When on, a Minecraft glass-pane-style pill floats up when you switch tabs, and you can also slide across the tab bar to switch. When off, switching is by tap only.',
+  'タブ切り替えエフェクト': 'Tab switching effect',
+  'オンにすると、タブを切り替えるときにピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。': 'When on, a pill floats up when you switch tabs, and you can also slide across the tab bar to switch. When off, switching is by tap only.',
   '選択中タブの緑の線': 'Green line under selected tab',
   'オンにすると、選択中のタブの下に緑の線を表示して、どのタブを開いているか分かりやすくします。': 'When on, a green line is shown under the selected tab so it is clear which tab is open.',
   'おすすめサブタブを横向きに表示': 'Show recommendation sub-tabs horizontally',
