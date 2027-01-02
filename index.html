@@ -157,15 +157,25 @@ window.addEventListener('beforeinstallprompt', function (e) {
   } catch (e) { /* 読めなければ既定アイコンのまま */ }
 })();
 </script>
-<link rel="stylesheet" href="style.css?v=2.0-2701037">
+<link rel="stylesheet" href="style.css?v=2.0-2701038">
 </head>
 <body>
 <a class="skip-link" href="#mainContent">本文へスキップ</a>
 <header class="topbar">
   <div class="brand">
     <span class="brand-icon" aria-hidden="true">⛏️</span>
-    <h1>MineModWatch</h1>
+    <span class="brand-text">
+      <h1>MineModWatch</h1>
+      <span class="brand-tagline">Minecraft MOD対応チェッカー</span>
+    </span>
   </div>
+  <!-- PCの広い画面だけ表示する常設検索。ホームの「個別にMODを調べる」と同じ判定に繋がる -->
+  <form id="headerSearchForm" class="header-search" role="search">
+    <span class="ic header-search-icon" aria-hidden="true">🔍</span>
+    <input id="headerSearchInput" type="search" enterkeyhint="search" autocapitalize="off" spellcheck="false" placeholder="MODを調べる（例: Sodium）" aria-label="MOD名・ModrinthのURL・スラッグで調べる" autocomplete="off">
+    <kbd class="header-search-kbd" aria-hidden="true">Ctrl+K</kbd>
+    <div id="headerSearchSuggest" class="search-results header-search-suggest" role="group" aria-label="検索候補" aria-live="polite"></div>
+  </form>
 </header>
 
 <div class="layout">
@@ -284,6 +294,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
             <option value="updated-asc">更新が古い順</option>
           </select>
         </label>
+        <div class="list-view-switch" role="group" aria-label="MOD一覧の表示形式">
+          <button type="button" class="list-view-btn" data-list-view="card" aria-pressed="true"><span class="ic" aria-hidden="true">🗂️</span><span>カード表示</span></button>
+          <button type="button" class="list-view-btn" data-list-view="row" aria-pressed="false"><span class="ic" aria-hidden="true">📋</span><span>リスト表示</span></button>
+        </div>
       </div>
       <div class="list-actions">
         <button type="button" id="copyResultsBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📋</span>結果をテキストでコピー</button>
@@ -366,7 +380,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <span class="settings-row-chevron" aria-hidden="true">›</span>
         </button>
       </div>
-      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2701037)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
+      <footer class="app-footer"><span class="ic ic-sm" aria-hidden="true">💎</span> MineModWatch v2.0 (build:2701038)<br><span class="footer-credit">MODの情報はModrinthから取得しています。MineModWatchはMITライセンスで公開しています。</span></footer>
       <div class="changelog-row"><button type="button" id="introBtn" class="btn btn-small"><span class="ic" aria-hidden="true">⛏️</span>紹介をもう一度見る</button><button type="button" id="changelogBtn" class="btn btn-small"><span class="ic" aria-hidden="true">📖</span>変更履歴</button></div>
       </div>
 
@@ -709,7 +723,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
 <div id="overlayRoot"></div>
 <div id="menuRoot"></div>
-<script src="app.js?v=2.0-2701037"></script>
+<script src="app.js?v=2.0-2701038"></script>
 <!-- PWA: service worker登録と更新確認は app.js の setupServiceWorkerUpdates() で行う -->
 </body>
 </html>

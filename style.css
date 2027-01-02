@@ -4011,3 +4011,273 @@ html.low-power .rec-switch-btn.sel { box-shadow: inset 0 -5px 0 var(--ore-green-
   html.header-tabs:not(.is-ipad) .card:hover .card-actions,
   html.header-tabs:not(.is-ipad) .card:focus-within .card-actions { opacity: 1; }
 }
+
+/* ============================================================
+   PC版の見た目の磨き込み (build:2701038)
+   ヘッダー常設検索 / MOD一覧の行リスト / 設定2ペイン /
+   余白と見出しのリズム / 細部 / 空状態・ローディング。
+   すべてPC (ヘッダー配置・iPad以外・幅820px以上) だけに効かせ、
+   スマホとタブレット (下配置・ヘッダー配置とも) は今のまま。
+   Ore UIの質感 (2px枠・面取りの明暗・下方向の影) とテーマ変数を維持。
+   ============================================================ */
+/* PC専用UIは既定で隠し、PC幅のときだけ出す */
+.brand-tagline, .header-search, .list-view-switch { display: none; }
+
+@media (min-width: 820px) {
+  /* ---------- 1. ヘッダー: ブランド整理 ---------- */
+  html.header-tabs:not(.is-ipad) .brand { gap: 12px; min-width: 0; }
+  html.header-tabs:not(.is-ipad) .brand-icon {
+    font-size: 26px; width: 44px; height: 44px; flex: none;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--ore-panel-2, var(--panel-dark));
+    border: 2px solid var(--ore-border, var(--border-dark));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.10), inset 0 -4px 0 rgba(0,0,0,0.35);
+  }
+  html.header-tabs:not(.is-ipad) .brand-text {
+    display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  }
+  html.header-tabs:not(.is-ipad) .brand h1 { font-size: 21px; line-height: 1.15; }
+  html.header-tabs:not(.is-ipad) .brand-tagline {
+    display: block; font-size: 11px; line-height: 1.3;
+    color: var(--muted); letter-spacing: 0.04em; white-space: nowrap;
+  }
+
+  /* ---------- 4. 余白と見出しのリズム統一 ---------- */
+  html.header-tabs:not(.is-ipad) .view > .section-title { margin-top: 6px; }
+  html.header-tabs:not(.is-ipad) .panel > .section-title:first-child,
+  html.header-tabs:not(.is-ipad) .panel > .section-subtitle:first-child { margin-top: 0; }
+  html.header-tabs:not(.is-ipad) .panel > :last-child { margin-bottom: 0; }
+  html.header-tabs:not(.is-ipad) .note { margin: 8px 0; }
+  html.header-tabs:not(.is-ipad) .section-title + .note { margin-top: -6px; }
+  html.header-tabs:not(.is-ipad) .section-subtitle + .note { margin-top: -2px; }
+  html.header-tabs:not(.is-ipad) .segment { margin-top: 14px; }
+  html.header-tabs:not(.is-ipad) .list-tools { align-items: center; }
+  html.header-tabs:not(.is-ipad) .list-tools input[type="search"] { flex: 1 1 260px; min-width: 0; }
+  html.header-tabs:not(.is-ipad) .home-hero-btns { gap: 10px; }
+  html.header-tabs:not(.is-ipad) .settings-category-desc { font-size: 12px; }
+
+  /* ---------- 2. MOD一覧: 表示切替と行リスト ---------- */
+  html.header-tabs:not(.is-ipad) .list-view-switch {
+    display: inline-flex; gap: 0; margin-left: auto; flex: none;
+    border: 2px solid var(--ore-border, var(--border-dark));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 3px 0 rgba(0,0,0,0.35);
+  }
+  html.header-tabs:not(.is-ipad) .list-view-btn {
+    appearance: none; -webkit-appearance: none; margin: 0;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 14px; cursor: pointer; font-family: inherit;
+    font-size: 13px; font-weight: bold; color: var(--text);
+    background: var(--ore-panel-2, var(--panel-dark)); border: none;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.30);
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.header-tabs:not(.is-ipad) .list-view-btn + .list-view-btn {
+    border-left: 2px solid var(--ore-border, var(--border-dark));
+  }
+  html.header-tabs:not(.is-ipad) .list-view-btn:hover { filter: brightness(1.10); }
+  html.header-tabs:not(.is-ipad) .list-view-btn.sel {
+    color: #fff; background: var(--ore-green, var(--green));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.28), inset 0 -5px 0 var(--ore-green-edge, var(--green-dark));
+    text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+  }
+  html.header-tabs:not(.is-ipad) .list-view-btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+  /* 行リスト: 1行でアイコン・名前・対応状況・バージョンが見渡せる密度 */
+  html.header-tabs:not(.is-ipad) .grid.mod-rows {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 8px 14px;
+    background: var(--panel);
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,0.07), inset -2px -2px 0 rgba(0,0,0,0.28), 0 3px 8px rgba(0,0,0,0.30);
+    animation: cardIn 0.2s ease both;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row .mod-icon-wrap.row-icon {
+    width: 36px; height: 36px; border: 2px solid var(--border-dark);
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-main { flex: 0 1 300px; min-width: 0; }
+  html.header-tabs:not(.is-ipad) .mod-row-main .name {
+    font-weight: bold; font-size: 15px; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-main .slug {
+    color: var(--muted); font-size: 12px; line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-status {
+    flex: none; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    max-width: 300px;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-status .badge { margin-top: 0; }
+  html.header-tabs:not(.is-ipad) .mod-row-detail {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--muted); line-height: 1.5;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-detail .deps,
+  html.header-tabs:not(.is-ipad) .mod-row-detail .warn { margin-top: 2px; font-size: 13px; }
+  html.header-tabs:not(.is-ipad) .mod-row-detail .warn {
+    color: var(--amber); font-weight: bold; display: flex; gap: 6px; align-items: flex-start;
+  }
+  html.header-tabs:not(.is-ipad) .mod-row-detail .warn.blocked { color: #ff9a86; }
+  html.header-tabs:not(.is-ipad) .mod-row .card-actions { margin-left: 0; }
+  html.header-tabs:not(.is-ipad) .mod-row-link { flex: none; }
+
+  /* ---------- 3. 設定: 左カテゴリ一覧＋右詳細の2ペイン ---------- */
+  html.header-tabs:not(.is-ipad) #view-settings {
+    display: grid; grid-template-columns: 300px minmax(0, 1fr);
+    gap: 22px; align-items: start;
+  }
+  html.header-tabs:not(.is-ipad) #settingsHome {
+    grid-column: 1; grid-row: 1;
+    position: sticky; top: 8px;
+    max-height: calc(100dvh - 68px - 44px); overflow-y: auto;
+    padding-right: 4px;
+  }
+  html.header-tabs:not(.is-ipad) #view-settings .settings-panel {
+    grid-column: 2; grid-row: 1; min-width: 0; margin-bottom: 0;
+  }
+  /* 一覧は縦1列に (広い画面の2列表示を打ち消す) */
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-list {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-add-mod-btn {
+    width: 100%; min-width: 0; margin-bottom: 4px;
+  }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-category { margin: 22px 0 10px; }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-category:first-of-type { margin-top: 14px; }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-row { padding: 12px 14px; }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-row-summary { max-width: 40%; }
+  /* 選択中カテゴリは緑寄りの地色で示す (枠と影はコントラスト修正のまま) */
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-row.sel {
+    background: color-mix(in srgb, var(--ore-green, var(--green)) 32%, var(--ore-panel-2, var(--panel-dark)));
+  }
+  html.header-tabs:not(.is-ipad) #settingsHome .settings-row.sel .settings-row-chevron { color: var(--text); }
+  /* 2ペインでは「‹ 設定」の戻るボタンは不要 */
+  html.header-tabs:not(.is-ipad) #view-settings .settings-back { display: none; }
+  html.header-tabs:not(.is-ipad) #settingsHome .app-footer { margin-top: 26px; }
+  html.header-tabs:not(.is-ipad) #settingsHome .changelog-row { flex-wrap: wrap; }
+
+  /* ---------- 5. 細部: スクロールバー・フォーカス・選択色 ---------- */
+  html.header-tabs:not(.is-ipad) main { scrollbar-width: auto; }
+  html.header-tabs:not(.is-ipad) main::-webkit-scrollbar { width: 12px; height: 12px; }
+  html.header-tabs:not(.is-ipad) main::-webkit-scrollbar-track { background: var(--bg-deep); }
+  html.header-tabs:not(.is-ipad) main::-webkit-scrollbar-thumb {
+    background: #4a4a4a;
+    border: 2px solid; border-color: #6a6a6a #1a1a1a #1a1a1a #6a6a6a;
+  }
+  html.header-tabs:not(.is-ipad) main::-webkit-scrollbar-thumb:hover { background: #5c5c5c; }
+  html.header-tabs:not(.is-ipad) ::selection { background: var(--ore-green, var(--green)); color: #fff; }
+  /* キーボード操作時のフォーカスリングを全操作要素でそろえる */
+  html.header-tabs:not(.is-ipad) button:focus-visible,
+  html.header-tabs:not(.is-ipad) a:focus-visible,
+  html.header-tabs:not(.is-ipad) select:focus-visible,
+  html.header-tabs:not(.is-ipad) input:focus-visible,
+  html.header-tabs:not(.is-ipad) textarea:focus-visible,
+  html.header-tabs:not(.is-ipad) [tabindex]:focus-visible,
+  html.header-tabs:not(.is-ipad) summary:focus-visible {
+    outline: 2px solid var(--xp); outline-offset: 2px;
+  }
+
+  /* ---------- 6. 空状態とローディング ---------- */
+  html.header-tabs:not(.is-ipad) #listEmpty,
+  html.header-tabs:not(.is-ipad) #laterEmpty {
+    max-width: 760px; margin: 28px auto; padding: 28px 32px;
+    text-align: center; font-size: 14px; line-height: 1.8;
+  }
+  html.header-tabs:not(.is-ipad) #listEmpty .preset-prompt,
+  html.header-tabs:not(.is-ipad) .manage-list .preset-prompt {
+    max-width: 760px; margin: 0 auto; padding: 28px 32px; text-align: center;
+  }
+  html.header-tabs:not(.is-ipad) .preset-prompt-title { justify-content: center; }
+  html.header-tabs:not(.is-ipad) .preset-prompt-btns { justify-content: center; }
+  html.header-tabs:not(.is-ipad) .rec-loading {
+    max-width: 760px; margin: 12px auto; padding: 22px 28px;
+    justify-content: center; text-align: center; font-size: 14px;
+    background: var(--panel);
+    border: 2px solid; border-color: var(--border-light) var(--border-dark) var(--border-dark) var(--border-light);
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,0.07), inset -2px -2px 0 rgba(0,0,0,0.28), 0 3px 8px rgba(0,0,0,0.30);
+  }
+  html.header-tabs:not(.is-ipad) .rec-loading .ic { animation: mmwLoadingPulse 1.2s ease-in-out infinite; }
+  @keyframes mmwLoadingPulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+  html.header-tabs:not(.is-ipad) .mod-search-message { text-align: center; padding: 10px 0 2px; }
+}
+
+/* ---------- 1. ヘッダー常設検索 (窮屈な幅では隠す) ---------- */
+@media (min-width: 1080px) {
+  html.header-tabs:not(.is-ipad) .header-search {
+    display: flex; align-items: center; gap: 8px;
+    position: relative; flex: none;
+    width: 210px;
+    /* 右側のタブバー (固定配置) と重ならないよう実幅ぶん空ける */
+    margin-left: auto; margin-right: calc(var(--pc-tabs-w, 500px) + 20px);
+    padding: 0 10px; height: 42px;
+    background: var(--ore-input, var(--slot)); color: #fff;
+    border: 2px solid #5a5b5c;
+    box-shadow: inset 0 2px 0 rgba(0,0,0,0.45);
+  }
+  html.header-tabs:not(.is-ipad) .header-search:focus-within {
+    border-color: var(--ore-green, var(--green));
+    outline: 2px solid rgba(60,133,39,0.55); outline-offset: 0;
+  }
+  html.header-tabs:not(.is-ipad) .header-search-icon { font-size: 15px; opacity: 0.85; }
+  html.header-tabs:not(.is-ipad) .header-search input[type="search"] {
+    flex: 1; min-width: 0; height: 100%;
+    background: none; border: none; box-shadow: none; padding: 0;
+    color: inherit; font-size: 14px;
+  }
+  html.header-tabs:not(.is-ipad) .header-search input[type="search"]:focus {
+    border: none; outline: none;
+  }
+  html.header-tabs:not(.is-ipad) .header-search-kbd {
+    flex: none; font-family: inherit; font-size: 11px; line-height: 1;
+    padding: 4px 6px; color: var(--muted);
+    background: var(--ore-panel-2, var(--panel-dark));
+    border: 2px solid var(--ore-border, var(--border-dark));
+    box-shadow: inset 0 -2px 0 rgba(0,0,0,0.35);
+  }
+  /* 候補はヘッダーの下にドロップダウンで出す */
+  html.header-tabs:not(.is-ipad) .header-search-suggest {
+    position: absolute; top: calc(100% + 10px); left: -2px; right: -2px;
+    margin-top: 0; z-index: 60;
+  }
+  html.header-tabs:not(.is-ipad) .header-search-suggest:empty { display: none; }
+  html.header-tabs:not(.is-ipad) .header-search-suggest .search-hit,
+  html.header-tabs:not(.is-ipad) .header-search-suggest .note {
+    background: var(--panel);
+    border: 2px solid var(--ore-border, var(--border-dark));
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.08), 0 4px 0 rgba(0,0,0,0.40);
+  }
+  html.header-tabs:not(.is-ipad) .header-search-suggest .note {
+    margin: 0; padding: 12px 14px; font-size: 13px; line-height: 1.6;
+  }
+}
+@media (min-width: 1400px) {
+  html.header-tabs:not(.is-ipad) .header-search { width: 320px; }
+}
+
+/* ---------- 5. ホバーの影・浮きの統一 (マウス環境のみ) ---------- */
+@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
+  html.header-tabs:not(.is-ipad) .mod-row,
+  html.header-tabs:not(.is-ipad) .home-shortcut,
+  html.header-tabs:not(.is-ipad) .settings-row {
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+  }
+  html.header-tabs:not(.is-ipad) .card:hover,
+  html.header-tabs:not(.is-ipad) .mod-row:hover,
+  html.header-tabs:not(.is-ipad) .home-shortcut:hover {
+    box-shadow: inset 2px 2px 0 rgba(255,255,255,0.09), inset -2px -2px 0 rgba(0,0,0,0.28), 0 6px 0 rgba(0,0,0,0.35);
+  }
+  html.header-tabs:not(.is-ipad) .mod-row:hover { transform: translateY(-1px); }
+  html.header-tabs:not(.is-ipad) .mod-row .card-actions { opacity: 0.45; transition: opacity 0.14s ease; }
+  html.header-tabs:not(.is-ipad) .mod-row:hover .card-actions,
+  html.header-tabs:not(.is-ipad) .mod-row:focus-within .card-actions { opacity: 1; }
+}
+
+/* 軽量モード・モーション軽減では新しい動きも抑える */
+html.low-power .rec-loading .ic { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  html.header-tabs:not(.is-ipad) .rec-loading .ic { animation: none; }
+  html.header-tabs:not(.is-ipad) .mod-row { animation: none; transition: none; }
+  html.header-tabs:not(.is-ipad) .mod-row:hover { transform: none; }
+}
+html.low-power .mod-row { animation: none; }

@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701037)';
+const VERSION_LABEL = 'v2.0 (build:2701038)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -250,6 +250,7 @@ function defaultState() {
     lastExportAt: null, // 最後にJSONエクスポート/共有した時刻 (バックアップの促し用)
     backupBaseAt: null, // エクスポート記録が無い場合の基準時刻
     listSort: 'added', // MOD一覧の並び替え 'added' | 'name' | 'name-desc' | 'updated' | 'updated-asc' | 'support' | 'support-rev'
+    listView: 'card', // MOD一覧の表示形式 (PCのみ) 'card' (カード・既定) | 'row' (1行リスト)。スマホ・タブレットは常にカード
     bundleIncludeDeps: false, // 一括ダウンロードに前提MODも含める
     bundleOnlyNotInstalled: false, // 一括ダウンロードを「未導入」だけにする
     allCheck: null, // 全プリセット一括チェックの前回結果 {checkedAt, presets, lines, errors}
@@ -376,6 +377,7 @@ function normalizeState(v) {
   // 記録が無い既存データは、アップデート直後にいきなり促さないよう今を基準にする
   s.backupBaseAt = typeof s.backupBaseAt === 'number' && s.backupBaseAt > 0 ? s.backupBaseAt : Date.now();
   if (!['added', 'name', 'name-desc', 'updated', 'updated-asc', 'support', 'support-rev'].includes(s.listSort)) s.listSort = 'added';
+  if (!['card', 'row'].includes(s.listView)) s.listView = 'card';
   s.bundleIncludeDeps = s.bundleIncludeDeps === true;
   s.bundleOnlyNotInstalled = s.bundleOnlyNotInstalled === true;
   s.allCheck = (s.allCheck && typeof s.allCheck === 'object' && !Array.isArray(s.allCheck)) ? s.allCheck : null;
@@ -1836,6 +1838,7 @@ function openMenu(anchorEl, items, point) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701038, text: 'PC版の見た目を磨きました。ヘッダーにMOD検索が常設され（Ctrl+Kでも開けます）、MOD一覧はカードと1行リストを切り替えられ、設定は左にカテゴリ一覧・右に詳細の2ペインになりました。余白や見出し、スクロールバー、空の画面や読み込み中の表示もPC向けに整えています（スマホ・タブレットの見た目は今まで通りです）' },
     { build: 2701036, text: 'ヘッダー配置のタブバーのスライドを滑らかにしました。ドラッグ中もタブの幅に合わせてピルが連続して伸び縮みし、離したときも勢いを受け継いで自然に収まります' },
     { build: 2701035, text: 'PCでの操作を充実させました。キーボードショートカットが増え（表示設定や「?」キーで一覧が見られます）、MODカードやプリセットを右クリックするとメニューが出るようになり、jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込めるようになりました。PC版の余白やカードの並び、文字の大きさもPC向けに整え直しました' },
     { build: 2701034, text: '表示設定の「タブ切り替えのガラス風エフェクト」の名前を「タブ切り替えエフェクト」に変えました（オン・オフの設定はそのまま引き継がれます）' },
@@ -2281,8 +2284,21 @@ const isPcLayout = () => (!IS_IPAD && pcQuery.matches)
   || (IS_IPAD && state.tabletTabLayout === 'header' && window.innerWidth >= 700);
 function updateHeaderTabs() {
   document.documentElement.classList.toggle('header-tabs', isPcLayout());
+  // ヘッダー検索がタブバーと重ならないよう、タブバーの実幅をCSSへ渡す
+  if (isPcLayout() && els.tabbarShell) {
+    document.documentElement.style.setProperty('--pc-tabs-w', els.tabbarShell.offsetWidth + 'px');
+  }
 }
 updateHeaderTabs();
+/* PC幅をまたいだら、PC専用の見せ方 (MOD一覧の行リスト・設定2ペイン) を合わせ直す */
+let wasPcWidth = !IS_IPAD && pcQuery.matches;
+function syncPcWidth() {
+  const nowPc = !IS_IPAD && pcQuery.matches;
+  if (nowPc === wasPcWidth) return;
+  wasPcWidth = nowPc;
+  if (typeof applySettingsPage === 'function') applySettingsPage();
+  if (state.tab === 'list') renderList();
+}
 const tabBtns = [...document.querySelectorAll('.tab-btn')];
 const recTabBtn = tabBtns.find((b) => b.dataset.tab === 'rec');
 /* メインタブのおすすめ表示は選択中のサブタブに合わせる (アイコンもサブタブと同じもの) */
@@ -2340,7 +2356,7 @@ function setTab(tab) {
   if (tab === 'home') renderHome();
   if (tab === 'rec') renderRec();
   if (tab === 'list') renderList();
-  if (tab === 'settings') { if (prevTab !== tab) resetSettingsPage(); else if (settingsPage) closeSettingsPage(); renderSettings(); }
+  if (tab === 'settings') { if (prevTab !== tab) resetSettingsPage(); else if (settingsPage) closeSettingsPage(); applySettingsPage(); renderSettings(); }
 }
 /* PCはヘッダー内の横並びタブバー。ピルは各タブの実位置 (offsetLeft) へ
    横に滑り、幅もタブごとに合わせる (設定も同じ列に並ぶ)。
@@ -2512,7 +2528,7 @@ function movePill(opts) {
   }
 }
 /* リサイズ・配置切り替えではタブの実位置自体が変わるので、滑らせず即合わせる */
-window.addEventListener('resize', () => { updateHeaderTabs(); movePill({ snap: true }); });
+window.addEventListener('resize', () => { updateHeaderTabs(); syncPcWidth(); movePill({ snap: true }); });
 if (pcQuery.addEventListener) pcQuery.addEventListener('change', () => { updateHeaderTabs(); hideSubColumn(false); movePill({ snap: true }); });
 
 /* --- サブタブカラムの表示 / 退出アニメーション --- */
@@ -3405,6 +3421,52 @@ function modCard(e, eff, idx) {
     </div>
   </article>`;
 }
+/* MOD一覧の1行リスト表示 (PCのみ)。カードと同じ操作 (導入/未導入・削除・
+   Modrinth・右クリックメニュー) ができるよう、同じdata属性を使う */
+function modRow(e, eff, idx) {
+  const slug = e.slug;
+  const p = projects[slug];
+  const r = resultFor(slug);
+  const name = p ? p.title : slug;
+  const inherited = e.owner.id !== activePreset().id;
+  const fresh = !!(e.owner.notInstalled && e.owner.notInstalled[slug]);
+  const updatedAt = (r && r.datePublished) || (p && (p.updated || p.date_modified)) || null;
+  const updatedTs = updatedAt ? Date.parse(updatedAt) : NaN;
+  const detail = (r && r.error ? '情報を取得できませんでした。通信環境を確認して、もう一度チェックしてください。'
+    : r && r.supported
+      ? `最新: ${r.versionNumber}（${versionTypeLabel(r.versionType)}${r.parentOnly ? `・${r.parentVersion}向け、${state.version}は未確認` : ''}）` : '')
+    + (Number.isFinite(updatedTs) ? `${r && (r.error || r.supported) ? ' ・ ' : ''}最終更新: ${relativeTimeLabel(updatedTs)}（${new Date(updatedTs).toLocaleDateString('ja-JP')}）` : '')
+    + (r && r.stale ? ' ・ 前回チェックの結果（再確認エラー）' : '');
+  return `<article class="mod-row" data-mod-card="${esc(slug)}" style="animation-delay:${Math.min(idx * 20, 200)}ms">
+    ${modIconHtml(p && p.icon_url, name, 'row-icon')}
+    <div class="mod-row-main"><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
+    <div class="mod-row-status">
+      ${statusBadge(slug, eff)}
+      ${fresh ? '<span class="badge fresh">' + icon('tag') + '未導入</span>' : ''}
+      ${inherited ? `<span class="badge unknown" title="派生元プリセット「${esc(e.owner.name)}」のMODです。削除は派生元プリセットで行ってください">${icon('branch')}${esc(e.owner.name)} から継承</span>` : ''}
+    </div>
+    <div class="mod-row-detail">${detail ? `<span>${esc(detail)}</span>` : ''}${depHtml(slug, eff)}</div>
+    <div class="card-actions">
+      ${fresh
+        ? `<button class="btn btn-small" data-install="${esc(slug)}" title="実際に導入したら押してください。「未導入」の表示が消えます">${icon('check')}導入した</button>`
+        : `<button class="btn btn-small" data-not-install="${esc(slug)}" title="まだ入れていないMODに「未導入」の表示を付けます">${icon('tag')}未導入にする</button>`}
+      ${inherited ? '' : `<button class="icon-btn icon-btn-danger" data-remove="${esc(slug)}" title="「${esc(name)}」を削除" aria-label="「${esc(name)}」を削除">${icon('trash')}</button>`}
+    </div>
+    <a class="btn btn-small mod-row-link" href="https://modrinth.com/mod/${esc(slug)}" target="_blank" rel="noopener" aria-label="「${esc(name)}」のModrinthページを開く">${icon('link')}Modrinth</a>
+  </article>`;
+}
+/* MOD一覧を行リストで出すかどうか (PCのみ。スマホ・タブレットはカード固定) */
+function useModRows() {
+  return state.listView === 'row' && !IS_IPAD && pcQuery.matches;
+}
+function syncListViewSwitch(disabled) {
+  document.querySelectorAll('[data-list-view]').forEach((b) => {
+    const on = b.dataset.listView === state.listView;
+    b.classList.toggle('sel', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.disabled = !!disabled;
+  });
+}
 /* 派生先プリセットのうち、チェック結果で未対応MODを含むもの */
 function derivWarnings(preset) {
   if (state.results.target !== targetKey()) return [];
@@ -3531,6 +3593,8 @@ function renderList() {
     if (els.trialCheckBtn) els.trialCheckBtn.disabled = true;
     if (els.listSearch) els.listSearch.disabled = true;
     if (els.listSort) els.listSort.disabled = true;
+    syncListViewSwitch(true);
+    els.grid.classList.remove('mod-rows');
     return;
   }
   const eff = effectiveMods(preset);
@@ -3591,6 +3655,7 @@ function renderList() {
   if (els.trialCheckBtn) els.trialCheckBtn.disabled = total === 0;
   if (els.listSearch) els.listSearch.disabled = total === 0;
   if (els.listSort) els.listSort.disabled = total === 0;
+  syncListViewSwitch(total === 0);
   // 派生先の構成で未対応がある場合の警告リンク
   const warns = derivWarnings(preset);
   els.derivWarn.innerHTML = warns.map((d) =>
@@ -3634,7 +3699,9 @@ function renderList() {
     const segCount = !checked ? total : counts[state.segment] || 0;
     els.bundlePanel.hidden = total === 0 || segCount === 0;
   }
-  els.grid.innerHTML = shown.map((e, i) => modCard(e, eff, i)).join('');
+  const rows = useModRows();
+  els.grid.classList.toggle('mod-rows', rows);
+  els.grid.innerHTML = shown.map((e, i) => (rows ? modRow(e, eff, i) : modCard(e, eff, i))).join('');
   els.listEmpty.hidden = shown.length > 0;
   els.listEmpty.innerHTML = icon('compass','ic ic-sm') + (total === 0
     ? 'このプリセットにはMODがありません。設定タブの「MODの追加・管理」から、名前で検索して追加できます。'
@@ -3678,6 +3745,13 @@ function squareConfetti() {
   document.body.appendChild(layer);
   setTimeout(() => layer.remove(), 3600);
 }
+/* MOD一覧の表示形式 (PCのみ表示される切替。選択は保存する) */
+document.querySelectorAll('[data-list-view]').forEach((b) => b.addEventListener('click', () => {
+  if (state.listView === b.dataset.listView) return;
+  state.listView = b.dataset.listView === 'row' ? 'row' : 'card';
+  save();
+  renderList();
+}));
 document.querySelectorAll('.seg-btn').forEach((b) => b.addEventListener('click', () => {
   state.segment = b.dataset.seg; save(); renderList();
   if (b.dataset.seg === 'supported' || b.dataset.seg === 'beta') {
@@ -5493,13 +5567,27 @@ const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'set
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
 let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
+/* PCでは設定を2ペイン (左にカテゴリ一覧を固定、右に詳細) で出す。
+   スマホ・タブレットは今まで通り一覧→詳細のドリルダウン */
+function isPcSettings() {
+  return !IS_IPAD && pcQuery.matches;
+}
 function applySettingsPage() {
+  const pc = isPcSettings();
+  // PCでは一覧と詳細を同時に出すので、未選択なら先頭カテゴリを開いておく
+  if (pc && !settingsPage) settingsPage = 'settingsPreset';
   const home = $('settingsHome');
-  if (home) home.hidden = !!settingsPage;
+  if (home) home.hidden = !pc && !!settingsPage;
   for (const id of SETTINGS_PAGES) {
     const panel = $(id);
     if (panel) panel.hidden = settingsPage !== id;
   }
+  // 選択中カテゴリの行を分かるようにする (見た目はPCのサイドナビだけ)
+  document.querySelectorAll('[data-settings-open]').forEach((row) => {
+    const on = row.dataset.settingsOpen === settingsPage;
+    row.classList.toggle('sel', on);
+    if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current');
+  });
 }
 /* フィードバック (Googleフォーム埋め込み)。軽量化のため普段は
    折りたたまれていて、開いたときに初めて読み込む (iframeのsrcは
@@ -5551,12 +5639,19 @@ function openSettingsPage(id, opts) {
     if (mainEl) mainEl.scrollTop = 0;
     window.scrollTo(0, 0);
   }
-  if (!(opts && opts.noFocus)) {
+  if (!(opts && opts.noFocus) && !isPcSettings()) {
+    // PCの2ペインでは一覧が残るので、フォーカスは押した行のままにする
     const back = document.querySelector('#' + id + ' [data-settings-back]');
     if (back) back.focus({ preventScroll: true });
   }
 }
 function closeSettingsPage() {
+  if (isPcSettings()) {
+    // PCの2ペインでは「戻る」先が無いので、詳細は開いたまま一覧へフォーカスだけ戻す
+    const row = document.querySelector('[data-settings-open="' + settingsPage + '"]');
+    if (row) row.focus({ preventScroll: true });
+    return;
+  }
   const prev = settingsPage;
   settingsPage = null;
   applySettingsPage();
@@ -8039,9 +8134,82 @@ function openShortcutsOverlay() {
 const shortcutsBtn = $('shortcutsBtn');
 if (shortcutsBtn) shortcutsBtn.addEventListener('click', openShortcutsOverlay);
 function focusModSearch() {
+  // PCの広い画面ではヘッダーの常設検索にフォーカスする (画面は切り替えない)
+  const headerInput = $('headerSearchInput');
+  if (headerInput && headerInput.offsetParent !== null) {
+    headerInput.focus();
+    headerInput.select();
+    return;
+  }
   setTab('home');
   const input = $('modSearchInput');
   if (input) { input.focus(); input.select(); }
+}
+/* ヘッダーの常設検索 (PCの広い画面のみ表示)。
+   ホームの「個別にMODを調べる」と同じ判定・候補の仕組みを使う */
+async function runHeaderSearch(query) {
+  const box = $('headerSearchSuggest');
+  if (box) box.innerHTML = '';
+  setTab('home');
+  modSearch.query = String(query || '').trim();
+  const searchPromise = searchIndividualMods(query);
+  // 結果パネルが見える位置まで寄せる (検索中表示の時点でもパネルはある)
+  const panel = document.querySelector('.mod-search-panel');
+  if (panel) panel.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+  await searchPromise;
+}
+{
+  const form = $('headerSearchForm');
+  const input = $('headerSearchInput');
+  const box = $('headerSearchSuggest');
+  if (form && input && box) {
+    let suggestTimer = null;
+    let suggestSeq = 0;
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runHeaderSearch(input.value);
+    });
+    input.addEventListener('input', () => {
+      const q = input.value.trim();
+      clearTimeout(suggestTimer);
+      const seq = ++suggestSeq;
+      if (q.length < 2 || /modrinth\.com\//i.test(q)) { box.innerHTML = ''; return; }
+      suggestTimer = setTimeout(async () => {
+        try {
+          const facets = encodeURIComponent('[["project_type:mod"]]');
+          const data = await api(`/search?query=${encodeURIComponent(q)}&facets=${facets}&limit=8`);
+          if (seq !== suggestSeq || input.value.trim() !== q) return;
+          const hits = data.hits || [];
+          box.innerHTML = hits.length ? hits.map((h) => `
+            <button type="button" class="btn search-hit" data-header-search-suggest="${esc(h.slug)}">
+              ${modIconHtml(h.icon_url, h.title || h.slug, 'search-hit-icon')}
+              <span class="search-hit-main"><span class="search-hit-name">${esc(h.title)}</span><span class="search-hit-meta">${esc(h.slug)} ・ ${icon('arrow_down')} ${formatDownloads(h.downloads)}</span></span>
+              <span class="search-hit-action">${icon('search')} 調べる</span>
+            </button>`).join('')
+            : '<p class="note">該当するMODが見つかりませんでした。名前のつづりを確認するか、ModrinthのページURLで調べてみてください。</p>';
+        } catch {
+          if (seq !== suggestSeq) return;
+          box.innerHTML = '<p class="note">候補を検索できませんでした。通信状態を確認して、入力し直すかEnterを押してください。</p>';
+        }
+      }, 300);
+    });
+    box.addEventListener('click', (e) => {
+      const suggest = e.target.closest('[data-header-search-suggest]');
+      if (!suggest) return;
+      input.value = suggest.dataset.headerSearchSuggest;
+      runHeaderSearch(suggest.dataset.headerSearchSuggest);
+    });
+    input.addEventListener('keydown', (e) => {
+      // 候補が出ているときのEscは候補を閉じるだけにする (フォーカスは残す)
+      if (e.key === 'Escape' && box.innerHTML) {
+        e.stopPropagation();
+        box.innerHTML = '';
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!form.contains(e.target)) box.innerHTML = '';
+    });
+  }
 }
 function cyclePreset(dir) {
   if (!state.presets.length) {
@@ -9232,6 +9400,13 @@ const I18N_EN = {
   'プリセットに追加': 'Add to preset',
   '検索中…': 'Searching…',
   '調べる': 'Look up',
+  'Minecraft MOD対応チェッカー': 'Minecraft mod compatibility checker',
+  'MODを調べる（例: Sodium）': 'Look up a mod (e.g. Sodium)',
+  'MOD名・ModrinthのURL・スラッグで調べる': 'Look up by mod name, Modrinth URL, or slug',
+  '候補を検索できませんでした。通信状態を確認して、入力し直すかEnterを押してください。': 'Could not search for suggestions. Check your connection, then retype or press Enter.',
+  'MOD一覧の表示形式': 'Mod list view',
+  'カード表示': 'Card view',
+  'リスト表示': 'List view',
   ' 調べる': ' Look up',
   'プリセットが未選択でも、MOD名・ModrinthのURL（またはURL末尾の英字ID「スラッグ」、例: sodium）から調べられます。上のMinecraftバージョンとローダー（Fabricなど、MODを動かす土台の種類）を変えると、結果もその場で再判定します。ここで変えた対象は選択中プリセットのチェック対象にもなります（対象を変えずに試すだけなら、MOD一覧の「別のバージョンで試しチェック」を使ってください）。': 'Even with no preset selected, you can look up a mod by name, Modrinth URL, or the text ID at the end of the URL (the slug, e.g. sodium). Changing the Minecraft version and loader above (a loader is the platform that runs mods, such as Fabric) re-evaluates the result on the spot. Changing the target here also changes the selected preset’s check target (to try without changing the target, use “Trial check for another version” in the mod list).',
   'MOD名・ModrinthのURL・スラッグ': 'Mod name, Modrinth URL, or slug',
