@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701026)';
+const VERSION_LABEL = 'v2.0 (build:2701027)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1766,7 +1766,10 @@ function reopenMenuEl(el) {
 function closeAllPopMenus() {
   closeMenu();
   closePresetMenu();
-  closeThemeMenu();
+  /* テーマ選択メニュー (旧ライト/ダーク切替) はライトモード廃止で削除済み。
+     ここに closeThemeMenu() の呼び出しが残っていると、起動時の
+     アップデート内容表示で例外になり、初期描画やテーマ設定UIの生成まで
+     止まってしまうため、呼び出しを残さないこと。 */
 }
 document.addEventListener('scroll', (e) => {
   if (!anyPopMenuOpen()) return;
@@ -1819,6 +1822,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701027, text: '起動直後にホーム画面が空っぽになったり、表示設定からテーマ選択が消えてしまったりする不具合を直しました。テーマは表示設定の「言語・テーマ・音」から選べます' },
     { build: 2701026, text: 'デザインの役割を分けました。パネルやカード、見出しなどの外枠は太い枠線と硬い影のネオブルータリズム感に、ボタンやスイッチ、入力欄、タブバーなどの操作するところはマイクラのOre UI感（下辺の厚い影面と沈み込み）に戻して、メリハリを付けました。あわせてライトモードをなくし、代わりにテーマへ明るい色合いの「昼の平原」「浜辺」「雪の昼」を追加しました。ライトモードを使っていた人はダーク表示になり、明るくしたいときはテーマから選べます' },
     { build: 2701025, text: 'デザインにネオブルータリズム感を追加しました。今までのマイクラ風の見た目をベースに、太い枠線とぼかしのない硬い影で、パネルやボタンがベタッと力強く見えるようになりました。テーマや軽量モード、半透明表示の設定はそのまま使えます' },
     { build: 2701024, text: '共有リンクでも「未導入」の印が引き継がれるようになりました。移行アシストで確認をやめても結果が残り、試しチェックや比較、ランチャー連携で古い表示のまま操作してしまうことがないようにしました' },
@@ -7818,7 +7822,7 @@ const changelogBtn = $('changelogBtn');
 if (changelogBtn) changelogBtn.addEventListener('click', openChangelog);
 const introBtn = $('introBtn');
 if (introBtn) introBtn.addEventListener('click', openIntro);
-maybeShowIntroOrUpdate();
+try { maybeShowIntroOrUpdate(); } catch (err) { console.error(err); }
 
 
 /* ================= キーボードショートカット (PC向け) =================
