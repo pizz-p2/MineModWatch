@@ -3583,3 +3583,199 @@ html[data-biome="dayplains"] .section-title, html[data-biome="beach"] .section-t
   color: color-mix(in srgb, var(--muted) 55%, var(--text));
 }
 html.low-power #view-settings .settings-row { box-shadow: none; }
+
+/* ============================================================
+   全要素Ore UI統一 (build:2701029)
+   ------------------------------------------------------------
+   ネオブルータリズムの太枠・硬いオフセット影は外し、構造面も
+   操作部品もMinecraft Bedrock Ore UIの質感に統一する。
+   パネル類は2px枠＋内側の明暗 (上・左が明るく下・右が暗い
+   面取り) ＋真下方向の影。ボタン類は従来どおり下辺の厚い
+   影面で、押すと真下に沈む。
+   設定画面のコントラスト修正 (行の面・枠色・間隔・補助文字)
+   と明るいテーマ、ライトモード廃止は維持する。
+   色はテーマ変数から取るので、テーマは色だけ変わる。
+   半透明＋ぼかし (float系) の背景には触らない。
+   ============================================================ */
+
+/* パネル・カード・メニュー・ダイアログ: Ore UIの面取りパネル */
+.panel, .card, .home-shortcut, .summary-panel,
+.overlay-panel, .intro-panel, .pop-menu, .preset-menu, .theme-menu,
+.supported-toast, .update-banner, .offline-indicator {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.08),
+    inset 2px 0 0 rgba(255,255,255,0.04),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 rgba(0,0,0,0.28),
+    0 4px 0 rgba(0,0,0,0.35);
+}
+.panel, .card, .home-shortcut {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.045), transparent 42%, rgba(0,0,0,0.10));
+}
+.panel, .summary-panel { margin-bottom: 14px; }
+.grid { gap: 12px; }
+.summary-panel {
+  background-image: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.08));
+  box-shadow:
+    inset 0 4px 0 var(--ore-green-edge),
+    inset 2px 0 0 rgba(255,255,255,0.04),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 rgba(0,0,0,0.28),
+    0 4px 0 rgba(0,0,0,0.35);
+}
+.overlay-panel, .intro-panel {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.08),
+    inset 2px 0 0 rgba(255,255,255,0.04),
+    inset -2px 0 0 rgba(0,0,0,0.22),
+    inset 0 -2px 0 rgba(0,0,0,0.28),
+    0 16px 40px rgba(0,0,0,0.60);
+}
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.10),
+      inset 2px 0 0 rgba(255,255,255,0.04),
+      inset -2px 0 0 rgba(0,0,0,0.22),
+      inset 0 -2px 0 rgba(0,0,0,0.28),
+      0 6px 0 rgba(0,0,0,0.35);
+  }
+}
+.card-head img, .manage-row img, .preset-row img {
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 2px 2px 0 rgba(0,0,0,0.40), inset -1px -1px 0 rgba(255,255,255,0.08);
+}
+
+/* 行もの: Ore UIの凹んだスロット面 */
+.manage-row, .preset-row, .setting-row, .dev-info-row,
+.preset-import-row, .home-rec-item, .settings-row, .settings-subgroup,
+.wizard-step, .wizard-pending, .dep-chip, .feedback-frame {
+  border: 2px solid var(--ore-border);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.06),
+    inset 2px 0 0 rgba(255,255,255,0.03),
+    inset -2px 0 0 rgba(0,0,0,0.18),
+    inset 0 -2px 0 rgba(0,0,0,0.22);
+}
+.feedback-frame { box-shadow: inset 2px 2px 0 rgba(0,0,0,0.35), inset -1px -1px 0 rgba(255,255,255,0.08); }
+
+/* 設定画面: コントラスト修正 (面・枠色・間隔・補助文字) は維持し、
+   影だけOre UIの面取り＋真下方向にそろえる */
+#view-settings .settings-list { gap: 10px; }
+#view-settings .settings-row {
+  background: var(--ore-panel-2);
+  border: 2px solid var(--settings-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.08),
+    inset 2px 0 0 rgba(255,255,255,0.03),
+    inset -2px 0 0 rgba(0,0,0,0.18),
+    inset 0 -2px 0 rgba(0,0,0,0.22),
+    0 3px 0 rgba(0,0,0,0.35);
+}
+#view-settings .settings-row:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.08),
+    inset -2px 0 0 rgba(0,0,0,0.18),
+    inset 0 -1px 0 rgba(0,0,0,0.22),
+    0 1px 0 rgba(0,0,0,0.35);
+}
+#view-settings .settings-subgroup { border-color: var(--settings-ink); }
+#view-settings .settings-category {
+  border-bottom: 2px solid var(--settings-ink);
+  box-shadow: 0 2px 0 rgba(255,255,255,0.06);
+}
+
+/* 見出し・ヘッダー: Ore UIの区切り線に戻す */
+.section-title {
+  border-left: none;
+  border-bottom: 2px solid var(--ore-border);
+  box-shadow: 0 2px 0 rgba(255,255,255,0.06);
+  padding: 0 0 8px;
+}
+.settings-category {
+  border-bottom: 2px solid var(--ore-border);
+  box-shadow: 0 2px 0 rgba(255,255,255,0.06);
+}
+.brand h1 { text-shadow: 2px 2px 0 rgba(0,0,0,0.55); }
+.topbar {
+  border-bottom: 4px solid var(--ore-border);
+  box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+}
+
+/* バッジ・タグ・メニュー項目: 小さいOre UI部品としてそろえる */
+.badge {
+  border: 2px solid var(--ore-border);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,0.25), inset -1px -1px 0 rgba(0,0,0,0.35);
+}
+.tag { border: 2px solid var(--ore-border); }
+.preset-menu-item.active, .theme-menu-item.active { box-shadow: inset 3px 0 0 var(--ore-green); }
+.theme-swatch[aria-pressed="true"], .app-icon-choice[aria-pressed="true"] {
+  outline: 2px solid var(--ore-green);
+  outline-offset: 2px;
+}
+
+.settings-row:active { transform: translateY(2px); }
+html.light.green-line .pill-stone, html.light.green-line .tabs .tab-btn[data-tab="settings"]::before {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.9),
+    inset -2px 0 0 rgba(0,0,0,0.10),
+    inset 0 -3px 0 var(--ore-green);
+}
+
+/* タブバー (PC左列もOre UIの枠幅にそろえる) */
+@media (min-width: 820px) {
+  html:not(.is-ipad) .tabs { border-right: 2px solid var(--ore-border); }
+}
+@media (max-width: 640px) {
+  .panel, .summary-panel { margin-bottom: 14px; }
+  .grid { gap: 12px; }
+}
+
+/* 明るいテーマ: 面取りの明暗を明るい面に合わせて強める */
+html[data-biome="dayplains"] .panel, html[data-biome="beach"] .panel, html[data-biome="snowday"] .panel,
+html[data-biome="dayplains"] .card, html[data-biome="beach"] .card, html[data-biome="snowday"] .card,
+html[data-biome="dayplains"] .home-shortcut, html[data-biome="beach"] .home-shortcut, html[data-biome="snowday"] .home-shortcut,
+html[data-biome="dayplains"] .overlay-panel, html[data-biome="beach"] .overlay-panel, html[data-biome="snowday"] .overlay-panel,
+html[data-biome="dayplains"] .intro-panel, html[data-biome="beach"] .intro-panel, html[data-biome="snowday"] .intro-panel,
+html[data-biome="dayplains"] .pop-menu, html[data-biome="beach"] .pop-menu, html[data-biome="snowday"] .pop-menu,
+html[data-biome="dayplains"] .preset-menu, html[data-biome="beach"] .preset-menu, html[data-biome="snowday"] .preset-menu,
+html[data-biome="dayplains"] .theme-menu, html[data-biome="beach"] .theme-menu, html[data-biome="snowday"] .theme-menu,
+html[data-biome="dayplains"] .supported-toast, html[data-biome="beach"] .supported-toast, html[data-biome="snowday"] .supported-toast,
+html[data-biome="dayplains"] .update-banner, html[data-biome="beach"] .update-banner, html[data-biome="snowday"] .update-banner,
+html[data-biome="dayplains"] .offline-indicator, html[data-biome="beach"] .offline-indicator, html[data-biome="snowday"] .offline-indicator {
+  box-shadow:
+    inset 0 2px 0 rgba(255,255,255,0.85),
+    inset 2px 0 0 rgba(255,255,255,0.45),
+    inset -2px 0 0 rgba(0,0,0,0.10),
+    inset 0 -2px 0 rgba(0,0,0,0.14),
+    0 4px 0 rgba(0,0,0,0.18);
+}
+html[data-biome="dayplains"] .summary-panel, html[data-biome="beach"] .summary-panel, html[data-biome="snowday"] .summary-panel {
+  box-shadow:
+    inset 0 4px 0 var(--ore-green-edge),
+    inset 2px 0 0 rgba(255,255,255,0.45),
+    inset -2px 0 0 rgba(0,0,0,0.10),
+    inset 0 -2px 0 rgba(0,0,0,0.14),
+    0 4px 0 rgba(0,0,0,0.18);
+}
+html[data-biome="dayplains"] .brand h1, html[data-biome="beach"] .brand h1, html[data-biome="snowday"] .brand h1 {
+  text-shadow: 3px 3px 0 rgba(255,255,255,0.65);
+}
+
+/* 軽量モード: 面取り影は外し、操作部品の下辺影面だけ残す */
+html.low-power .panel, html.low-power .card, html.low-power .home-shortcut,
+html.low-power .overlay-panel, html.low-power .intro-panel, html.low-power .pop-menu,
+html.low-power .preset-menu, html.low-power .theme-menu, html.low-power .supported-toast,
+html.low-power .update-banner, html.low-power .offline-indicator,
+html.low-power .manage-row, html.low-power .preset-row, html.low-power .setting-row,
+html.low-power .dev-info-row, html.low-power .preset-import-row, html.low-power .home-rec-item,
+html.low-power .settings-subgroup, html.low-power .wizard-step, html.low-power .wizard-pending,
+html.low-power .dep-chip, html.low-power .badge, html.low-power .feedback-frame,
+html.low-power #view-settings .settings-row {
+  box-shadow: none;
+}
+html.low-power .summary-panel { box-shadow: inset 0 4px 0 var(--ore-green-edge); }
+html.low-power .topbar { box-shadow: none; }
