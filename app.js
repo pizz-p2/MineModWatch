@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701038)';
+const VERSION_LABEL = 'v2.0 (build:2701041)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1838,6 +1838,9 @@ function openMenu(anchorEl, items, point) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701041, text: 'PCの狭いウィンドウ（820〜1079px）での表示を直しました。MOD一覧のリスト表示で名前や詳細が潰れなくなり、設定の左カテゴリ一覧を細くして右側を広くし、ヘッダーと本文の左右の端もそろえました。長いMOD名や設定の要約はマウスを乗せると全文が見られ、プリセット選択メニューが透けて背後の文字と重なることもなくなりました。説明文の行の長さ、スクロールバー、ホバー時の浮き方、タブのフォーカス表示もPC向けにそろえ、英語表示で件数の表記に日本語が混ざる箇所も直しました' },
+    { build: 2701040, text: 'PCでの操作まわりを直しました。設定の入力中にEscを押しても画面が閉じなくなり、チェックボックスを押した直後でもキーボードショートカットが使えます。CapsLockが入っていても意図しない全プリセットチェックにならず、メニュー表示中のキーで誤って操作が走ることもなくなりました。右クリックメニューが別のメニューや画面切り替えで残らなくなり、設定はタブを行き来しても前回のカテゴリとスクロール位置を保ちます。ダイアログ表示中のドラッグ＆ドロップ案内、空フォルダやリンクを落としたときの挙動も整えました' },
+    { build: 2701039, text: 'PC版で、おすすめの表示名が変わったときにヘッダーの検索欄とタブバーが重なることがあったのを直しました。検索候補は上下キーで選べるようになり、低い画面でも候補が画面の外にはみ出さず、フォーカスを外すと閉じるようになりました。おすすめタブで下キーを押すとサブタブへ移れるようになり、サブタブを閉じるときに一瞬開き直す動きも直しました' },
     { build: 2701038, text: 'PC版の見た目を磨きました。ヘッダーにMOD検索が常設され（Ctrl+Kでも開けます）、MOD一覧はカードと1行リストを切り替えられ、設定は左にカテゴリ一覧・右に詳細の2ペインになりました。余白や見出し、スクロールバー、空の画面や読み込み中の表示もPC向けに整えています（スマホ・タブレットの見た目は今まで通りです）' },
     { build: 2701036, text: 'ヘッダー配置のタブバーのスライドを滑らかにしました。ドラッグ中もタブの幅に合わせてピルが連続して伸び縮みし、離したときも勢いを受け継いで自然に収まります' },
     { build: 2701035, text: 'PCでの操作を充実させました。キーボードショートカットが増え（表示設定や「?」キーで一覧が見られます）、MODカードやプリセットを右クリックするとメニューが出るようになり、jarファイルや.mrpack、プリセットJSON、modsフォルダを画面にドラッグ＆ドロップして取り込めるようになりました。PC版の余白やカードの並び、文字の大きさもPC向けに整え直しました' },
@@ -2290,10 +2293,24 @@ function updateHeaderTabs() {
   }
 }
 updateHeaderTabs();
+/* おすすめの表示名や言語でタブバーの幅が変わったら、ヘッダー検索の
+   余白とピル位置を実幅に合わせ直す (古い幅のままだと検索欄に重なる) */
+if (window.ResizeObserver && els.tabbarShell) {
+  let lastTabsW = 0;
+  new ResizeObserver(() => {
+    const w = els.tabbarShell.offsetWidth;
+    if (!w || w === lastTabsW) return;
+    lastTabsW = w;
+    updateHeaderTabs();
+    if (isPcLayout() && typeof movePill === 'function') movePill({ snap: true });
+  }).observe(els.tabbarShell);
+}
 /* PC幅をまたいだら、PC専用の見せ方 (MOD一覧の行リスト・設定2ペイン) を合わせ直す */
 let wasPcWidth = !IS_IPAD && pcQuery.matches;
 function syncPcWidth() {
   const nowPc = !IS_IPAD && pcQuery.matches;
+  const hs = $('headerSearchInput');
+  if (hs && hs.offsetParent === null) { const b = $('headerSearchSuggest'); if (b) b.innerHTML = ''; }
   if (nowPc === wasPcWidth) return;
   wasPcWidth = nowPc;
   if (typeof applySettingsPage === 'function') applySettingsPage();
@@ -2521,6 +2538,8 @@ function movePill(opts) {
     positionSubColumnPc();
   } else {
     stopHeaderPill(); // 下配置へ戻ったらヘッダー用の位置・速度は捨てる
+    els.subPanel.style.left = ''; // ヘッダー配置で付けた実位置を下配置のCSSに戻す
+    els.subColumn.style.left = '';
     els.tabPill.classList.remove('pill-faded');
     els.tabPill.style.width = ''; // ヘッダー配置で付けた実幅を下配置のCSS幅に戻す
     const w = tabBtns[0].offsetWidth || 80;
@@ -2536,6 +2555,7 @@ let subHideTimer = 0;
 let subCloseTimer = 0; // PCホバー: 斜め移動で閉じないよう閉じるまで少し待つ
 let subMode = null; // 'hover' | 'pinned' | 'drag'
 let subHoverSuppressed = false;
+let subClosing = false; // 閉じアニメーション中にフォーカス移動で開き直さない
 const subShown = () => els.subColumn.classList.contains('show')
   && !els.subColumn.classList.contains('leaving');
 function syncSubUi() {
@@ -2548,6 +2568,7 @@ function syncSubUi() {
   subBtns.forEach((b) => { b.tabIndex = open ? 0 : -1; });
 }
 function showSubColumn(mode) {
+  subClosing = false;
   positionSubColumnPc();
   clearTimeout(subHideTimer);
   clearTimeout(subCloseTimer);
@@ -2564,16 +2585,19 @@ function hideSubColumn(animate) {
   subBtns.forEach((b) => b.classList.remove('hot'));
   if (!els.subColumn.classList.contains('show')) { syncSubUi(); return; }
   if (!animate) {
+    subClosing = false;
     els.subPanel.classList.remove('show', 'leaving');
     els.subColumn.classList.remove('show', 'leaving');
     syncSubUi();
     return;
   }
+  subClosing = true;
   els.subPanel.classList.add('leaving');
   els.subColumn.classList.add('leaving');
   syncSubUi();
   clearTimeout(subHideTimer);
   subHideTimer = setTimeout(() => {
+    subClosing = false;
     els.subPanel.classList.remove('show', 'leaving');
     els.subColumn.classList.remove('show', 'leaving');
     syncSubUi();
@@ -2642,7 +2666,7 @@ function moveSubPill(idx) {
 }
 function openSubHover() {
   // 他タブからおすすめへ移る初回は自動展開しない (おすすめ表示中のホバー/再クリックで開く)
-  if (!isPcLayout() || subHoverSuppressed || state.tab !== 'rec') return;
+  if (!isPcLayout() || subHoverSuppressed || subClosing || state.tab !== 'rec') return;
   clearTimeout(subCloseTimer); // 戻ってきたら閉じる予約を取り消す
   moveSubPill(Math.max(0, REC_VIEWS.indexOf(state.recView)));
   if (!subShown()) showSubColumn('hover');
@@ -2671,6 +2695,16 @@ subBtns.forEach((b, i) => b.addEventListener('mouseenter', () => {
 }));
 /* キーボード: おすすめにフォーカスで展開、サブタブ内は上下キーで移動、Escで閉じる */
 recTabBtn.addEventListener('focus', openSubHover);
+recTabBtn.addEventListener('keydown', (e) => {
+  if (!isPcLayout() || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
+  e.preventDefault();
+  subHoverSuppressed = false;
+  subClosing = false;
+  moveSubPill(Math.max(0, REC_VIEWS.indexOf(state.recView)));
+  showSubColumn('pinned');
+  const cur = subBtns[Math.max(0, REC_VIEWS.indexOf(state.recView))];
+  if (cur) cur.focus({ preventScroll: true });
+});
 tabBtns.filter((b) => b !== recTabBtn).forEach((b) => b.addEventListener('focus', () => {
   if (isPcLayout() && subMode === 'hover') hideSubColumn(true);
 }));
@@ -3439,7 +3473,7 @@ function modRow(e, eff, idx) {
     + (r && r.stale ? ' ・ 前回チェックの結果（再確認エラー）' : '');
   return `<article class="mod-row" data-mod-card="${esc(slug)}" style="animation-delay:${Math.min(idx * 20, 200)}ms">
     ${modIconHtml(p && p.icon_url, name, 'row-icon')}
-    <div class="mod-row-main"><div class="name">${esc(name)}</div><div class="slug">${esc(slug)}</div></div>
+    <div class="mod-row-main"><div class="name" title="${esc(name)}">${esc(name)}</div><div class="slug" title="${esc(slug)}">${esc(slug)}</div></div>
     <div class="mod-row-status">
       ${statusBadge(slug, eff)}
       ${fresh ? '<span class="badge fresh">' + icon('tag') + '未導入</span>' : ''}
@@ -5567,6 +5601,7 @@ const SETTINGS_PAGES = ['settingsPreset', 'settingsMod', 'settingsDisplay', 'set
 let settingsPage = null; // 開いている詳細画面のid (null = 一覧)
 let settingsHomeScroll = 0; // 一覧に戻ったときのスクロール位置
 let settingsHomeMainScroll = 0; // PCではmainがスクロールするため別に持つ
+const settingsPageScroll = {}; // PC 2ペイン: カテゴリごとのスクロール位置
 /* PCでは設定を2ペイン (左にカテゴリ一覧を固定、右に詳細) で出す。
    スマホ・タブレットは今まで通り一覧→詳細のドリルダウン */
 function isPcSettings() {
@@ -5584,6 +5619,8 @@ function applySettingsPage() {
   }
   // 選択中カテゴリの行を分かるようにする (見た目はPCのサイドナビだけ)
   document.querySelectorAll('[data-settings-open]').forEach((row) => {
+    const sum = row.querySelector('.settings-row-summary');
+    if (sum && sum.textContent) sum.title = sum.textContent; // 省略されても全文が見られる
     const on = row.dataset.settingsOpen === settingsPage;
     row.classList.toggle('sel', on);
     if (on) row.setAttribute('aria-current', 'page'); else row.removeAttribute('aria-current');
@@ -5622,6 +5659,11 @@ function loadFeedbackForm() {
 }
 function openSettingsPage(id, opts) {
   if (!SETTINGS_PAGES.includes(id)) return;
+  const samePage = settingsPage === id;
+  if (isPcSettings() && settingsPage && !samePage) {
+    const m = $('mainContent');
+    if (m) settingsPageScroll[settingsPage] = m.scrollTop;
+  }
   if (!settingsPage) {
     settingsHomeScroll = window.scrollY || 0;
     const mainEl = $('mainContent');
@@ -5634,10 +5676,11 @@ function openSettingsPage(id, opts) {
   }
   applySettingsPage();
   updateSettingsSummaries();
-  if (!(opts && opts.keepScroll)) {
+  if (!(opts && opts.keepScroll) && !samePage) {
     const mainEl = $('mainContent');
-    if (mainEl) mainEl.scrollTop = 0;
-    window.scrollTo(0, 0);
+    // PCではカテゴリごとに前回の位置へ戻す (毎回先頭に戻らない)
+    if (mainEl) mainEl.scrollTop = isPcSettings() ? (settingsPageScroll[id] || 0) : 0;
+    if (!isPcSettings()) window.scrollTo(0, 0);
   }
   if (!(opts && opts.noFocus) && !isPcSettings()) {
     // PCの2ペインでは一覧が残るので、フォーカスは押した行のままにする
@@ -5666,6 +5709,8 @@ function closeSettingsPage() {
 }
 /* 設定タブを開き直したら一覧から表示する */
 function resetSettingsPage() {
+  // PCの2ペインでは前回見ていたカテゴリを保つ (一覧へ戻る概念がないため)
+  if (isPcSettings() && settingsPage) { applySettingsPage(); updateSettingsSummaries(); return; }
   settingsPage = null;
   settingsHomeScroll = 0;
   settingsHomeMainScroll = 0;
@@ -6174,7 +6219,7 @@ function setupAppIconPicker() {
 setupAppIconPicker();
 /* 一覧行の右側に出す現在の値の要約 */
 function updateSettingsSummaries() {
-  const set = (id, text) => { const el = $(id); if (el) el.textContent = text; };
+  const set = (id, text) => { const el = $(id); if (el) { el.textContent = text; el.title = text; } };
   const preset = activePreset();
   set('settingsSummaryPreset', (preset ? preset.name : (hasPresets() ? state.presets.length + '件・未選択' : 'なし'))
     + '・' + (state.version || 'バージョン未選択') + ' / ' + loaderLabel(state.loader));
@@ -8167,6 +8212,7 @@ async function runHeaderSearch(query) {
     let suggestSeq = 0;
     form.addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!input.value.trim()) { input.focus(); return; }
       runHeaderSearch(input.value);
     });
     input.addEventListener('input', () => {
@@ -8204,7 +8250,34 @@ async function runHeaderSearch(query) {
       if (e.key === 'Escape' && box.innerHTML) {
         e.stopPropagation();
         box.innerHTML = '';
+        return;
       }
+      // 上下キーで候補へ移れるようにする
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const hits = [...box.querySelectorAll('[data-header-search-suggest]')];
+        if (!hits.length) return;
+        e.preventDefault();
+        (e.key === 'ArrowDown' ? hits[0] : hits[hits.length - 1]).focus({ preventScroll: true });
+      }
+    });
+    box.addEventListener('keydown', (e) => {
+      const hits = [...box.querySelectorAll('[data-header-search-suggest]')];
+      const idx = hits.indexOf(document.activeElement);
+      if (idx < 0) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const next = e.key === 'ArrowDown' ? idx + 1 : idx - 1;
+        if (next < 0 || next >= hits.length) input.focus({ preventScroll: true });
+        else hits[next].focus({ preventScroll: true });
+      } else if (e.key === 'Escape') {
+        e.stopPropagation();
+        box.innerHTML = '';
+        input.focus({ preventScroll: true });
+      }
+    });
+    // フォームの外へフォーカスが移ったら候補を閉じる (残したままにしない)
+    form.addEventListener('focusout', (e) => {
+      if (!form.contains(e.relatedTarget)) box.innerHTML = '';
     });
     document.addEventListener('click', (e) => {
       if (!form.contains(e.target)) box.innerHTML = '';
@@ -8231,9 +8304,14 @@ function cycleRecView(dir) {
 document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
   const t = e.target;
-  const typing = !!(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
+  // 文字を打つ欄だけ単独キーを止める。チェックボックス等にフォーカスが
+  // 残っているだけでショートカットが死なないようにする
+  const textInputTypes = ['text', 'search', 'url', 'email', 'password', 'number', 'tel', 'date', 'time', 'month', 'week', 'datetime-local'];
+  const typing = !!(t && ((t.tagName === 'INPUT' && textInputTypes.includes((t.type || 'text').toLowerCase()))
+    || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable));
   // Ctrl+K / Cmd+K は入力中でも検索へ移れるようにする
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
+    e.preventDefault(); // ダイアログ中でもブラウザ側のCtrl+Kに渡さない
     if (els.overlayRoot.firstElementChild) return;
     e.preventDefault();
     closeAllPopMenus();
@@ -8243,14 +8321,19 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     // オーバーレイ・メニューは既存ハンドラが閉じる。ここでは設定詳細の戻りと入力欄のフォーカス外しだけ
     if (els.overlayRoot.firstElementChild || anyPopMenuOpen()) return;
+    // 入力中はまず入力をやめる (設定の詳細が閉じたり左ナビへ飛んだりしない)
+    if (typing && t.blur) { t.blur(); return; }
     if (state.tab === 'settings' && settingsPage) { closeSettingsPage(); return; }
-    if (typing && t.blur) t.blur();
     return;
   }
   if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
   if (typing) return;
   if (els.overlayRoot.firstElementChild) return;
-  const key = e.key;
+  if (anyPopMenuOpen()) return; // メニュー表示中のキーはメニュー操作に任せる
+  // CapsLockで大文字になっていても通常キーとして扱う (Shift+Cだけ全チェック)
+  let key = e.key;
+  if (e.getModifierState && e.getModifierState('CapsLock') && !e.shiftKey
+    && key.length === 1 && key >= 'A' && key <= 'Z') key = key.toLowerCase();
   const handled = ['1', '2', '3', '4', '/', 'c', 'C', 'r', 'R', 'a', 'A', 'n', 'N',
     'p', 'P', '[', ']', ',', '.', 'f', 'F', 'd', 'D', '?'].includes(key);
   if (!handled) return;
@@ -8286,7 +8369,8 @@ document.addEventListener('keydown', (e) => {
   } else if (key === 'f' || key === 'F') {
     e.preventDefault();
     setTab('list');
-    if (els.listSearch) { els.listSearch.focus(); els.listSearch.select(); }
+    if (els.listSearch && !els.listSearch.disabled) { els.listSearch.focus(); els.listSearch.select(); }
+    else showModUpdateToast(['絞り込みできるMODがありません。先にプリセットへMODを追加してください']);
   } else if (key === 'd' || key === 'D') {
     if (state.tab !== 'list') { setTab('list'); return; }
     if (els.bundleBtn && !els.bundleBtn.disabled && !els.bundleBtn.hidden) els.bundleBtn.click();
@@ -8312,9 +8396,16 @@ function contextMenuItemsFor(target) {
       { label: 'チェックを実行', icon: 'refresh', onClick: () => checkAll() },
     ];
     const toggle = modCard.querySelector('[data-install], [data-not-install]');
-    if (toggle) items.push({ label: toggle.hasAttribute('data-install') ? '導入した' : '未導入にする', icon: 'tag', onClick: () => toggle.click() });
+    // 再描画でボタンが差し替わっても効くよう、押した時点で探し直す
+    if (toggle) items.push({ label: toggle.hasAttribute('data-install') ? '導入した' : '未導入にする', icon: 'tag', onClick: () => {
+      const b = document.querySelector(`[data-mod-card="${CSS.escape(slug)}"] [data-install], [data-mod-card="${CSS.escape(slug)}"] [data-not-install]`);
+      if (b) b.click(); else showModUpdateToast(['表示が更新されました。もう一度右クリックしてください']);
+    } });
     const remove = modCard.querySelector('[data-remove]');
-    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: () => remove.click() });
+    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: () => {
+      const b = document.querySelector(`[data-mod-card="${CSS.escape(slug)}"] [data-remove]`);
+      if (b) b.click(); else showModUpdateToast(['表示が更新されました。もう一度右クリックしてください']);
+    } });
     return { anchor: modCard, label: `「${name}」のメニュー`, items };
   }
   const recCard = target.closest('[data-rec-card]');
@@ -8327,12 +8418,13 @@ function contextMenuItemsFor(target) {
         if (await copyTextToClipboard(slug)) showModUpdateToast([`スラッグ「${esc(slug)}」をコピーしました`]);
       } },
     ];
-    const add = recCard.querySelector('[data-addrec]');
-    if (add) items.push({ label: 'プリセットに追加', icon: 'chest', onClick: () => add.click() });
-    const later = recCard.querySelector('[data-later]');
-    if (later) items.push({ label: state.later.includes(slug) ? 'あとで見るを外す' : 'あとで見る', icon: 'eye', onClick: () => later.click() });
-    const ni = recCard.querySelector('[data-not-interested]');
-    if (ni) items.push({ label: (state.notInterested || []).includes(slug) ? '興味なしを戻す' : '興味なし', icon: 'cross', onClick: () => ni.click() });
+    const recBtn = (attr) => () => {
+      const b = document.querySelector(`[data-rec-card="${CSS.escape(slug)}"] [${attr}]`);
+      if (b) b.click(); else showModUpdateToast(['表示が更新されました。もう一度右クリックしてください']);
+    };
+    if (recCard.querySelector('[data-addrec]')) items.push({ label: 'プリセットに追加', icon: 'chest', onClick: recBtn('data-addrec') });
+    if (recCard.querySelector('[data-later]')) items.push({ label: state.later.includes(slug) ? 'あとで見るを外す' : 'あとで見る', icon: 'eye', onClick: recBtn('data-later') });
+    if (recCard.querySelector('[data-not-interested]')) items.push({ label: (state.notInterested || []).includes(slug) ? '興味なしを戻す' : '興味なし', icon: 'cross', onClick: recBtn('data-not-interested') });
     return { anchor: recCard, label: `「${name}」のメニュー`, items };
   }
   const manageRow = target.closest('[data-manage-slug]');
@@ -8345,10 +8437,14 @@ function contextMenuItemsFor(target) {
         if (await copyTextToClipboard(slug)) showModUpdateToast([`スラッグ「${esc(slug)}」をコピーしました`]);
       } },
     ];
+    const manageBtn = (sel2) => () => {
+      const b = document.querySelector(`[data-manage-slug="${CSS.escape(slug)}"] ${sel2}`);
+      if (b) b.click(); else showModUpdateToast(['表示が更新されました。もう一度右クリックしてください']);
+    };
     const toggle = manageRow.querySelector('[data-minstall], [data-mnotinstall]');
-    if (toggle) items.push({ label: toggle.hasAttribute('data-minstall') ? '導入した' : '未導入にする', icon: 'tag', onClick: () => toggle.click() });
+    if (toggle) items.push({ label: toggle.hasAttribute('data-minstall') ? '導入した' : '未導入にする', icon: 'tag', onClick: manageBtn('[data-minstall], [data-mnotinstall]') });
     const remove = manageRow.querySelector('[data-mremove]');
-    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: () => remove.click() });
+    if (remove) items.push({ label: `「${name}」を削除`, icon: 'trash', danger: true, onClick: manageBtn('[data-mremove]') });
     return { anchor: manageRow, label: `「${name}」のメニュー`, items };
   }
   const presetRow = target.closest('[data-preset-row]');
@@ -8378,9 +8474,12 @@ document.addEventListener('contextmenu', (e) => {
   const t = e.target;
   if (!t || !t.closest) return;
   // リンク・入力欄・文字選択中はブラウザ標準メニュー (新しいタブで開く・コピー等) を優先
-  if (t.closest('a[href], input, textarea, select, [contenteditable]')) return;
+  if (t.closest('a[href], input, textarea, select, [contenteditable="true"], [contenteditable=""]')) { closeMenu(); return; }
   const sel = window.getSelection && window.getSelection();
-  if (sel && !sel.isCollapsed && sel.toString().trim()) return;
+  if (sel && !sel.isCollapsed && sel.toString().trim()
+    && sel.anchorNode && t.contains(sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement)) {
+    closeMenu(); return;
+  }
   const found = contextMenuItemsFor(t);
   if (!found) { closeMenu(); return; }
   e.preventDefault();
@@ -8395,7 +8494,19 @@ document.addEventListener('contextmenu', (e) => {
 let dropOverlayEl = null;
 let dropDragDepth = 0;
 function showDropOverlay() {
-  if (dropOverlayEl) return;
+  if (dropOverlayEl) {
+    // ダイアログの開閉に合わせて案内文を合わせ直す
+    const note = dropOverlayEl.querySelector('.drop-overlay-note');
+    const title = dropOverlayEl.querySelector('.drop-overlay-title');
+    if (els.overlayRoot.firstElementChild) {
+      if (title) title.textContent = 'いまは取り込めません';
+      if (note) note.textContent = 'ダイアログを閉じてから、もう一度ドロップしてください';
+    } else {
+      if (title) title.textContent = 'ファイルをドロップして取り込む';
+      if (note) note.textContent = 'jarファイル／modsフォルダ／.mrpack／プリセットJSON に対応しています';
+    }
+    return;
+  }
   dropOverlayEl = document.createElement('div');
   dropOverlayEl.className = 'drop-overlay';
   dropOverlayEl.setAttribute('aria-hidden', 'true');
@@ -8438,10 +8549,17 @@ async function filesFromDataTransfer(dt) {
     readBatch();
   });
   for (const en of entries) await walk(en, '');
+  if (out.length >= 2000) {
+    showModUpdateToast(['ファイルが多すぎるため、最初の2000件だけ読み取りました。modsフォルダだけをドロップすると確実です']);
+  }
   return out;
 }
 async function handleDroppedFiles(files) {
-  if (!files.length) return;
+  closeMenu(); // 右クリックメニューを残したまま画面を切り替えない
+  if (!files.length) {
+    showModUpdateToast(['取り込めるファイルがありませんでした。jarファイルやmodsフォルダをドロップしてください']);
+    return;
+  }
   if (els.overlayRoot.firstElementChild) {
     showModUpdateToast(['ダイアログを閉じてから、もう一度ドロップしてください']);
     return;
@@ -8495,7 +8613,12 @@ window.addEventListener('dragenter', (e) => {
   showDropOverlay();
 });
 window.addEventListener('dragover', (e) => {
-  if (!dragHasFiles(e)) return;
+  if (!dragHasFiles(e)) {
+    // リンクや文字を落としてページ遷移しないよう、入力欄以外では止める
+    const t = e.target;
+    if (!(t && t.closest && t.closest('input, textarea, [contenteditable="true"]'))) e.preventDefault();
+    return;
+  }
   e.preventDefault();
   if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
   showDropOverlay();
@@ -8506,7 +8629,11 @@ window.addEventListener('dragleave', (e) => {
   if (dropDragDepth === 0) hideDropOverlay();
 });
 window.addEventListener('drop', async (e) => {
-  if (!dragHasFiles(e)) return;
+  if (!dragHasFiles(e)) {
+    const t = e.target;
+    if (!(t && t.closest && t.closest('input, textarea, [contenteditable="true"]'))) e.preventDefault();
+    return;
+  }
   e.preventDefault();
   hideDropOverlay();
   const files = await filesFromDataTransfer(e.dataTransfer);
@@ -9835,6 +9962,14 @@ const I18N_EN = {
   '）の結果を表示しています。現在の対象（Minecraft ': '); this differs from the current target (Minecraft ',
   '）とは違うので、「チェック」で最新に更新してください。': '), so tap “Check” to refresh.',
   '・取得エラー ': ' · fetch errors: ',
+  '未対応 ': 'Unsupported ',
+  ' 件': '',
+  'いまは取り込めません': 'Cannot import right now',
+  'ダイアログを閉じてから、もう一度ドロップしてください': 'Close the dialog, then drop the files again',
+  '取り込めるファイルがありませんでした。jarファイルやmodsフォルダをドロップしてください': 'No importable files found. Drop jar files or a mods folder.',
+  '表示が更新されました。もう一度右クリックしてください': 'The view was updated. Right-click again.',
+  '絞り込みできるMODがありません。先にプリセットへMODを追加してください': 'No mods to filter. Add mods to a preset first.',
+  'ファイルが多すぎるため、最初の2000件だけ読み取りました。modsフォルダだけをドロップすると確実です': 'Too many files, so only the first 2000 were read. Dropping just the mods folder works best.',
   '件': '',
   '）の比較です。派生元から継承しているMODも含みます。': ') — comparison. Mods inherited from parent presets are included.',
   'と推定しました。<br>この対象で保存しますか？（「今の対象で保存」を選ぶと、Minecraft ': '.<br>Save with this target? (Choosing “Save with current target” saves it as Minecraft ',

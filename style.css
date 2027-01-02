@@ -4281,3 +4281,66 @@ html.low-power .rec-loading .ic { animation: none; }
   html.header-tabs:not(.is-ipad) .mod-row:hover { transform: none; }
 }
 html.low-power .mod-row { animation: none; }
+
+/* 夜間粗探し 2027-01-03 PC重点 (build:2701039): ヘッダー検索候補 */
+@media (min-width: 1080px) {
+  /* 候補は入力欄より広く出し、名前やダウンロード数が切れないようにする。
+     低い画面でも画面内に収めて内部スクロールさせる */
+  html.header-tabs:not(.is-ipad) .header-search-suggest {
+    left: auto; right: -2px; width: min(380px, calc(100vw - 32px));
+    max-height: calc(100dvh - 96px); overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 夜間粗探し 2027-01-03 PC重点 (build:2701041): 狭いPC幅と細部の統一 */
+@media (min-width: 820px) and (max-width: 1079px) {
+  /* 本文の左右端とヘッダー(ブランド/タブバー)の端をそろえる */
+  html.header-tabs:not(.is-ipad) main { width: calc(100% - 32px); }
+  /* 設定2ペイン: 左を細くして右ペインの窮屈さを減らす */
+  html.header-tabs:not(.is-ipad) #view-settings {
+    grid-template-columns: 240px minmax(0, 1fr); gap: 16px;
+  }
+  /* 行リスト: 名前と詳細が潰れないよう詳細を次の行へ回す */
+  html.header-tabs:not(.is-ipad) .mod-row { flex-wrap: wrap; row-gap: 6px; }
+  html.header-tabs:not(.is-ipad) .mod-row-main { flex: 1 1 160px; }
+  html.header-tabs:not(.is-ipad) .mod-row-status { max-width: 220px; }
+  html.header-tabs:not(.is-ipad) .mod-row-detail { flex: 1 1 100%; order: 5; }
+  html.header-tabs:not(.is-ipad) .mod-row .card-actions { order: 4; }
+  html.header-tabs:not(.is-ipad) .mod-row-link { order: 4; }
+}
+@media (min-width: 1080px) {
+  html.header-tabs:not(.is-ipad) { --pc-gutter: max(32px, calc((100vw - var(--pc-content-w)) / 2)); }
+}
+@media (min-width: 820px) {
+  /* 説明文の行長を抑える (PC幅で1行が長くなりすぎない) */
+  html.header-tabs:not(.is-ipad) .note { max-width: 76ch; }
+  /* タブのフォーカスリングはバー内側に収める */
+  html.header-tabs:not(.is-ipad) .tab-btn:focus-visible { outline-offset: -2px; }
+  /* プリセット選択メニューは透けさせない (背後の文字と重ならない) */
+  html.header-tabs:not(.is-ipad) .preset-menu {
+    background: var(--panel);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  /* スクロールバーの見た目を場所によらずそろえる */
+  html.header-tabs:not(.is-ipad) #settingsHome::-webkit-scrollbar,
+  html.header-tabs:not(.is-ipad) .pop-menu::-webkit-scrollbar,
+  html.header-tabs:not(.is-ipad) .preset-menu::-webkit-scrollbar,
+  html.header-tabs:not(.is-ipad) .overlay-panel::-webkit-scrollbar { width: 12px; height: 12px; }
+  html.header-tabs:not(.is-ipad) #settingsHome::-webkit-scrollbar-track,
+  html.header-tabs:not(.is-ipad) .pop-menu::-webkit-scrollbar-track,
+  html.header-tabs:not(.is-ipad) .preset-menu::-webkit-scrollbar-track,
+  html.header-tabs:not(.is-ipad) .overlay-panel::-webkit-scrollbar-track { background: var(--bg-deep); }
+  html.header-tabs:not(.is-ipad) #settingsHome::-webkit-scrollbar-thumb,
+  html.header-tabs:not(.is-ipad) .pop-menu::-webkit-scrollbar-thumb,
+  html.header-tabs:not(.is-ipad) .preset-menu::-webkit-scrollbar-thumb,
+  html.header-tabs:not(.is-ipad) .overlay-panel::-webkit-scrollbar-thumb {
+    background: #4a4a4a;
+    border: 2px solid; border-color: #6a6a6a #1a1a1a #1a1a1a #6a6a6a;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
+  /* ホバーの浮き方をカード・行・ショートカットでそろえる */
+  html.header-tabs:not(.is-ipad) .mod-row:hover,
+  html.header-tabs:not(.is-ipad) .home-shortcut:hover { transform: translateY(-2px); }
+}
