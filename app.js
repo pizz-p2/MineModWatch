@@ -5,7 +5,7 @@ const API = 'https://api.modrinth.com/v2';
 /* 旧サイト (minemod-hub) と同じオリジンでも保存データを引き継がないよう、
    MineModWatch専用の新しい名前空間を使う。旧キー (minemodhub.*) は読まない。 */
 const LS_KEY = 'minemodwatch.v1.state';
-const VERSION_LABEL = 'v2.0 (build:2701032)';
+const VERSION_LABEL = 'v2.0 (build:2701033)';
 /* 「動きを減らす」設定のときは、滑らかなスクロールを即時移動にする */
 function scrollBehavior() {
   return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
@@ -1822,6 +1822,7 @@ function openMenu(anchorEl, items) {
    「前回見たbuildより新しい項目だけ」を出すための判定にだけ使う。 */
 const CHANGELOG = [
   { version: 'v2.0', items: [
+    { build: 2701033, text: 'タブ切り替えのガラス風エフェクトが、PCやタブレットのヘッダー配置でも使えるようになりました。表示設定でオンにすると、ヘッダーのタブバーをドラッグして滑らせて切り替える操作もできます（最初の設定ではオフのままです）' },
     { build: 2701032, text: '右下のアクションボタンをなくしました。チェックはホームの「チェックする」とMOD一覧上部の「更新」、おすすめの切り替えは画面上部のボタン、MOD追加は設定トップのボタンからできます。タブレットの下配置ではタブバー単体で中央に表示されます' },
     { build: 2701031, text: 'PC版の画面を、ヘッダーにタブバーを置く形に変えました。コンテンツは中央寄せで、広い画面ではホームやMOD一覧が2カラムになります。タブレットでは表示設定で、ヘッダー配置と今までの下配置を選べます（スマホは下配置のままです）' },
     { build: 2701030, text: 'マイクラのバージョンを選ぶプルダウンのグループを、26.4系のような細かい分け方から、26系・27系のような大バージョンごとの分け方に変えました（旧表記の1.21系などはそのままです）。選べるバージョン自体は変わりません' },
@@ -2327,7 +2328,10 @@ function setTab(tab) {
 /* PCはヘッダー内の横並びタブバー。ピルは各タブの実位置 (offsetLeft) へ
    横に滑り、幅もタブごとに合わせる (設定も同じ列に並ぶ) */
 function pcPillPositions() {
-  return tabBtns.map((b) => b.offsetLeft || 0);
+  /* ピル自体の left (ヘッダー配置では3〜4px) の分を引いて、
+     transformで各タブの左端ぴったりに重なるようにする */
+  const base = els.tabPill.offsetLeft || 0;
+  return tabBtns.map((b) => (b.offsetLeft || 0) - base);
 }
 function pcPillX(idxFloat) {
   const pos = pcPillPositions();
@@ -2361,6 +2365,7 @@ function movePill() {
     positionSubColumnPc();
   } else {
     els.tabPill.classList.remove('pill-faded');
+    els.tabPill.style.width = ''; // ヘッダー配置で付けた実幅を下配置のCSS幅に戻す
     const w = tabBtns[0].offsetWidth || 80;
     els.tabPill.style.transform = `translate3d(${idx * w}px, 0, 0)`;
   }
@@ -2444,8 +2449,8 @@ let suppressSubClickUntil = 0;
 async function handleTabTap(tab) {
   if (tab !== state.tab) {
     setTab(tab);
-    if (!isPcLayout() && state.glassPill !== false) {
-      // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風。PCのタブバーはガラスなし)
+    if (state.glassPill !== false) {
+      // タップ切り替えでも一瞬浮き上がる (本物のLiquid Glass風。ヘッダー配置でも同じ)
       els.tabPill.classList.remove('pill-pop');
       void els.tabPill.offsetWidth;
       els.tabPill.classList.add('pill-pop');
@@ -7579,20 +7584,18 @@ function applyTheme() {
   document.documentElement.classList.remove('light');
 }
 applyTheme();
-/* Liquid Glass風ピルのオンオフ (タブ切り替えの演出。スマホ・iPad向け) */
+/* Liquid Glass風ピルのオンオフ (タブ切り替えの演出。
+   スマホ・タブレットの下配置でも、PC・タブレットのヘッダー配置でも使える。
+   既定はオフで、保存済みの設定はそのまま引き継ぐ) */
 function applyGlassPill() {
-  /* PCではタブ切り替えの演出は使えない (スマホ・iPadのタブバー向けのため)。
-     スイッチは無効にしてオフ表示にし、保存済みの設定自体は残す */
-  const pc = isPcLayout();
-  document.documentElement.classList.toggle('glass-pill', !pc && state.glassPill !== false);
+  const on = state.glassPill !== false;
+  document.documentElement.classList.toggle('glass-pill', on);
   document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
-    sw.checked = !pc && state.glassPill !== false;
-    sw.disabled = pc;
+    sw.checked = on;
+    sw.disabled = false;
   });
   const glassNote = $('glassNote');
-  if (glassNote) glassNote.textContent = pc
-    ? 'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。'
-    : 'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
+  if (glassNote) glassNote.textContent = 'オンにすると、タブを切り替えるときにマイクラの板ガラス風のピルが浮き上がります。タブバーをスライドして切り替える操作もできるようになります。オフのときはタップでの切り替えのみです。';
 }
 document.querySelectorAll('[data-glass-switch]').forEach((sw) => {
   sw.addEventListener('change', () => {
@@ -9148,7 +9151,6 @@ const I18N_EN = {
   '合うバージョンがありません': 'No matching versions',
 
   // ===== Display settings (dynamic notes) / shortcuts =====
-  'このエフェクトはスマホ・iPadのタブバー向けのため、PCでは使えません。': 'This effect is for the phone/iPad tab bar, so it cannot be used on PC.',
   '上の「端末の設定に連動」がオンの間は、このスイッチは使えません。今は端末の設定により': 'While “Link to device settings” above is on, this switch cannot be used. Currently, due to device settings, it is ',
   '透けています': 'translucent',
   '透けていません': 'not translucent',
